@@ -20,6 +20,7 @@ from core.notifier import TelegramNotifier
 from scrapers.api_scraper import ApiScraper
 from scrapers.base import BaseScraper
 from scrapers.generic_html import GenericHtmlScraper
+from scrapers.inditex_scraper import InditexScraper
 
 
 def configure_logging(log_level: str = "INFO") -> None:
@@ -54,6 +55,8 @@ def create_scraper(site_cfg: SiteConfig, proxy_url: str | None = None) -> BaseSc
     """Instantiate the appropriate scraper for a site configuration."""
     if site_cfg.type == "api":
         return ApiScraper(site_config=site_cfg, proxy_url=proxy_url)
+    if site_cfg.type == "inditex":
+        return InditexScraper(site_config=site_cfg, proxy_url=proxy_url)
     return GenericHtmlScraper(site_config=site_cfg, proxy_url=proxy_url)
 
 

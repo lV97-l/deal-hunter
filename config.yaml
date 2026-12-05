@@ -729,6 +729,104 @@ sites:
         max_pages: 2
         page_param: "page"
 
+  # 18. Zara Kadın (Inditex JSON API - GitHub Actions)
+  - name: "zara"
+    enabled: true
+    runner: "github"
+    telegram_chat_id_env: "TELEGRAM_FASHION_CHAT_ID"
+    type: "inditex"
+    base_url: "https://www.zara.com"
+    use_playwright: false
+    playwright_fallback: false
+    interval_seconds: 300
+    jitter_seconds: 60
+    min_discount_percent: 25.0
+    headers:
+      Accept: "application/json"
+      Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8"
+    categories:
+      - name: "Elbise"
+        url: "https://www.zara.com/tr/tr/category/2490344/products?ajax=true"
+      - name: "Ceket"
+        url: "https://www.zara.com/tr/tr/category/2417770/products?ajax=true"
+      - name: "Kaban & Mont"
+        url: "https://www.zara.com/tr/tr/category/2419031/products?ajax=true"
+      - name: "Kazak & Hırka"
+        url: "https://www.zara.com/tr/tr/category/2419846/products?ajax=true"
+
+  # 19. Bershka Kadın (Inditex JSON API - GitHub Actions)
+  - name: "bershka"
+    enabled: true
+    runner: "github"
+    telegram_chat_id_env: "TELEGRAM_FASHION_CHAT_ID"
+    type: "inditex"
+    base_url: "https://www.bershka.com"
+    use_playwright: false
+    playwright_fallback: false
+    interval_seconds: 300
+    jitter_seconds: 60
+    min_discount_percent: 25.0
+    headers:
+      Accept: "application/json"
+      Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8"
+    categories:
+      - name: "Ceket"
+        url: "https://www.bershka.com/itxrest/3/catalog/store/44109521/40259537/category/1010193212/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Kazak & Sweatshirt"
+        url: "https://www.bershka.com/itxrest/3/catalog/store/44109521/40259537/category/1010874653/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Pantolon & Jean"
+        url: "https://www.bershka.com/itxrest/3/catalog/store/44109521/40259537/category/1010874652/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+
+  # 20. Pull&Bear Kadın (Inditex JSON API - GitHub Actions)
+  - name: "pullandbear"
+    enabled: true
+    runner: "github"
+    telegram_chat_id_env: "TELEGRAM_FASHION_CHAT_ID"
+    type: "inditex"
+    base_url: "https://www.pullandbear.com"
+    use_playwright: false
+    playwright_fallback: false
+    interval_seconds: 300
+    jitter_seconds: 60
+    min_discount_percent: 25.0
+    headers:
+      Accept: "application/json"
+      Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8"
+    categories:
+      - name: "Kabanlar"
+        url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030441309/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Elbise & Etek"
+        url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030626970/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Pantolon & Kot"
+        url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030626971/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Ceket & Mont"
+        url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030626476/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+
+  # 21. Stradivarius Kadın (Inditex JSON API - GitHub Actions)
+  - name: "stradivarius"
+    enabled: true
+    runner: "github"
+    telegram_chat_id_env: "TELEGRAM_FASHION_CHAT_ID"
+    type: "inditex"
+    base_url: "https://www.stradivarius.com"
+    use_playwright: false
+    playwright_fallback: false
+    interval_seconds: 300
+    jitter_seconds: 60
+    min_discount_percent: 25.0
+    headers:
+      Accept: "application/json"
+      Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8"
+    categories:
+      - name: "Ceket"
+        url: "https://www.stradivarius.com/itxrest/3/catalog/store/54009571/50331084/category/1020629923/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Kaban"
+        url: "https://www.stradivarius.com/itxrest/3/catalog/store/54009571/50331084/category/1020712756/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Kazak & Hırka"
+        url: "https://www.stradivarius.com/itxrest/3/catalog/store/54009571/50331084/category/1020645422/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Şişme Mont"
+        url: "https://www.stradivarius.com/itxrest/3/catalog/store/54009571/50331084/category/1020257517/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+
   # Example disabled JSON API site template demonstrating ApiScraper usage
   - name: "example_api_store"
     enabled: false

@@ -92,7 +92,7 @@ class CategoryConfig(BaseModel):
 class SiteConfig(BaseModel):
     name: str
     enabled: bool = True
-    type: Literal["html", "api"] = "html"
+    type: Literal["html", "api", "inditex"] = "html"
     base_url: str
     runner: Literal["github", "local", "both"] = "github"
     telegram_chat_id_env: str | None = None
