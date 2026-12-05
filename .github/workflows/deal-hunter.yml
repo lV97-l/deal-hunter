@@ -2,10 +2,15 @@ name: Real-Time Deal Hunter
 
 on:
   schedule:
-    # Her 10 dakikada bir otomatik çalışır (Public repolarda sınırsız & ücretsiz)
-    - cron: '*/10 * * * *'
+    # Her saat :17'de başlar (GitHub'ın :00 ve */10 yoğunluğuna takılmaz)
+    # ve kendi içinde 50 dakika boyunca her 10 dk'da bir tarama yapar.
+    - cron: '17 * * * *'
   workflow_dispatch:
     inputs:
+      single_run:
+        description: "Elle çalıştırmada sadece 1 tur at ve çık (kapalıysa 50 dk döngü çalışır)"
+        type: boolean
+        default: true
       dry_run:
         description: "Telegram'a mesaj atmadan sadece logla (--dry-run)"
         type: boolean
@@ -29,7 +34,7 @@ concurrency:
 jobs:
   hunt:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 58
 
     steps:
       - name: Checkout repository
@@ -70,46 +75,75 @@ jobs:
             echo "Henüz db-state branch'i yok; ilk tarama otomatik seed olarak çalışacak."
           fi
 
-      - name: Run Deal Hunter
+      - name: Run Deal Hunter (rolling 10-min loop on schedule)
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           PROXY_URL: ${{ secrets.PROXY_URL }}
           DATABASE_URL: sqlite+aiosqlite:///./data/deal_hunter.db
           LOG_LEVEL: INFO
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          SINGLE_RUN: ${{ inputs.single_run }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          SEED_MODE: ${{ inputs.seed }}
+          TARGET_SITE: ${{ inputs.site }}
         run: |
           ARGS="--once"
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
+          if [ "$DRY_RUN" = "true" ]; then
             ARGS="$ARGS --dry-run"
           fi
-          if [ "${{ inputs.seed }}" = "true" ]; then
+          if [ "$SEED_MODE" = "true" ]; then
             ARGS="$ARGS --seed"
           fi
-          if [ -n "${{ inputs.site }}" ]; then
-            ARGS="$ARGS --site ${{ inputs.site }}"
+          if [ -n "$TARGET_SITE" ]; then
+            ARGS="$ARGS --site $TARGET_SITE"
           fi
-          python main.py $ARGS
 
-      - name: Save SQLite database to db-state branch
-        if: always()
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          if [ ! -f data/deal_hunter.db ]; then
-            echo "Veritabanı dosyası bulunamadı, kayıt atlandı."
+          save_db() {
+            if [ ! -f data/deal_hunter.db ]; then
+              return 0
+            fi
+            rm -rf /tmp/db-state-repo
+            mkdir -p /tmp/db-state-repo/data
+            cp data/deal_hunter.db /tmp/db-state-repo/data/deal_hunter.db
+            (
+              cd /tmp/db-state-repo
+              git init -b db-state >/dev/null
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add data/deal_hunter.db
+              git commit -m "chore(db): update price history ($(date -u +'%Y-%m-%d %H:%M UTC'))" >/dev/null
+              git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+              git push --force origin db-state >/dev/null 2>&1
+            )
+            echo "[db-state] Veritabanı güncellendi ($(date -u +'%H:%M:%S UTC'))."
+          }
+
+          # Elle tek seferlik çalıştırma
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$SINGLE_RUN" = "true" ]; then
+            echo "=== Tek seferlik manuel tarama ==="
+            python main.py $ARGS
+            save_db
             exit 0
           fi
 
-          rm -rf /tmp/db-state-repo
-          mkdir -p /tmp/db-state-repo/data
-          cp data/deal_hunter.db /tmp/db-state-repo/data/deal_hunter.db
+          # Otomatik 50 dakikalık döngü (her 10 dk'da bir tarama + anlık DB kaydı)
+          END_TIME=$(( $(date +%s) + 3000 ))
+          ITER=1
+          while true; do
+            echo "=== Tur #$ITER başlıyor ($(date -u +'%H:%M:%S UTC')) ==="
+            python main.py $ARGS || echo "Tur #$ITER uyarıyla bitti, devam ediliyor."
+            save_db
 
-          cd /tmp/db-state-repo
-          git init -b db-state
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/deal_hunter.db
-          git commit -m "chore(db): update price history ($(date -u +'%Y-%m-%d %H:%M UTC'))"
-          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git push --force origin db-state
-          echo "Veritabanı db-state branch'ine kaydedildi."
+            NOW=$(date +%s)
+            REMAINING=$(( END_TIME - NOW ))
+            if [ "$REMAINING" -lt 600 ]; then
+              echo "50 dakikalık pencere tamamlandı (kalan: ${REMAINING}sn), çıkılıyor."
+              break
+            fi
+
+            echo "Sonraki tur için 10 dakika bekleniyor..."
+            sleep 600
+            ITER=$(( ITER + 1 ))
+          done
