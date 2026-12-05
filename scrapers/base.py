@@ -251,6 +251,10 @@ class BaseScraper(ABC):
     def _is_challenge_response(status_code: int, body: str) -> bool:
         if status_code in _CHALLENGE_STATUS_CODES:
             return True
+        # Full e-commerce pages (>65KB) often embed Cloudflare's passive
+        # challenge-platform telemetry script on normal HTTP 200 responses.
+        if len(body) > 65_000:
+            return False
         lower_body = body.lower()
         return any(marker in lower_body for marker in _CHALLENGE_MARKERS)
 

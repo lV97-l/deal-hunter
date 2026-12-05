@@ -6,7 +6,7 @@ log_level: "INFO"
 
 analyzer:
   history_days: 30
-  default_min_discount_pct: 10.0
+  default_min_discount_pct: 7.0
   fake_discount_window_days: 7
   fake_discount_spike_pct: 15.0
   cooldown_hours: 6.0
@@ -18,6 +18,7 @@ analyzer:
     - "kampanya"
     - "şok"
     - "indirim"
+    - "gaming gecesi"
 
 telegram:
   rate_limit_per_second: 1.0
@@ -25,7 +26,7 @@ telegram:
   send_photo: true
 
 sites:
-  # Live-verified via curl_cffi (impersonate="chrome") -> HTTP 200 (24 items/page)
+  # 1. Vatan Bilgisayar
   - name: "vatanbilgisayar"
     enabled: true
     type: "html"
@@ -34,7 +35,7 @@ sites:
     playwright_fallback: true
     interval_seconds: 180
     jitter_seconds: 45
-    min_discount_pct: 10.0
+    min_discount_pct: 7.0
     headers:
       Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
     selectors:
@@ -54,16 +55,22 @@ sites:
     categories:
       - name: "Ekran Kartları"
         url: "https://www.vatanbilgisayar.com/ekran-kartlari/"
-        min_discount_pct: 8.0
         max_pages: 2
+        page_param: "page"
+      - name: "İşlemciler"
+        url: "https://www.vatanbilgisayar.com/islemciler/"
+        max_pages: 1
+        page_param: "page"
+      - name: "OEM Hazır Sistemler"
+        url: "https://www.vatanbilgisayar.com/oem-paketler/"
+        max_pages: 1
         page_param: "page"
       - name: "Notebook"
         url: "https://www.vatanbilgisayar.com/notebook/"
-        min_discount_pct: 10.0
         max_pages: 2
         page_param: "page"
 
-  # Live-verified via curl_cffi (impersonate="chrome") -> HTTP 200 (20 items/page)
+  # 2. İtopya
   - name: "itopya"
     enabled: true
     type: "html"
@@ -72,7 +79,7 @@ sites:
     playwright_fallback: true
     interval_seconds: 180
     jitter_seconds: 45
-    min_discount_pct: 10.0
+    min_discount_pct: 7.0
     headers:
       Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
     selectors:
@@ -92,11 +99,22 @@ sites:
     categories:
       - name: "Ekran Kartı"
         url: "https://www.itopya.com/ekran-karti_k11"
-        min_discount_pct: 8.0
         max_pages: 2
         page_param: "sayfa"
+      - name: "İşlemci"
+        url: "https://www.itopya.com/islemci_k8"
+        max_pages: 1
+        page_param: "sayfa"
+      - name: "OEM Paketler"
+        url: "https://www.itopya.com/oem-paketler"
+        max_pages: 1
+        page_param: "sayfa"
+      - name: "Notebook"
+        url: "https://www.itopya.com/notebook_k14"
+        max_pages: 1
+        page_param: "sayfa"
 
-  # Live-verified via curl_cffi (impersonate="chrome") -> HTTP 200 (18 items/page, WooCommerce)
+  # 3. Gaming.gen.tr
   - name: "gaminggentr"
     enabled: true
     type: "html"
@@ -105,7 +123,7 @@ sites:
     playwright_fallback: true
     interval_seconds: 210
     jitter_seconds: 45
-    min_discount_pct: 10.0
+    min_discount_pct: 7.0
     headers:
       Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
     selectors:
@@ -125,14 +143,273 @@ sites:
     categories:
       - name: "Ekran Kartı"
         url: "https://www.gaming.gen.tr/kategori/bilgisayar-bilesenleri/ekran-karti/"
-        min_discount_pct: 8.0
-        max_pages: 2
+        max_pages: 1
+        page_param: null
+      - name: "İşlemci"
+        url: "https://www.gaming.gen.tr/kategori/bilgisayar-bilesenleri/islemci/"
+        max_pages: 1
         page_param: null
       - name: "Hazır Sistemler"
         url: "https://www.gaming.gen.tr/kategori/hazir-sistemler/"
-        min_discount_pct: 10.0
-        max_pages: 2
+        max_pages: 1
         page_param: null
+      - name: "Notebook"
+        url: "https://www.gaming.gen.tr/kategori/notebook/"
+        max_pages: 1
+        page_param: null
+
+  # 4. İncehesap
+  - name: "incehesap"
+    enabled: true
+    type: "html"
+    base_url: "https://www.incehesap.com"
+    use_playwright: false
+    playwright_fallback: true
+    interval_seconds: 180
+    jitter_seconds: 45
+    min_discount_pct: 7.0
+    headers:
+      Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
+    selectors:
+      item: "#product-grid > a.product"
+      title: "[itemprop='name']"
+      price: "[itemprop='price']"
+      old_price: ".line-through"
+      url: "a.product"
+      image: "img"
+      stock: null
+      out_of_stock_keywords:
+        - "tükendi"
+        - "stokta yok"
+        - "temin edilemiyor"
+      badge: ".rounded-full"
+      id_attr: null
+    categories:
+      - name: "Ekran Kartı"
+        url: "https://www.incehesap.com/ekran-karti-fiyatlari/"
+        max_pages: 1
+        page_param: "sayfa"
+      - name: "İşlemci"
+        url: "https://www.incehesap.com/islemci-fiyatlari/"
+        max_pages: 1
+        page_param: "sayfa"
+      - name: "OEM Hazır Sistemler"
+        url: "https://www.incehesap.com/oem-paket-fiyatlari/"
+        max_pages: 1
+        page_param: "sayfa"
+      - name: "Gaming Notebook"
+        url: "https://www.incehesap.com/gaming-notebook-fiyatlari/"
+        max_pages: 1
+        page_param: "sayfa"
+
+  # 5. Sinerji Bilgisayar
+  - name: "sinerji"
+    enabled: true
+    type: "html"
+    base_url: "https://www.sinerji.gen.tr"
+    use_playwright: false
+    playwright_fallback: true
+    interval_seconds: 210
+    jitter_seconds: 45
+    min_discount_pct: 7.0
+    headers:
+      Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
+    selectors:
+      item: "article.product"
+      title: ".title a"
+      price: "span.price"
+      old_price: ".oldPrice, .old-price"
+      url: ".title a"
+      image: ".img img"
+      stock: ".outOfStock, .stock"
+      out_of_stock_keywords:
+        - "tükendi"
+        - "stokta yok"
+        - "temin edilemiyor"
+      badge: ".badge, .discount"
+      id_attr: null
+    categories:
+      - name: "Ekran Kartı"
+        url: "https://www.sinerji.gen.tr/ekran-karti-c-2023"
+        max_pages: 1
+        page_param: "px"
+      - name: "İşlemci"
+        url: "https://www.sinerji.gen.tr/islemci-c-1"
+        max_pages: 1
+        page_param: "px"
+      - name: "Notebook"
+        url: "https://www.sinerji.gen.tr/notebook-c-2025"
+        max_pages: 1
+        page_param: "px"
+
+  # 6. Tebilon
+  - name: "tebilon"
+    enabled: true
+    type: "html"
+    base_url: "https://www.tebilon.com"
+    use_playwright: false
+    playwright_fallback: true
+    interval_seconds: 210
+    jitter_seconds: 45
+    min_discount_pct: 7.0
+    headers:
+      Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
+    selectors:
+      item: ".showcase__productBox"
+      title: ".showcase__title.desktopShow a, .showcase__title a"
+      price: ".newPrice, .showcase__price"
+      old_price: ".oldPrice"
+      url: ".showcase__title a"
+      image: ".showcase__image img.primaryImage"
+      stock: ".out-of-stock, .stokYok"
+      out_of_stock_keywords:
+        - "tükendi"
+        - "stokta yok"
+        - "temin edilemiyor"
+      badge: ".showcase__infos span, .badge"
+      id_attr: null
+    categories:
+      - name: "Ekran Kartı"
+        url: "https://www.tebilon.com/ekran-karti/"
+        max_pages: 1
+        page_param: "sayfa"
+      - name: "İşlemci"
+        url: "https://www.tebilon.com/islemci/"
+        max_pages: 1
+        page_param: "sayfa"
+      - name: "Hazır Sistemler"
+        url: "https://www.tebilon.com/hazir-sistemler/"
+        max_pages: 1
+        page_param: "sayfa"
+      - name: "Notebook"
+        url: "https://www.tebilon.com/notebooklar/"
+        max_pages: 1
+        page_param: "sayfa"
+
+  # 7. GameGaraj
+  - name: "gamegaraj"
+    enabled: true
+    type: "html"
+    base_url: "https://www.gamegaraj.com"
+    use_playwright: false
+    playwright_fallback: true
+    interval_seconds: 210
+    jitter_seconds: 45
+    min_discount_pct: 7.0
+    headers:
+      Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
+    selectors:
+      item: "div[data-product-id]"
+      title: "a[title]"
+      price: "p.font-extrabold.text-gray-900"
+      old_price: ".line-through"
+      url: "a[title]"
+      image: "img"
+      stock: null
+      out_of_stock_keywords:
+        - "tükendi"
+        - "stokta yok"
+        - "yakında stoklarda"
+        - "temin edilemiyor"
+      badge: ".bg-red-600, .badge"
+      id_attr: "data-product-id"
+    categories:
+      - name: "Ekran Kartı"
+        url: "https://www.gamegaraj.com/bilgisayar-parcalari/ekran-karti/"
+        max_pages: 1
+        page_param: "page"
+      - name: "İşlemci"
+        url: "https://www.gamegaraj.com/bilgisayar-parcalari/islemci/"
+        max_pages: 1
+        page_param: "page"
+      - name: "Gaming Laptop"
+        url: "https://www.gamegaraj.com/laptop/gaming-laptop/"
+        max_pages: 1
+        page_param: "page"
+
+  # 8. Teknobiyotik
+  - name: "teknobiyotik"
+    enabled: true
+    type: "html"
+    base_url: "https://www.teknobiyotik.com"
+    use_playwright: false
+    playwright_fallback: true
+    interval_seconds: 240
+    jitter_seconds: 45
+    min_discount_pct: 7.0
+    headers:
+      Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
+    selectors:
+      item: ".wrapper-hover"
+      title: "h3.product-name a"
+      price: ".price-box .special-price .price, .price-box .regular-price .price"
+      old_price: ".price-box .old-price .price"
+      url: "h3.product-name a"
+      image: "a.product-image img"
+      stock: ".availability"
+      out_of_stock_keywords:
+        - "tükendi"
+        - "stokta yok"
+        - "temin edilemiyor"
+      badge: ".label-pro-sale, .badge"
+      id_attr: null
+    categories:
+      - name: "Ekran Kartı"
+        url: "https://www.teknobiyotik.com/donanim/ekran-kart.html"
+        max_pages: 1
+        page_param: "p"
+      - name: "İşlemci"
+        url: "https://www.teknobiyotik.com/donanim/islemci-cpu.html"
+        max_pages: 1
+        page_param: "p"
+      - name: "Oyuncu Masaüstü"
+        url: "https://www.teknobiyotik.com/oyuncu-pc-gamer-pc/oyuncu-masaustu.html"
+        max_pages: 1
+        page_param: "p"
+      - name: "Notebook"
+        url: "https://www.teknobiyotik.com/mini-pc/notebook.html"
+        max_pages: 1
+        page_param: "p"
+
+  # 9. PcKolik
+  - name: "pckolik"
+    enabled: true
+    type: "html"
+    base_url: "https://pckolik.com.tr"
+    use_playwright: false
+    playwright_fallback: true
+    interval_seconds: 210
+    jitter_seconds: 45
+    min_discount_pct: 7.0
+    headers:
+      Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
+    selectors:
+      item: "div.bg-white.rounded-xl.border.border-line"
+      title: "h3"
+      price: "span.price-now"
+      old_price: ".line-through"
+      url: "a[href]"
+      image: "a img[data-nimg]"
+      stock: null
+      out_of_stock_keywords:
+        - "tükendi"
+        - "stokta yok"
+        - "temin edilemiyor"
+      badge: ".bg-primary, .badge"
+      id_attr: null
+    categories:
+      - name: "Ekran Kartı"
+        url: "https://pckolik.com.tr/ekran-karti"
+        max_pages: 1
+        page_param: "sayfa"
+      - name: "İşlemci"
+        url: "https://pckolik.com.tr/islemci"
+        max_pages: 1
+        page_param: "sayfa"
+      - name: "Hazır Sistemler"
+        url: "https://pckolik.com.tr/hazir-sistem"
+        max_pages: 1
+        page_param: "sayfa"
 
   # Example disabled JSON API site template demonstrating ApiScraper usage
   - name: "example_api_store"

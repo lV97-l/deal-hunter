@@ -230,18 +230,29 @@ async def run_app(args: argparse.Namespace) -> int:
         async with notifier:
             if args.once:
                 logger.info(
-                    "Tek seferlik tarama başlatılıyor ({} site)...",
+                    "Tek seferlik paralel tarama başlatılıyor ({} site, maks. 4 eşzamanlı)...",
                     len(target_sites),
                 )
-                for site_cfg in target_sites:
-                    await run_site_job(
-                        site_cfg=site_cfg,
-                        repo=repo,
-                        analyzer=analyzer,
-                        notifier=notifier,
-                        proxy_url=proxy_url,
-                        force_seed=args.seed,
-                    )
+                semaphore = asyncio.Semaphore(4)
+
+                async def _bounded_run(site_cfg: SiteConfig) -> dict[str, Any]:
+                    async with semaphore:
+                        return await run_site_job(
+                            site_cfg=site_cfg,
+                            repo=repo,
+                            analyzer=analyzer,
+                            notifier=notifier,
+                            proxy_url=proxy_url,
+                            force_seed=args.seed,
+                        )
+
+                results = await asyncio.gather(
+                    *(_bounded_run(s) for s in target_sites),
+                    return_exceptions=True,
+                )
+                for site_cfg, res in zip(target_sites, results):
+                    if isinstance(res, Exception):
+                        logger.error("[{}] Tarama hatası: {}", site_cfg.name, res)
                 return 0
 
             # Scheduler mode
