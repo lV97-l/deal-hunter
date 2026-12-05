@@ -1,0 +1,13 @@
+curl_cffi
+beautifulsoup4
+lxml
+playwright
+sqlalchemy[asyncio]
+aiosqlite
+apscheduler>=3.10,<4.0
+python-dotenv
+pyyaml
+loguru
+pydantic>=2.0
+pytest
+pytest-asyncio

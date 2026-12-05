@@ -1,0 +1,166 @@
+# Deal Hunter / Fırsat Takip Sistemi Configuration
+# Environment variables DATABASE_URL and LOG_LEVEL override values below.
+
+database_url: "sqlite+aiosqlite:///./data/deal_hunter.db"
+log_level: "INFO"
+
+analyzer:
+  history_days: 30
+  default_min_discount_pct: 10.0
+  fake_discount_window_days: 7
+  fake_discount_spike_pct: 15.0
+  cooldown_hours: 6.0
+  cooldown_override_extra_drop_pct: 3.0
+  special_deal_keywords:
+    - "web'e özel"
+    - "webe özel"
+    - "fırsat"
+    - "kampanya"
+    - "şok"
+    - "indirim"
+
+telegram:
+  rate_limit_per_second: 1.0
+  max_retries: 3
+  send_photo: true
+
+sites:
+  # Live-verified via curl_cffi (impersonate="chrome") -> HTTP 200 (24 items/page)
+  - name: "vatanbilgisayar"
+    enabled: true
+    type: "html"
+    base_url: "https://www.vatanbilgisayar.com"
+    use_playwright: false
+    playwright_fallback: true
+    interval_seconds: 180
+    jitter_seconds: 45
+    min_discount_pct: 10.0
+    headers:
+      Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
+    selectors:
+      item: ".product-list.product-list--list-page"
+      title: "h3"
+      price: ".product-list__price"
+      old_price: ".product-list__current-price"
+      url: "a.product-list-link"
+      image: ".product-list__image-safe img.lazyimg"
+      stock: ".wrapper-condition"
+      out_of_stock_keywords:
+        - "tükendi"
+        - "stokta yok"
+        - "temin edilemiyor"
+      badge: ".prd-badge, .product-list__badge"
+      id_attr: null
+    categories:
+      - name: "Ekran Kartları"
+        url: "https://www.vatanbilgisayar.com/ekran-kartlari/"
+        min_discount_pct: 8.0
+        max_pages: 2
+        page_param: "page"
+      - name: "Notebook"
+        url: "https://www.vatanbilgisayar.com/notebook/"
+        min_discount_pct: 10.0
+        max_pages: 2
+        page_param: "page"
+
+  # Live-verified via curl_cffi (impersonate="chrome") -> HTTP 200 (20 items/page)
+  - name: "itopya"
+    enabled: true
+    type: "html"
+    base_url: "https://www.itopya.com"
+    use_playwright: false
+    playwright_fallback: true
+    interval_seconds: 180
+    jitter_seconds: 45
+    min_discount_pct: 10.0
+    headers:
+      Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
+    selectors:
+      item: ".product[data-urun-id]"
+      title: "a.title"
+      price: ".product-price strong"
+      old_price: ".product-old-price, .old-price"
+      url: "a.title"
+      image: ".product-image img"
+      stock: ".stock-status, .out-of-stock"
+      out_of_stock_keywords:
+        - "tükendi"
+        - "stokta yok"
+        - "temin edilemiyor"
+      badge: ".badges-price span, .opportunity span"
+      id_attr: "data-urun-id"
+    categories:
+      - name: "Ekran Kartı"
+        url: "https://www.itopya.com/ekran-karti_k11"
+        min_discount_pct: 8.0
+        max_pages: 2
+        page_param: "sayfa"
+
+  # Live-verified via curl_cffi (impersonate="chrome") -> HTTP 200 (18 items/page, WooCommerce)
+  - name: "gaminggentr"
+    enabled: true
+    type: "html"
+    base_url: "https://www.gaming.gen.tr"
+    use_playwright: false
+    playwright_fallback: true
+    interval_seconds: 210
+    jitter_seconds: 45
+    min_discount_pct: 10.0
+    headers:
+      Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
+    selectors:
+      item: "li.product"
+      title: "h2.woocommerce-loop-product__title"
+      price: ".price ins .woocommerce-Price-amount bdi, .price > .woocommerce-Price-amount bdi"
+      old_price: ".price del .woocommerce-Price-amount bdi"
+      url: "a.woocommerce-LoopProduct-link"
+      image: "img.attachment-woocommerce_thumbnail"
+      stock: ".out-of-stock, .stock"
+      out_of_stock_keywords:
+        - "tükendi"
+        - "stokta yok"
+        - "temin edilemiyor"
+      badge: ".onsale, .badge"
+      id_attr: null
+    categories:
+      - name: "Ekran Kartı"
+        url: "https://www.gaming.gen.tr/kategori/bilgisayar-bilesenleri/ekran-karti/"
+        min_discount_pct: 8.0
+        max_pages: 2
+        page_param: null
+      - name: "Hazır Sistemler"
+        url: "https://www.gaming.gen.tr/kategori/hazir-sistemler/"
+        min_discount_pct: 10.0
+        max_pages: 2
+        page_param: null
+
+  # Example disabled JSON API site template demonstrating ApiScraper usage
+  - name: "example_api_store"
+    enabled: false
+    type: "api"
+    base_url: "https://api.example-store.com"
+    use_playwright: false
+    playwright_fallback: false
+    interval_seconds: 300
+    jitter_seconds: 60
+    min_discount_pct: 12.0
+    headers:
+      Accept: "application/json"
+      Accept-Language: "tr-TR,tr;q=0.9"
+    api_mapping:
+      items_path: "data.products"
+      id: "sku"
+      title: "name"
+      price: "pricing.salePrice"
+      old_price: "pricing.listPrice"
+      url: "slug"
+      url_prefix: "https://www.example-store.com/p/"
+      image: "media.thumbnailUrl"
+      in_stock: "inventory.inStock"
+      badges: "promotions.tags"
+    categories:
+      - name: "Deals API"
+        url: "https://api.example-store.com/v1/catalog/deals"
+        min_discount_pct: 12.0
+        max_pages: 2
+        page_param: "page"

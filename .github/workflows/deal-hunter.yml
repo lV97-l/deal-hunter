@@ -1,0 +1,115 @@
+name: Real-Time Deal Hunter
+
+on:
+  schedule:
+    # Her 10 dakikada bir otomatik çalışır (Public repolarda sınırsız & ücretsiz)
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Telegram'a mesaj atmadan sadece logla (--dry-run)"
+        type: boolean
+        default: false
+      seed:
+        description: "Sessiz kayıt modu (--seed)"
+        type: boolean
+        default: false
+      site:
+        description: "Sadece tek site tara (boş bırak = tümü; örn: vatanbilgisayar)"
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deal-hunter-scrape
+  cancel-in-progress: false
+
+jobs:
+  hunt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('requirements.txt') }}
+
+      - name: Install Playwright Chromium
+        run: |
+          playwright install-deps chromium
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" != "true" ]; then
+            playwright install chromium
+          fi
+
+      - name: Restore SQLite database from db-state branch
+        run: |
+          mkdir -p data
+          if git fetch origin db-state --depth=1 2>/dev/null; then
+            git show origin/db-state:data/deal_hunter.db > data/deal_hunter.db
+            echo "Veritabanı db-state branch'inden geri yüklendi."
+          else
+            echo "Henüz db-state branch'i yok; ilk tarama otomatik seed olarak çalışacak."
+          fi
+
+      - name: Run Deal Hunter
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          PROXY_URL: ${{ secrets.PROXY_URL }}
+          DATABASE_URL: sqlite+aiosqlite:///./data/deal_hunter.db
+          LOG_LEVEL: INFO
+        run: |
+          ARGS="--once"
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            ARGS="$ARGS --dry-run"
+          fi
+          if [ "${{ inputs.seed }}" = "true" ]; then
+            ARGS="$ARGS --seed"
+          fi
+          if [ -n "${{ inputs.site }}" ]; then
+            ARGS="$ARGS --site ${{ inputs.site }}"
+          fi
+          python main.py $ARGS
+
+      - name: Save SQLite database to db-state branch
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ ! -f data/deal_hunter.db ]; then
+            echo "Veritabanı dosyası bulunamadı, kayıt atlandı."
+            exit 0
+          fi
+
+          rm -rf /tmp/db-state-repo
+          mkdir -p /tmp/db-state-repo/data
+          cp data/deal_hunter.db /tmp/db-state-repo/data/deal_hunter.db
+
+          cd /tmp/db-state-repo
+          git init -b db-state
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/deal_hunter.db
+          git commit -m "chore(db): update price history ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push --force origin db-state
+          echo "Veritabanı db-state branch'ine kaydedildi."
