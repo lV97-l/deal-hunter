@@ -235,22 +235,30 @@ class TelegramNotifier:
 
         return False, last_status, last_body
 
-    async def send_deal(self, event: DealEvent) -> bool:
+    async def send_deal(
+        self,
+        event: DealEvent,
+        chat_id: str | None = None,
+    ) -> bool:
         """Send a DealEvent notification to Telegram (or log it in dry-run mode)."""
+        target_chat_id = (
+            chat_id.strip() if isinstance(chat_id, str) else chat_id
+        ) or self.chat_id
         message = self.format_message(event)
         reply_markup = self.build_reply_markup(event)
 
         if self.dry_run:
             logger.info(
-                "[DRY-RUN] Telegram bildirimi ({} | {}):\n{}\nLink: {}",
+                "[DRY-RUN] Telegram bildirimi ({} | {} | chat_id={}):\n{}\nLink: {}",
                 event.product.site,
                 event.deal_type.value,
+                target_chat_id or "<default>",
                 message,
                 event.product.url,
             )
             return True
 
-        if not self.bot_token or not self.chat_id:
+        if not self.bot_token or not target_chat_id:
             logger.warning(
                 "TELEGRAM_BOT_TOKEN veya TELEGRAM_CHAT_ID tanımlı değil; bildirim atlandı ({}).",
                 event.product.title,
@@ -264,7 +272,7 @@ class TelegramNotifier:
             and len(message) <= 1024
         ):
             photo_payload: dict[str, Any] = {
-                "chat_id": self.chat_id,
+                "chat_id": target_chat_id,
                 "photo": event.product.image_url,
                 "caption": message,
                 "parse_mode": "HTML",
@@ -294,7 +302,7 @@ class TelegramNotifier:
 
         # Fallback or default: sendMessage
         msg_payload: dict[str, Any] = {
-            "chat_id": self.chat_id,
+            "chat_id": target_chat_id,
             "text": message,
             "parse_mode": "HTML",
             "disable_web_page_preview": False,

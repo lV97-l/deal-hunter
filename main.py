@@ -81,6 +81,7 @@ async def run_site_job(
     deals_count = 0
     notified_count = 0
     errors_count = 0
+    site_chat_id = site_cfg.resolve_telegram_chat_id(default_chat_id=notifier.chat_id)
 
     scraper = create_scraper(site_cfg, proxy_url=proxy_url)
     async with scraper:
@@ -112,10 +113,11 @@ async def run_site_job(
                         site_cfg,
                         category_cfg=category,
                         seed_mode=auto_seed,
+                        min_discount_override=site_cfg.min_discount_percent,
                     )
                     if event is not None:
                         deals_count += 1
-                        sent = await notifier.send_deal(event)
+                        sent = await notifier.send_deal(event, chat_id=site_chat_id)
                         if sent:
                             await repo.record_notification(product.id, event)
                             notified_count += 1
@@ -147,8 +149,29 @@ async def run_site_job(
     }
 
 
-def select_sites(config: AppConfig, site_name: str | None) -> list[SiteConfig]:
-    """Select enabled sites, or a specific site by name (case-insensitive)."""
+def build_sqlite_url(db_path: str) -> str:
+    """Convert a filesystem path (relative or absolute) to a sqlite+aiosqlite URL."""
+    posix = Path(db_path).as_posix()
+    return f"sqlite+aiosqlite:///{posix}"
+
+
+def matches_runner(site_runner: str, target_runner: str) -> bool:
+    """Return True if a site's runner setting matches the requested CLI runner."""
+    if target_runner == "all":
+        return True
+    if target_runner == "github":
+        return site_runner in ("github", "both")
+    if target_runner == "local":
+        return site_runner in ("local", "both")
+    raise ValueError(f"Geçersiz runner değeri: {target_runner}")
+
+
+def select_sites(
+    config: AppConfig,
+    site_name: str | None,
+    runner: str = "all",
+) -> list[SiteConfig]:
+    """Select enabled sites (filtered by runner), or a specific site by name (case-insensitive)."""
     if site_name:
         target = site_name.strip().lower()
         matched = [s for s in config.sites if s.name.strip().lower() == target]
@@ -158,7 +181,11 @@ def select_sites(config: AppConfig, site_name: str | None) -> list[SiteConfig]:
                 f"'{site_name}' adlı site config içinde bulunamadı. Mevcut siteler: {available}"
             )
         return matched
-    return [s for s in config.sites if s.enabled]
+    return [
+        s
+        for s in config.sites
+        if s.enabled and matches_runner(s.runner, runner)
+    ]
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
@@ -191,6 +218,17 @@ def build_arg_parser() -> argparse.ArgumentParser:
         default=None,
         help="Sadece belirtilen isimdeki tek bir siteyi çalıştır.",
     )
+    parser.add_argument(
+        "--runner",
+        choices=["all", "github", "local"],
+        default="all",
+        help="Çalıştırılacak runner filtresi: all, github veya local (varsayılan: all).",
+    )
+    parser.add_argument(
+        "--db-path",
+        default=None,
+        help="SQLite veritabanı dosya yolu override (ör. data/deal_hunter_local.db).",
+    )
     return parser
 
 
@@ -198,10 +236,17 @@ async def run_app(args: argparse.Namespace) -> int:
     load_dotenv()
 
     config = load_config(args.config)
+    if getattr(args, "db_path", None):
+        config.database_url = build_sqlite_url(args.db_path)
+
     configure_logging(config.log_level)
 
     try:
-        target_sites = select_sites(config, args.site)
+        target_sites = select_sites(
+            config,
+            args.site,
+            runner=getattr(args, "runner", "all"),
+        )
     except ValueError as exc:
         logger.error("{}", exc)
         return 1
@@ -211,7 +256,7 @@ async def run_app(args: argparse.Namespace) -> int:
         return 0
 
     bot_token = os.getenv("TELEGRAM_BOT_TOKEN")
-    chat_id = os.getenv("TELEGRAM_CHAT_ID")
+    chat_id = os.getenv("TELEGRAM_CHAT_ID") or config.telegram.chat_id
     proxy_url = os.getenv("PROXY_URL") or None
 
     repo = DatabaseRepository(config.database_url)

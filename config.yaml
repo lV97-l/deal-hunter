@@ -29,13 +29,15 @@ sites:
   # 1. Vatan Bilgisayar
   - name: "vatanbilgisayar"
     enabled: true
+    runner: "local"
+    telegram_chat_id_env: "TELEGRAM_CHAT_ID"
     type: "html"
     base_url: "https://www.vatanbilgisayar.com"
     use_playwright: false
     playwright_fallback: true
     interval_seconds: 180
     jitter_seconds: 45
-    min_discount_pct: 7.0
+    min_discount_percent: 7.0
     headers:
       Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
     selectors:
@@ -55,31 +57,33 @@ sites:
     categories:
       - name: "Ekran Kartları"
         url: "https://www.vatanbilgisayar.com/ekran-kartlari/"
-        max_pages: 2
+        max_pages: 4
         page_param: "page"
       - name: "İşlemciler"
         url: "https://www.vatanbilgisayar.com/islemciler/"
-        max_pages: 1
+        max_pages: 4
         page_param: "page"
       - name: "OEM Hazır Sistemler"
         url: "https://www.vatanbilgisayar.com/oem-paketler/"
-        max_pages: 1
+        max_pages: 5
         page_param: "page"
       - name: "Notebook"
         url: "https://www.vatanbilgisayar.com/notebook/"
-        max_pages: 2
+        max_pages: 5
         page_param: "page"
 
   # 2. İtopya
   - name: "itopya"
     enabled: true
+    runner: "local"
+    telegram_chat_id_env: "TELEGRAM_CHAT_ID"
     type: "html"
     base_url: "https://www.itopya.com"
     use_playwright: false
     playwright_fallback: true
     interval_seconds: 180
     jitter_seconds: 45
-    min_discount_pct: 7.0
+    min_discount_percent: 7.0
     headers:
       Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
     selectors:
@@ -99,31 +103,33 @@ sites:
     categories:
       - name: "Ekran Kartı"
         url: "https://www.itopya.com/ekran-karti_k11"
-        max_pages: 2
+        max_pages: 3
         page_param: "sayfa"
       - name: "İşlemci"
         url: "https://www.itopya.com/islemci_k8"
-        max_pages: 1
+        max_pages: 3
         page_param: "sayfa"
       - name: "OEM Paketler"
         url: "https://www.itopya.com/oem-paketler"
-        max_pages: 1
+        max_pages: 3
         page_param: "sayfa"
       - name: "Notebook"
         url: "https://www.itopya.com/notebook_k14"
-        max_pages: 1
+        max_pages: 3
         page_param: "sayfa"
 
   # 3. Gaming.gen.tr
   - name: "gaminggentr"
     enabled: true
+    runner: "github"
+    telegram_chat_id_env: "TELEGRAM_CHAT_ID"
     type: "html"
     base_url: "https://www.gaming.gen.tr"
     use_playwright: false
     playwright_fallback: true
     interval_seconds: 210
     jitter_seconds: 45
-    min_discount_pct: 7.0
+    min_discount_percent: 7.0
     headers:
       Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
     selectors:
@@ -143,31 +149,33 @@ sites:
     categories:
       - name: "Ekran Kartı"
         url: "https://www.gaming.gen.tr/kategori/bilgisayar-bilesenleri/ekran-karti/"
-        max_pages: 1
-        page_param: null
+        max_pages: 4
+        page_param: "paged"
       - name: "İşlemci"
         url: "https://www.gaming.gen.tr/kategori/bilgisayar-bilesenleri/islemci/"
-        max_pages: 1
-        page_param: null
+        max_pages: 3
+        page_param: "paged"
       - name: "Hazır Sistemler"
         url: "https://www.gaming.gen.tr/kategori/hazir-sistemler/"
-        max_pages: 1
-        page_param: null
+        max_pages: 5
+        page_param: "paged"
       - name: "Notebook"
         url: "https://www.gaming.gen.tr/kategori/notebook/"
-        max_pages: 1
-        page_param: null
+        max_pages: 5
+        page_param: "paged"
 
   # 4. İncehesap
   - name: "incehesap"
     enabled: true
+    runner: "github"
+    telegram_chat_id_env: "TELEGRAM_CHAT_ID"
     type: "html"
     base_url: "https://www.incehesap.com"
     use_playwright: false
     playwright_fallback: true
     interval_seconds: 180
     jitter_seconds: 45
-    min_discount_pct: 7.0
+    min_discount_percent: 7.0
     headers:
       Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
     selectors:
@@ -188,30 +196,32 @@ sites:
       - name: "Ekran Kartı"
         url: "https://www.incehesap.com/ekran-karti-fiyatlari/"
         max_pages: 1
-        page_param: "sayfa"
+        page_param: null
       - name: "İşlemci"
         url: "https://www.incehesap.com/islemci-fiyatlari/"
         max_pages: 1
-        page_param: "sayfa"
+        page_param: null
       - name: "OEM Hazır Sistemler"
         url: "https://www.incehesap.com/oem-paket-fiyatlari/"
         max_pages: 1
-        page_param: "sayfa"
+        page_param: null
       - name: "Gaming Notebook"
         url: "https://www.incehesap.com/gaming-notebook-fiyatlari/"
         max_pages: 1
-        page_param: "sayfa"
+        page_param: null
 
   # 5. Sinerji Bilgisayar
   - name: "sinerji"
     enabled: true
+    runner: "local"
+    telegram_chat_id_env: "TELEGRAM_CHAT_ID"
     type: "html"
     base_url: "https://www.sinerji.gen.tr"
     use_playwright: false
     playwright_fallback: true
     interval_seconds: 210
     jitter_seconds: 45
-    min_discount_pct: 7.0
+    min_discount_percent: 7.0
     headers:
       Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
     selectors:
@@ -231,27 +241,29 @@ sites:
     categories:
       - name: "Ekran Kartı"
         url: "https://www.sinerji.gen.tr/ekran-karti-c-2023"
-        max_pages: 1
+        max_pages: 4
         page_param: "px"
       - name: "İşlemci"
         url: "https://www.sinerji.gen.tr/islemci-c-1"
-        max_pages: 1
+        max_pages: 4
         page_param: "px"
       - name: "Notebook"
         url: "https://www.sinerji.gen.tr/notebook-c-2025"
-        max_pages: 1
+        max_pages: 3
         page_param: "px"
 
   # 6. Tebilon
   - name: "tebilon"
     enabled: true
+    runner: "github"
+    telegram_chat_id_env: "TELEGRAM_CHAT_ID"
     type: "html"
     base_url: "https://www.tebilon.com"
     use_playwright: false
     playwright_fallback: true
     interval_seconds: 210
     jitter_seconds: 45
-    min_discount_pct: 7.0
+    min_discount_percent: 7.0
     headers:
       Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
     selectors:
@@ -271,31 +283,33 @@ sites:
     categories:
       - name: "Ekran Kartı"
         url: "https://www.tebilon.com/ekran-karti/"
-        max_pages: 1
-        page_param: "sayfa"
+        max_pages: 5
+        page_param: "page"
       - name: "İşlemci"
         url: "https://www.tebilon.com/islemci/"
-        max_pages: 1
-        page_param: "sayfa"
+        max_pages: 5
+        page_param: "page"
       - name: "Hazır Sistemler"
         url: "https://www.tebilon.com/hazir-sistemler/"
-        max_pages: 1
-        page_param: "sayfa"
+        max_pages: 5
+        page_param: "page"
       - name: "Notebook"
         url: "https://www.tebilon.com/notebooklar/"
-        max_pages: 1
-        page_param: "sayfa"
+        max_pages: 5
+        page_param: "page"
 
   # 7. GameGaraj
   - name: "gamegaraj"
     enabled: true
+    runner: "github"
+    telegram_chat_id_env: "TELEGRAM_CHAT_ID"
     type: "html"
     base_url: "https://www.gamegaraj.com"
     use_playwright: false
     playwright_fallback: true
     interval_seconds: 210
     jitter_seconds: 45
-    min_discount_pct: 7.0
+    min_discount_percent: 7.0
     headers:
       Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
     selectors:
@@ -316,27 +330,29 @@ sites:
     categories:
       - name: "Ekran Kartı"
         url: "https://www.gamegaraj.com/bilgisayar-parcalari/ekran-karti/"
-        max_pages: 1
+        max_pages: 3
         page_param: "page"
       - name: "İşlemci"
         url: "https://www.gamegaraj.com/bilgisayar-parcalari/islemci/"
-        max_pages: 1
+        max_pages: 3
         page_param: "page"
       - name: "Gaming Laptop"
         url: "https://www.gamegaraj.com/laptop/gaming-laptop/"
-        max_pages: 1
+        max_pages: 3
         page_param: "page"
 
   # 8. Teknobiyotik
   - name: "teknobiyotik"
     enabled: true
+    runner: "local"
+    telegram_chat_id_env: "TELEGRAM_CHAT_ID"
     type: "html"
     base_url: "https://www.teknobiyotik.com"
     use_playwright: false
     playwright_fallback: true
     interval_seconds: 240
     jitter_seconds: 45
-    min_discount_pct: 7.0
+    min_discount_percent: 7.0
     headers:
       Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
     selectors:
@@ -356,31 +372,33 @@ sites:
     categories:
       - name: "Ekran Kartı"
         url: "https://www.teknobiyotik.com/donanim/ekran-kart.html"
-        max_pages: 1
+        max_pages: 3
         page_param: "p"
       - name: "İşlemci"
         url: "https://www.teknobiyotik.com/donanim/islemci-cpu.html"
-        max_pages: 1
+        max_pages: 4
         page_param: "p"
       - name: "Oyuncu Masaüstü"
         url: "https://www.teknobiyotik.com/oyuncu-pc-gamer-pc/oyuncu-masaustu.html"
-        max_pages: 1
+        max_pages: 2
         page_param: "p"
       - name: "Notebook"
         url: "https://www.teknobiyotik.com/mini-pc/notebook.html"
-        max_pages: 1
+        max_pages: 2
         page_param: "p"
 
   # 9. PcKolik
   - name: "pckolik"
     enabled: true
+    runner: "github"
+    telegram_chat_id_env: "TELEGRAM_CHAT_ID"
     type: "html"
     base_url: "https://pckolik.com.tr"
     use_playwright: false
     playwright_fallback: true
     interval_seconds: 210
     jitter_seconds: 45
-    min_discount_pct: 7.0
+    min_discount_percent: 7.0
     headers:
       Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
     selectors:
@@ -400,16 +418,316 @@ sites:
     categories:
       - name: "Ekran Kartı"
         url: "https://pckolik.com.tr/ekran-karti"
-        max_pages: 1
+        max_pages: 3
         page_param: "sayfa"
       - name: "İşlemci"
         url: "https://pckolik.com.tr/islemci"
-        max_pages: 1
+        max_pages: 3
         page_param: "sayfa"
       - name: "Hazır Sistemler"
         url: "https://pckolik.com.tr/hazir-sistem"
-        max_pages: 1
+        max_pages: 5
         page_param: "sayfa"
+
+  # --- WOMEN'S FASHION ("Deal Hunter Kıyafet" - 25% min discount) ---
+
+  # 10. Koton (GitHub Actions)
+  - name: "koton"
+    enabled: true
+    runner: "github"
+    telegram_chat_id_env: "TELEGRAM_FASHION_CHAT_ID"
+    type: "html"
+    base_url: "https://www.koton.com"
+    use_playwright: false
+    playwright_fallback: false
+    interval_seconds: 300
+    jitter_seconds: 60
+    min_discount_percent: 25.0
+    headers:
+      Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
+    selectors:
+      item: ".product-item"
+      title: "h2.product-item__info-name"
+      price: ".product-item__info-price--sale, .product-item__info-price"
+      old_price: ".product-item__info-price--old, .product-item__info-unitprice"
+      url: "a.product-link"
+      image: ".product-item__body-image img"
+      badge: ".product-campaign-label"
+      id_attr: "data-pk"
+    categories:
+      - name: "Elbise"
+        url: "https://www.koton.com/kadin-elbise/"
+        max_pages: 3
+        page_param: "page"
+      - name: "Mont & Kaban"
+        url: "https://www.koton.com/kadin-mont/"
+        max_pages: 3
+        page_param: "page"
+      - name: "Kazak & Süveter"
+        url: "https://www.koton.com/kadin-kazak-suveter/"
+        max_pages: 3
+        page_param: "page"
+
+  # 11. DeFacto Kadın (GitHub Actions)
+  - name: "defacto"
+    enabled: true
+    runner: "github"
+    telegram_chat_id_env: "TELEGRAM_FASHION_CHAT_ID"
+    type: "html"
+    base_url: "https://www.defacto.com.tr"
+    use_playwright: false
+    playwright_fallback: false
+    interval_seconds: 300
+    jitter_seconds: 60
+    min_discount_percent: 25.0
+    headers:
+      Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
+    selectors:
+      item: ".product-card"
+      title: "a.product-card__title--name"
+      price: ".campaing-base-price, .base-price:not(.lined-base-price)"
+      old_price: ".lined-base-price"
+      url: "a.product-card__title--name"
+      image: ".product-card__image img"
+      badge: ".product-card__badge"
+      id_attr: "data-variantid"
+    categories:
+      - name: "Elbise"
+        url: "https://www.defacto.com.tr/kadin-elbise"
+        max_pages: 3
+        page_param: "page"
+      - name: "Dış Giyim"
+        url: "https://www.defacto.com.tr/kadin-dis-giyim"
+        max_pages: 3
+        page_param: "page"
+      - name: "Pantolon"
+        url: "https://www.defacto.com.tr/kadin-pantolon"
+        max_pages: 3
+        page_param: "page"
+
+  # 12. İpekyol (GitHub Actions)
+  - name: "ipekyol"
+    enabled: true
+    runner: "github"
+    telegram_chat_id_env: "TELEGRAM_FASHION_CHAT_ID"
+    type: "html"
+    base_url: "https://www.ipekyol.com.tr"
+    use_playwright: false
+    playwright_fallback: false
+    interval_seconds: 300
+    jitter_seconds: 60
+    min_discount_percent: 25.0
+    headers:
+      Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
+    selectors:
+      item: "div.group.h-full.flex.flex-col"
+      title: "[data-test-id='product_card_name']"
+      price: ".sales-price, .prices-container div[data-test-id^='product_card_price_']:not(.prices-container)"
+      old_price: "[data-test-id='product_discount_price']"
+      url: "a[href^='/urun/']"
+      image: "picture img"
+      badge: "[data-test-id='product_discount_rate']"
+      id_attr: null
+    categories:
+      - name: "Elbise"
+        url: "https://www.ipekyol.com.tr/giyim/elbise-modelleri"
+        max_pages: 2
+        page_param: "page"
+      - name: "Ceket & Blazer"
+        url: "https://www.ipekyol.com.tr/giyim/tum-ceket-modelleri"
+        max_pages: 2
+        page_param: "page"
+      - name: "Pantolon"
+        url: "https://www.ipekyol.com.tr/giyim/pantolon-modelleri"
+        max_pages: 2
+        page_param: "page"
+      - name: "Kazak & Triko"
+        url: "https://www.ipekyol.com.tr/giyim/triko-modelleri"
+        max_pages: 1
+        page_param: null
+
+  # 13. Beymen Club Kadın (GitHub Actions)
+  - name: "beymenclub"
+    enabled: true
+    runner: "github"
+    telegram_chat_id_env: "TELEGRAM_FASHION_CHAT_ID"
+    type: "html"
+    base_url: "https://www.beymenclub.com"
+    use_playwright: false
+    playwright_fallback: false
+    interval_seconds: 300
+    jitter_seconds: 60
+    min_discount_percent: 25.0
+    headers:
+      Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
+    selectors:
+      item: ".m-productCard"
+      title: "span.m-productCard__desc"
+      price: ".m-productCard__newPrice"
+      old_price: ".m-productCard__oldPrice"
+      url: "a.m-productCard__desc"
+      image: "img.m-productCard__img"
+      badge: ".m-productCard__campaignDesc"
+      id_attr: null
+    categories:
+      - name: "Ceket"
+        url: "https://www.beymenclub.com/tr/kadin-giyim-ceket-30133"
+        max_pages: 2
+        page_param: "sayfa"
+      - name: "Triko & Kazak"
+        url: "https://www.beymenclub.com/tr/kadin-giyim-triko-30141"
+        max_pages: 2
+        page_param: "sayfa"
+      - name: "Mont"
+        url: "https://www.beymenclub.com/tr/kadin-giyim-dis-giyim-mont-30268"
+        max_pages: 2
+        page_param: "sayfa"
+
+  # 14. LC Waikiki Kadın (Local Hybrid - Cloudflare)
+  - name: "lcw"
+    enabled: true
+    runner: "local"
+    telegram_chat_id_env: "TELEGRAM_FASHION_CHAT_ID"
+    type: "html"
+    base_url: "https://www.lcw.com"
+    use_playwright: false
+    playwright_fallback: false
+    interval_seconds: 300
+    jitter_seconds: 60
+    min_discount_percent: 25.0
+    headers:
+      Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
+    selectors:
+      item: ".product-card"
+      title: ".product-card-info__description"
+      price: ".current-price"
+      old_price: ".old-price"
+      url: "a.link__element"
+      image: "img.product-image-swipable__image"
+      id_attr: "data-optionid"
+    categories:
+      - name: "Elbise & Etek İndirim"
+        url: "https://www.lcw.com/kampanyalar/elbise-ve-etek-modellerinde-indirim-kadin"
+        max_pages: 2
+        page_param: "sayfa"
+      - name: "Dış Giyim İndirim"
+        url: "https://www.lcw.com/kampanyalar/dis-giyim-modellerinde-indirim-kadin"
+        max_pages: 2
+        page_param: "sayfa"
+      - name: "Triko İndirim"
+        url: "https://www.lcw.com/kampanyalar/triko-modellerinde-indirim-kadin"
+        max_pages: 2
+        page_param: "sayfa"
+
+  # 15. Dilvin (Local Hybrid - Cloudflare)
+  - name: "dilvin"
+    enabled: true
+    runner: "local"
+    telegram_chat_id_env: "TELEGRAM_FASHION_CHAT_ID"
+    type: "html"
+    base_url: "https://www.dilvin.com.tr"
+    use_playwright: false
+    playwright_fallback: false
+    interval_seconds: 300
+    jitter_seconds: 60
+    min_discount_percent: 25.0
+    headers:
+      Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
+    selectors:
+      item: ".product.relative[data-prdid]"
+      title: ".item-name a"
+      price: ".price-sales"
+      old_price: ".price-standard"
+      url: ".item-name a"
+      image: "img.img-responsive"
+      id_attr: "data-prdid"
+    categories:
+      - name: "Elbise"
+        url: "https://www.dilvin.com.tr/kadin-elbise-modelleri"
+        max_pages: 2
+        page_param: "rpg"
+      - name: "Kazak"
+        url: "https://www.dilvin.com.tr/kadin-kazak"
+        max_pages: 2
+        page_param: "rpg"
+      - name: "Ceket"
+        url: "https://www.dilvin.com.tr/kadin-ceket-modelleri"
+        max_pages: 2
+        page_param: "rpg"
+
+  # 16. Mavi Kadın (Local Hybrid - Cloudflare)
+  - name: "mavi"
+    enabled: true
+    runner: "local"
+    telegram_chat_id_env: "TELEGRAM_FASHION_CHAT_ID"
+    type: "html"
+    base_url: "https://www.mavi.com"
+    use_playwright: false
+    playwright_fallback: false
+    interval_seconds: 300
+    jitter_seconds: 60
+    min_discount_percent: 25.0
+    headers:
+      Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
+    selectors:
+      item: "article.product-list-card"
+      title: ".product-list-card-info-top"
+      price: "data.price"
+      old_price: "del.old-price"
+      url: "a[href*='/p/']"
+      image: "img.product-card"
+      badge: ".product-list-card-info-top-badge"
+      id_attr: null
+    categories:
+      - name: "Jean"
+        url: "https://www.mavi.com/kadin/jean/c/1"
+        max_pages: 3
+        page_param: "page"
+      - name: "Triko"
+        url: "https://www.mavi.com/kadin/triko/c/1"
+        max_pages: 3
+        page_param: "page"
+      - name: "Pantolon"
+        url: "https://www.mavi.com/kadin/pantolon/c/1"
+        max_pages: 3
+        page_param: "page"
+
+  # 17. Twist (Local Hybrid - Cloudflare)
+  - name: "twist"
+    enabled: true
+    runner: "local"
+    telegram_chat_id_env: "TELEGRAM_FASHION_CHAT_ID"
+    type: "html"
+    base_url: "https://www.twist.com.tr"
+    use_playwright: false
+    playwright_fallback: false
+    interval_seconds: 300
+    jitter_seconds: 60
+    min_discount_percent: 25.0
+    headers:
+      Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
+    selectors:
+      item: "div.h-full.flex.flex-col.relative.group"
+      title: "[data-test-id='product_card_name']"
+      price: ".prices-container div[data-test-id^='product_card_price_']:not(.prices-container)"
+      old_price: "[data-test-id='product_discount_price']"
+      url: "a[href^='/urun/']"
+      image: "picture img"
+      badge: "[data-test-id='product_discount_rate']"
+      id_attr: null
+    categories:
+      - name: "Elbise"
+        url: "https://www.twist.com.tr/elbise-modelleri"
+        max_pages: 2
+        page_param: "page"
+      - name: "Ceket"
+        url: "https://www.twist.com.tr/kadin-ceket-modelleri"
+        max_pages: 2
+        page_param: "page"
+      - name: "Triko & Kazak"
+        url: "https://www.twist.com.tr/kadin-triko-kazak"
+        max_pages: 2
+        page_param: "page"
 
   # Example disabled JSON API site template demonstrating ApiScraper usage
   - name: "example_api_store"

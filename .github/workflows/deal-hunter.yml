@@ -78,6 +78,7 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_FASHION_CHAT_ID: ${{ secrets.TELEGRAM_FASHION_CHAT_ID }}
           PROXY_URL: ${{ secrets.PROXY_URL }}
           DATABASE_URL: sqlite+aiosqlite:///./data/deal_hunter.db
           LOG_LEVEL: INFO
@@ -88,7 +89,7 @@ jobs:
           SEED_MODE: ${{ inputs.seed }}
           TARGET_SITE: ${{ inputs.site }}
         run: |
-          ARGS="--once"
+          ARGS="--once --runner github"
           if [ "$DRY_RUN" = "true" ]; then
             ARGS="$ARGS --dry-run"
           fi

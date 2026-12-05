@@ -94,6 +94,9 @@ class SiteConfig(BaseModel):
     enabled: bool = True
     type: Literal["html", "api"] = "html"
     base_url: str
+    runner: Literal["github", "local", "both"] = "github"
+    telegram_chat_id_env: str | None = None
+    min_discount_percent: float | None = None
     use_playwright: bool = False
     playwright_fallback: bool = True
     interval_seconds: int = 180
@@ -103,6 +106,14 @@ class SiteConfig(BaseModel):
     selectors: SelectorsConfig | None = None
     api_mapping: ApiMappingConfig | None = None
     categories: list[CategoryConfig] = Field(default_factory=list)
+
+    def resolve_telegram_chat_id(self, default_chat_id: str | None = None) -> str | None:
+        """Resolve this site's Telegram chat ID from its configured env var, with fallback."""
+        if self.telegram_chat_id_env:
+            env_value = os.getenv(self.telegram_chat_id_env, "").strip()
+            if env_value:
+                return env_value
+        return default_chat_id
 
 
 class AnalyzerConfig(BaseModel):
@@ -125,6 +136,7 @@ class AnalyzerConfig(BaseModel):
 
 
 class TelegramConfig(BaseModel):
+    chat_id: str | None = None
     rate_limit_per_second: float = 1.0
     max_retries: int = 3
     send_photo: bool = True

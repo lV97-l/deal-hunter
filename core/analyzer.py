@@ -46,9 +46,14 @@ class DealAnalyzer:
         self,
         site_cfg: SiteConfig,
         category_cfg: CategoryConfig | None,
+        min_discount_override: float | None = None,
     ) -> float:
+        if min_discount_override is not None:
+            return float(min_discount_override)
         if category_cfg is not None and category_cfg.min_discount_pct is not None:
             return float(category_cfg.min_discount_pct)
+        if site_cfg.min_discount_percent is not None:
+            return float(site_cfg.min_discount_percent)
         if site_cfg.min_discount_pct is not None:
             return float(site_cfg.min_discount_pct)
         return float(self.config.default_min_discount_pct)
@@ -194,6 +199,7 @@ class DealAnalyzer:
         site_cfg: SiteConfig,
         category_cfg: CategoryConfig | None = None,
         seed_mode: bool = False,
+        min_discount_override: float | None = None,
     ) -> tuple[Product, DealEvent | None]:
         """Persist the scraped product and evaluate whether it qualifies as a deal event."""
         now = ensure_utc(scraped.scraped_at)
@@ -219,7 +225,11 @@ class DealAnalyzer:
         if not scraped.in_stock:
             return product, None
 
-        min_discount_pct = self._resolve_min_discount_pct(site_cfg, category_cfg)
+        min_discount_pct = self._resolve_min_discount_pct(
+            site_cfg,
+            category_cfg,
+            min_discount_override=min_discount_override,
+        )
 
         # 1. New product with special deal keyword in badges or title.
         if is_new or existing_product is None:
@@ -355,3 +365,5 @@ class DealAnalyzer:
             return product, None
 
         return product, event
+
+    analyze = evaluate
