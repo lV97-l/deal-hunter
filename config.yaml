@@ -395,7 +395,7 @@ sites:
         - "tükendi"
         - "stokta yok"
         - "temin edilemiyor"
-      badge: ".bg-primary, .badge"
+      badge: ".badge"
       id_attr: null
     categories:
       - name: "Ekran Kartı"

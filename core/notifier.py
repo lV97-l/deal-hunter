@@ -65,6 +65,10 @@ def format_message(event: DealEvent) -> str:
         prev_str = format_price_tr(event.previous_price, currency)
         lines.append(f"🏷️ <b>Önceki Fiyat:</b> <s>{prev_str}</s>")
 
+    if event.median_price_30d is not None and event.median_price_30d != event.previous_price:
+        median_str = format_price_tr(event.median_price_30d, currency)
+        lines.append(f"📈 <b>30G Medyan:</b> {median_str}")
+
     if event.historical_low is not None:
         low_str = format_price_tr(event.historical_low, currency)
         lines.append(f"📊 <b>30G En Düşük:</b> {low_str}")
