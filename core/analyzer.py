@@ -233,6 +233,8 @@ class DealAnalyzer:
 
         # 1. New product with special deal keyword in badges or title.
         if is_new or existing_product is None:
+            if not site_cfg.notify_new_special_deal:
+                return product, None
             matched_kw = self._match_special_keyword(scraped, category_cfg)
             if matched_kw is None:
                 return product, None
@@ -267,7 +269,7 @@ class DealAnalyzer:
         median_price_30d = quantize_price(median(history_prices))
 
         # 2. Back in stock transition (False -> True).
-        if not existing_product.in_stock and scraped.in_stock:
+        if not existing_product.in_stock and scraped.in_stock and site_cfg.notify_back_in_stock:
             discount_pct = (
                 _calc_discount_pct(previous_price, current_price)
                 if previous_price > current_price

@@ -312,3 +312,75 @@ async def test_run_site_job_routes_chat_id_and_min_discount_per_site(monkeypatch
                 ("tebilon", "-1005665759666"),
                 ("zara", "-1005840896777"),
             ]
+
+
+@pytest.mark.asyncio
+async def test_site_notification_type_toggles_suppress_stock_and_new_special() -> None:
+    async with DatabaseRepository("sqlite+aiosqlite:///:memory:") as repo:
+        analyzer = DealAnalyzer(repo, AnalyzerConfig(default_min_discount_pct=7.0))
+        t0 = datetime(2026, 4, 1, 12, 0, tzinfo=timezone.utc)
+
+        fashion_site = SiteConfig(
+            name="zara",
+            base_url="https://www.zara.com",
+            min_discount_percent=25.0,
+            notify_back_in_stock=False,
+            notify_new_special_deal=False,
+        )
+
+        # 1. New product with "İndirim" badge must NOT trigger NEW_SPECIAL_DEAL
+        new_special = ScrapedProduct(
+            site="zara",
+            external_id="coat-99",
+            title="İndirimli Kaban",
+            url="https://www.zara.com/tr/tr/coat-99.html",
+            price=Decimal("2000.00"),
+            old_price=Decimal("2500.00"),
+            in_stock=True,
+            category="Kaban",
+            badges=["İndirim"],
+            scraped_at=t0,
+        )
+        _, ev_new = await analyzer.evaluate(new_special, fashion_site, min_discount_override=25.0)
+        assert ev_new is None
+
+        # 2. Out of stock -> back in stock at same price must NOT trigger BACK_IN_STOCK
+        oos_prod = ScrapedProduct(
+            site="zara",
+            external_id="coat-99",
+            title="İndirimli Kaban",
+            url="https://www.zara.com/tr/tr/coat-99.html",
+            price=Decimal("2000.00"),
+            in_stock=False,
+            category="Kaban",
+            scraped_at=t0 + timedelta(hours=1),
+        )
+        await analyzer.evaluate(oos_prod, fashion_site, min_discount_override=25.0)
+
+        bis_same_price = ScrapedProduct(
+            site="zara",
+            external_id="coat-99",
+            title="İndirimli Kaban",
+            url="https://www.zara.com/tr/tr/coat-99.html",
+            price=Decimal("2000.00"),
+            in_stock=True,
+            category="Kaban",
+            scraped_at=t0 + timedelta(hours=2),
+        )
+        _, ev_bis = await analyzer.evaluate(bis_same_price, fashion_site, min_discount_override=25.0)
+        assert ev_bis is None
+
+        # 3. Genuine 30% price drop (2000 -> 1400) MUST still trigger!
+        real_drop = ScrapedProduct(
+            site="zara",
+            external_id="coat-99",
+            title="İndirimli Kaban",
+            url="https://www.zara.com/tr/tr/coat-99.html",
+            price=Decimal("1400.00"),
+            in_stock=True,
+            category="Kaban",
+            scraped_at=t0 + timedelta(hours=3),
+        )
+        _, ev_drop = await analyzer.evaluate(real_drop, fashion_site, min_discount_override=25.0)
+        assert ev_drop is not None
+        assert ev_drop.discount_pct >= 25.0

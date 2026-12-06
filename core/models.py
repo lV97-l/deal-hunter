@@ -97,6 +97,8 @@ class SiteConfig(BaseModel):
     runner: Literal["github", "local", "both"] = "github"
     telegram_chat_id_env: str | None = None
     min_discount_percent: float | None = None
+    notify_back_in_stock: bool = True
+    notify_new_special_deal: bool = True
     use_playwright: bool = False
     playwright_fallback: bool = True
     interval_seconds: int = 180

@@ -167,7 +167,7 @@ sites:
   # 4. İncehesap
   - name: "incehesap"
     enabled: true
-    runner: "github"
+    runner: "local"
     telegram_chat_id_env: "TELEGRAM_CHAT_ID"
     type: "html"
     base_url: "https://www.incehesap.com"
@@ -436,6 +436,8 @@ sites:
     enabled: true
     runner: "github"
     telegram_chat_id_env: "TELEGRAM_FASHION_CHAT_ID"
+    notify_back_in_stock: false
+    notify_new_special_deal: false
     type: "html"
     base_url: "https://www.koton.com"
     use_playwright: false
@@ -473,6 +475,8 @@ sites:
     enabled: true
     runner: "github"
     telegram_chat_id_env: "TELEGRAM_FASHION_CHAT_ID"
+    notify_back_in_stock: false
+    notify_new_special_deal: false
     type: "html"
     base_url: "https://www.defacto.com.tr"
     use_playwright: false
@@ -510,6 +514,8 @@ sites:
     enabled: true
     runner: "github"
     telegram_chat_id_env: "TELEGRAM_FASHION_CHAT_ID"
+    notify_back_in_stock: false
+    notify_new_special_deal: false
     type: "html"
     base_url: "https://www.ipekyol.com.tr"
     use_playwright: false
@@ -551,6 +557,8 @@ sites:
     enabled: true
     runner: "github"
     telegram_chat_id_env: "TELEGRAM_FASHION_CHAT_ID"
+    notify_back_in_stock: false
+    notify_new_special_deal: false
     type: "html"
     base_url: "https://www.beymenclub.com"
     use_playwright: false
@@ -588,6 +596,8 @@ sites:
     enabled: true
     runner: "local"
     telegram_chat_id_env: "TELEGRAM_FASHION_CHAT_ID"
+    notify_back_in_stock: false
+    notify_new_special_deal: false
     type: "html"
     base_url: "https://www.lcw.com"
     use_playwright: false
@@ -624,6 +634,8 @@ sites:
     enabled: true
     runner: "local"
     telegram_chat_id_env: "TELEGRAM_FASHION_CHAT_ID"
+    notify_back_in_stock: false
+    notify_new_special_deal: false
     type: "html"
     base_url: "https://www.dilvin.com.tr"
     use_playwright: false
@@ -660,6 +672,8 @@ sites:
     enabled: true
     runner: "local"
     telegram_chat_id_env: "TELEGRAM_FASHION_CHAT_ID"
+    notify_back_in_stock: false
+    notify_new_special_deal: false
     type: "html"
     base_url: "https://www.mavi.com"
     use_playwright: false
@@ -697,6 +711,8 @@ sites:
     enabled: true
     runner: "local"
     telegram_chat_id_env: "TELEGRAM_FASHION_CHAT_ID"
+    notify_back_in_stock: false
+    notify_new_special_deal: false
     type: "html"
     base_url: "https://www.twist.com.tr"
     use_playwright: false
@@ -734,6 +750,8 @@ sites:
     enabled: true
     runner: "github"
     telegram_chat_id_env: "TELEGRAM_FASHION_CHAT_ID"
+    notify_back_in_stock: false
+    notify_new_special_deal: false
     type: "inditex"
     base_url: "https://www.zara.com"
     use_playwright: false
@@ -759,6 +777,8 @@ sites:
     enabled: true
     runner: "github"
     telegram_chat_id_env: "TELEGRAM_FASHION_CHAT_ID"
+    notify_back_in_stock: false
+    notify_new_special_deal: false
     type: "inditex"
     base_url: "https://www.bershka.com"
     use_playwright: false
@@ -782,6 +802,8 @@ sites:
     enabled: true
     runner: "github"
     telegram_chat_id_env: "TELEGRAM_FASHION_CHAT_ID"
+    notify_back_in_stock: false
+    notify_new_special_deal: false
     type: "inditex"
     base_url: "https://www.pullandbear.com"
     use_playwright: false
@@ -807,6 +829,8 @@ sites:
     enabled: true
     runner: "github"
     telegram_chat_id_env: "TELEGRAM_FASHION_CHAT_ID"
+    notify_back_in_stock: false
+    notify_new_special_deal: false
     type: "inditex"
     base_url: "https://www.stradivarius.com"
     use_playwright: false
