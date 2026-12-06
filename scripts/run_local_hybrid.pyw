@@ -1,7 +1,8 @@
-"""Silent Windows background runner for Deal Hunter local-only sites.
+"""Silent Windows background runner for Deal Hunter local-only sites with System Tray icon.
 
 Launched via `.venv\\Scripts\\pythonw.exe scripts\\run_local_hybrid.pyw` (no console window).
 Runs `main.py --runner local --db-path data/deal_hunter_local.db` with CREATE_NO_WINDOW,
+shows a live System Tray icon (with status, Open Log, Restart, and Quit actions),
 writes rotating logs to `data/local_hybrid.log`, enforces a single running instance via a
 Windows named mutex, and auto-restarts on unexpected exit.
 """
@@ -12,9 +13,18 @@ import ctypes
 import os
 import subprocess
 import sys
+import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+
+try:
+    import pystray
+    from PIL import Image, ImageDraw
+
+    HAS_TRAY = True
+except ImportError:
+    HAS_TRAY = False
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = REPO_ROOT / "data"
@@ -59,6 +69,143 @@ def _log(msg: str) -> None:
         pass
 
 
+def _create_tray_image(active: bool = True) -> "Image.Image":
+    """Draw a crisp 64x64 Deal Hunter badge icon for the Windows notification area."""
+    size = 64
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+
+    # Dark rounded background badge
+    bg = (16, 24, 39, 255)
+    accent = (34, 197, 94, 255) if active else (245, 158, 11, 255)
+    draw.rounded_rectangle([4, 4, 60, 60], radius=14, fill=bg, outline=accent, width=4)
+
+    # Crisp "%" symbol (two rings + diagonal slash)
+    draw.ellipse([16, 16, 28, 28], outline=(255, 255, 255, 255), width=4)
+    draw.ellipse([36, 36, 48, 48], outline=(255, 255, 255, 255), width=4)
+    draw.line([(46, 18), (18, 46)], fill=accent, width=5)
+
+    return img
+
+
+class HybridSupervisor:
+    """Supervises the local `main.py --runner local` child process."""
+
+    def __init__(self, cmd: list[str]) -> None:
+        self.cmd = cmd
+        self.stop_event = threading.Event()
+        self.restart_event = threading.Event()
+        self._proc_lock = threading.Lock()
+        self._proc: subprocess.Popen | None = None
+        self.status_text = "Başlatılıyor..."
+        self.tray_icon: "pystray.Icon | None" = None
+
+    def _update_tray(self, status: str, active: bool = True) -> None:
+        self.status_text = status
+        icon = self.tray_icon
+        if icon is not None:
+            try:
+                icon.title = f"Deal Hunter — {status}"
+                icon.icon = _create_tray_image(active=active)
+            except Exception:
+                pass
+
+    def _terminate_child(self) -> None:
+        with self._proc_lock:
+            proc = self._proc
+        if proc is None or proc.poll() is not None:
+            return
+        try:
+            proc.terminate()
+            proc.wait(timeout=5)
+        except Exception:
+            try:
+                proc.kill()
+            except Exception:
+                pass
+
+    def request_restart(self) -> None:
+        _log("Manual restart requested from system tray.")
+        self.restart_event.set()
+        self._terminate_child()
+
+    def request_stop(self) -> None:
+        _log("Stop requested from system tray.")
+        self.stop_event.set()
+        self._terminate_child()
+
+    def run_loop(self) -> None:
+        _log(f"Starting local hybrid runner: {' '.join(self.cmd)}")
+        backoff_seconds = 15
+
+        while not self.stop_event.is_set():
+            self.restart_event.clear()
+            _rotate_log_if_needed()
+            start_time = time.monotonic()
+            self._update_tray("Aktif (9 yerel mağaza)", active=True)
+
+            try:
+                with LOG_FILE.open("a", encoding="utf-8") as log_fh:
+                    proc = subprocess.Popen(
+                        self.cmd,
+                        cwd=str(REPO_ROOT),
+                        stdout=log_fh,
+                        stderr=subprocess.STDOUT,
+                        stdin=subprocess.DEVNULL,
+                        creationflags=CREATE_NO_WINDOW if sys.platform == "win32" else 0,
+                    )
+                    with self._proc_lock:
+                        self._proc = proc
+                    exit_code = proc.wait()
+            except Exception as exc:
+                _log(f"Failed to spawn main.py: {exc}")
+                exit_code = -1
+            finally:
+                with self._proc_lock:
+                    self._proc = None
+
+            if self.stop_event.is_set():
+                break
+
+            if self.restart_event.is_set():
+                backoff_seconds = 15
+                continue
+
+            runtime = time.monotonic() - start_time
+            if exit_code == 0:
+                _log("main.py exited cleanly (code 0); stopping supervisor.")
+                break
+
+            if runtime > 300:
+                backoff_seconds = 15
+            else:
+                backoff_seconds = min(backoff_seconds * 2, 300)
+
+            _log(
+                f"main.py exited with code {exit_code} after {runtime:.1f}s; "
+                f"restarting in {backoff_seconds}s."
+            )
+            self._update_tray(f"Yeniden başlıyor ({backoff_seconds}s)", active=False)
+            if self.stop_event.wait(backoff_seconds):
+                break
+
+        if self.tray_icon is not None:
+            try:
+                self.tray_icon.stop()
+            except Exception:
+                pass
+
+
+def _open_log_file() -> None:
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    if not LOG_FILE.exists():
+        LOG_FILE.touch()
+    try:
+        os.startfile(str(LOG_FILE))
+    except OSError:
+        pass
+
+
 def main() -> int:
     os.chdir(REPO_ROOT)
     DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -79,42 +226,35 @@ def main() -> int:
         "data/deal_hunter_local.db",
     ]
 
-    _log(f"Starting local hybrid runner: {' '.join(cmd)}")
-    backoff_seconds = 15
+    supervisor = HybridSupervisor(cmd)
 
-    while True:
-        _rotate_log_if_needed()
-        start_time = time.monotonic()
-        try:
-            with LOG_FILE.open("a", encoding="utf-8") as log_fh:
-                proc = subprocess.Popen(
-                    cmd,
-                    cwd=str(REPO_ROOT),
-                    stdout=log_fh,
-                    stderr=subprocess.STDOUT,
-                    stdin=subprocess.DEVNULL,
-                    creationflags=CREATE_NO_WINDOW if sys.platform == "win32" else 0,
-                )
-                exit_code = proc.wait()
-        except Exception as exc:
-            _log(f"Failed to spawn main.py: {exc}")
-            exit_code = -1
+    if not HAS_TRAY:
+        supervisor.run_loop()
+        return 0
 
-        runtime = time.monotonic() - start_time
-        if exit_code == 0:
-            _log("main.py exited cleanly (code 0); stopping supervisor.")
-            break
+    menu = pystray.Menu(
+        pystray.MenuItem(lambda _item: f"Durum: {supervisor.status_text}", None, enabled=False),
+        pystray.Menu.SEPARATOR,
+        pystray.MenuItem("Log Dosyasını Aç", lambda _icon, _item: _open_log_file()),
+        pystray.MenuItem("Yeniden Başlat", lambda _icon, _item: supervisor.request_restart()),
+        pystray.MenuItem("Durdur ve Çık", lambda _icon, _item: supervisor.request_stop()),
+    )
 
-        if runtime > 300:
-            backoff_seconds = 15
-        else:
-            backoff_seconds = min(backoff_seconds * 2, 300)
+    icon = pystray.Icon(
+        "DealHunterLocalHybrid",
+        _create_tray_image(active=True),
+        "Deal Hunter — Aktif (9 yerel mağaza)",
+        menu,
+    )
+    supervisor.tray_icon = icon
 
-        _log(
-            f"main.py exited with code {exit_code} after {runtime:.1f}s; "
-            f"restarting in {backoff_seconds}s."
-        )
-        time.sleep(backoff_seconds)
+    worker = threading.Thread(target=supervisor.run_loop, name="HybridSupervisor", daemon=True)
+    worker.start()
+
+    try:
+        icon.run()
+    finally:
+        supervisor.request_stop()
 
     return 0
 
