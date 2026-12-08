@@ -291,6 +291,22 @@ class DatabaseRepository:
             result = await session.execute(stmt)
             return list(result.scalars().all())
 
+    async def get_all_time_low_price(self, product_id: int) -> Decimal | None:
+        """Return the lowest positive historical price ever recorded for a product."""
+        async with self.session_factory() as session:
+            stmt = (
+                select(PriceHistory.price)
+                .where(
+                    PriceHistory.product_id == product_id,
+                    PriceHistory.price > 0,
+                )
+                .order_by(PriceHistory.price.asc())
+                .limit(1)
+            )
+            result = await session.execute(stmt)
+            val = result.scalar_one_or_none()
+            return quantize_price(val) if val is not None else None
+
     async def get_last_notification(self, product_id: int) -> SentNotification | None:
         """Return the most recent sent notification for a product, if any."""
         async with self.session_factory() as session:

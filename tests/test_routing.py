@@ -423,3 +423,59 @@ async def test_max_discount_percent_rejects_placeholder_price_drops() -> None:
         )
         assert ev_real is not None
         assert 19.9 <= ev_real.discount_pct <= 20.1
+
+
+@pytest.mark.asyncio
+async def test_all_time_and_30d_low_guard_rejects_inflated_then_reverted_fake_deals() -> None:
+    from core.notifier import format_message
+
+    async with DatabaseRepository("sqlite+aiosqlite:///:memory:") as repo:
+        analyzer = DealAnalyzer(repo, AnalyzerConfig(default_min_discount_pct=7.0, min_drop_below_low_pct=2.0))
+        now = datetime(2026, 12, 8, 12, 0, tzinfo=timezone.utc)
+        pc_site = SiteConfig(
+            name="pckolik",
+            base_url="https://pckolik.com.tr",
+            min_discount_percent=7.0,
+            max_discount_percent=50.0,
+        )
+
+        # 45 days ago (outside 30d window): normal price was 50,000 TL
+        await repo.upsert_product_and_history(
+            _make_product("pckolik", "gpu-atl", "50000.00", now - timedelta(days=45))
+        )
+        # 20 days ago (inside 30d window): inflated to 60,000 TL
+        await repo.upsert_product_and_history(
+            _make_product("pckolik", "gpu-atl", "60000.00", now - timedelta(days=20))
+        )
+
+        # Today: reverted back to 50,000 TL (would look like -16.7% in 30d window!) -> MUST BE REJECTED
+        _, ev_reverted = await analyzer.evaluate(
+            _make_product("pckolik", "gpu-atl", "50000.00", now),
+            pc_site,
+            min_discount_override=7.0,
+        )
+        assert ev_reverted is None
+
+        # Tiny drop to 49,500 TL (-1% vs all-time low < 2% guard) -> MUST BE REJECTED
+        _, ev_tiny = await analyzer.evaluate(
+            _make_product("pckolik", "gpu-atl", "49500.00", now + timedelta(hours=1)),
+            pc_site,
+            min_discount_override=7.0,
+        )
+        assert ev_tiny is None
+
+        # Genuine new all-time low: 45,000 TL (-10% vs all-time low) -> MUST PASS
+        _, ev_real = await analyzer.evaluate(
+            _make_product("pckolik", "gpu-atl", "45000.00", now + timedelta(hours=2)),
+            pc_site,
+            min_discount_override=7.0,
+        )
+        assert ev_real is not None
+        assert ev_real.all_time_low == Decimal("49500.00")
+
+        # Card formatting displays All-Time Low when different from 30d low
+        ev_real.historical_low = Decimal("60000.00")
+        ev_real.all_time_low = Decimal("50000.00")
+        msg = format_message(ev_real)
+        assert "30G En Düşük" in msg
+        assert "Tüm Zamanlar En Düşük" in msg

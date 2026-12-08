@@ -73,6 +73,10 @@ def format_message(event: DealEvent) -> str:
         low_str = format_price_tr(event.historical_low, currency)
         lines.append(f"📊 <b>30G En Düşük:</b> {low_str}")
 
+    if event.all_time_low is not None and event.all_time_low != event.historical_low:
+        atl_str = format_price_tr(event.all_time_low, currency)
+        lines.append(f"🏆 <b>Tüm Zamanlar En Düşük:</b> {atl_str}")
+
     if event.discount_pct and event.discount_pct > 0:
         lines.append(f"💥 <b>İndirim:</b> %{event.discount_pct:.1f}")
 

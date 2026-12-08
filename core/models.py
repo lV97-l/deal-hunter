@@ -38,6 +38,7 @@ class DealEvent(BaseModel):
     deal_type: DealType
     previous_price: Decimal | None = None
     historical_low: Decimal | None = None
+    all_time_low: Decimal | None = None
     median_price_30d: Decimal | None = None
     discount_pct: float = 0.0
     reason: str
@@ -124,6 +125,7 @@ class AnalyzerConfig(BaseModel):
     default_min_discount_pct: float = 10.0
     fake_discount_window_days: int = 7
     fake_discount_spike_pct: float = 15.0
+    min_drop_below_low_pct: float = 2.0
     cooldown_hours: float = 6.0
     cooldown_override_extra_drop_pct: float = 3.0
     special_deal_keywords: list[str] = Field(

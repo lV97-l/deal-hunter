@@ -210,11 +210,15 @@ class DealAnalyzer:
             scraped.site, scraped.external_id
         )
         history: list[PriceHistory] = []
+        prior_all_time_low: Decimal | None = None
         if existing_product is not None:
             history = await self.repo.get_price_history(
                 existing_product.id,
                 days=self.config.history_days,
                 reference_time=now,
+            )
+            prior_all_time_low = await self.repo.get_all_time_low_price(
+                existing_product.id
             )
 
         product, is_new = await self.repo.upsert_product_and_history(scraped)
@@ -266,6 +270,11 @@ class DealAnalyzer:
             history_prices = [previous_price]
 
         historical_low = min(history_prices)
+        all_time_low = (
+            min(historical_low, quantize_price(prior_all_time_low))
+            if prior_all_time_low is not None
+            else historical_low
+        )
         median_price_30d = quantize_price(median(history_prices))
 
         # 2. Back in stock transition (False -> True).
@@ -280,10 +289,11 @@ class DealAnalyzer:
                 deal_type=DealType.BACK_IN_STOCK,
                 previous_price=previous_price,
                 historical_low=historical_low,
+                all_time_low=all_time_low,
                 median_price_30d=median_price_30d,
                 discount_pct=discount_pct,
                 reason="Ürün yeniden stoğa girdi",
-                is_historical_low=current_price < historical_low,
+                is_historical_low=current_price < all_time_low,
             )
             if not await self._passes_cooldown(product.id, current_price, now):
                 return product, None
@@ -291,6 +301,26 @@ class DealAnalyzer:
 
         # 3. Price drop & fake discount analysis (product already in stock).
         if current_price >= previous_price or current_price <= 0:
+            return product, None
+
+        # Guard against inflated-then-reverted fake discounts across both 30d and all-time history:
+        # the new price must be genuinely below both 30d low and all-time low.
+        floor_price = min(historical_low, all_time_low)
+        drop_vs_floor = _calc_discount_pct(floor_price, current_price)
+        if current_price >= floor_price or drop_vs_floor < self.config.min_drop_below_low_pct:
+            logger.info(
+                "Fake/reverted discount rejected for {}:{} '{}' "
+                "(prev={}, new={}, low_30d={}, all_time_low={}, drop_vs_floor={:.2f}% < {:.2f}%)",
+                scraped.site,
+                scraped.external_id,
+                scraped.title,
+                previous_price,
+                current_price,
+                historical_low,
+                all_time_low,
+                drop_vs_floor,
+                self.config.min_drop_below_low_pct,
+            )
             return product, None
 
         spike_detected, baseline_price = self._detect_pre_sale_spike(
@@ -340,9 +370,10 @@ class DealAnalyzer:
                 deal_type=DealType.HISTORICAL_LOW,
                 previous_price=previous_price,
                 historical_low=historical_low,
+                all_time_low=all_time_low,
                 median_price_30d=median_price_30d,
                 discount_pct=effective_discount,
-                reason=f"Son {self.config.history_days} günün en düşük fiyatı (%{effective_discount:.1f} indirim)",
+                reason=f"Tüm zamanların en düşük fiyatı (%{effective_discount:.1f} indirim)",
                 is_historical_low=True,
             )
         else:
@@ -354,6 +385,7 @@ class DealAnalyzer:
                     deal_type=DealType.PRICE_DROP,
                     previous_price=previous_price,
                     historical_low=historical_low,
+                    all_time_low=all_time_low,
                     median_price_30d=median_price_30d,
                     discount_pct=effective_drop,
                     reason=f"30 günlük medyan fiyata göre %{effective_drop:.1f} gerçek indirim",

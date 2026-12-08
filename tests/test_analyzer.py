@@ -124,18 +124,15 @@ async def test_genuine_price_drop_and_historical_low() -> None:
         await repo.upsert_product_and_history(_scraped(price="20500.00", scraped_at=t0 - timedelta(days=10)))
         await repo.upsert_product_and_history(_scraped(price="20000.00", scraped_at=t0 - timedelta(days=5)))
 
-        # Drop to 18000 -> equal to historical_low (not strictly below), 10% below median 20000 -> PRICE_DROP
-        _, ev_drop = await analyzer.evaluate(
+        # Drop to 18000 -> equal to prior 30d/all-time low (reverted fake discount) -> suppressed!
+        _, ev_reverted = await analyzer.evaluate(
             _scraped(price="18000.00", scraped_at=t0),
             site,
             cat,
         )
-        assert ev_drop is not None
-        assert ev_drop.deal_type == DealType.PRICE_DROP
-        assert ev_drop.is_historical_low is False
-        assert ev_drop.discount_pct >= 10.0
+        assert ev_reverted is None
 
-        # Drop to 15000 -> strictly below historical_low (18000) -> HISTORICAL_LOW
+        # Drop to 15000 -> strictly below 30d & all-time low (18000) -> HISTORICAL_LOW
         _, ev_low = await analyzer.evaluate(
             _scraped(price="15000.00", scraped_at=t0 + timedelta(days=1)),
             site,
@@ -145,6 +142,7 @@ async def test_genuine_price_drop_and_historical_low() -> None:
         assert ev_low.deal_type == DealType.HISTORICAL_LOW
         assert ev_low.is_historical_low is True
         assert ev_low.historical_low == Decimal("18000.00")
+        assert ev_low.all_time_low == Decimal("18000.00")
 
 
 @pytest.mark.asyncio
@@ -230,9 +228,9 @@ async def test_cooldown_suppression_and_extra_drop_override() -> None:
         assert ev3.deal_type == DealType.HISTORICAL_LOW
         await repo.record_notification(product.id, ev3, sent_at=t0 + timedelta(hours=3))
 
-        # 7 hours after ev3 (>= 6h cooldown), another drop 16,000 -> 15,900 -> allowed again
+        # 7 hours after ev3 (>= 6h cooldown), genuine drop 16,000 -> 15,500 (>2% below low) -> allowed again
         _, ev4 = await analyzer.evaluate(
-            _scraped(price="15900.00", scraped_at=t0 + timedelta(hours=10)),
+            _scraped(price="15500.00", scraped_at=t0 + timedelta(hours=10)),
             site,
         )
         assert ev4 is not None
