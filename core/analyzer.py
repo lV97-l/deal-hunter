@@ -363,6 +363,22 @@ class DealAnalyzer:
         if event is None:
             return product, None
 
+        if (
+            site_cfg.max_discount_percent is not None
+            and event.discount_pct > site_cfg.max_discount_percent
+        ):
+            logger.info(
+                "Anomalous placeholder discount rejected for {}:{} '{}' ({:.1f}% > max {:.1f}%, prev={} -> new={})",
+                scraped.site,
+                scraped.external_id,
+                scraped.title,
+                event.discount_pct,
+                site_cfg.max_discount_percent,
+                previous_price,
+                current_price,
+            )
+            return product, None
+
         if not await self._passes_cooldown(product.id, current_price, now):
             return product, None
 

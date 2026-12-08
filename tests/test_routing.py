@@ -384,3 +384,42 @@ async def test_site_notification_type_toggles_suppress_stock_and_new_special() -
         _, ev_drop = await analyzer.evaluate(real_drop, fashion_site, min_discount_override=25.0)
         assert ev_drop is not None
         assert ev_drop.discount_pct >= 25.0
+
+
+@pytest.mark.asyncio
+async def test_max_discount_percent_rejects_placeholder_price_drops() -> None:
+    async with DatabaseRepository("sqlite+aiosqlite:///:memory:") as repo:
+        analyzer = DealAnalyzer(repo, AnalyzerConfig(default_min_discount_pct=7.0))
+        t0 = datetime(2026, 12, 5, 12, 0, tzinfo=timezone.utc)
+
+        pc_site = SiteConfig(
+            name="pckolik",
+            base_url="https://pckolik.com.tr",
+            min_discount_percent=7.0,
+            max_discount_percent=50.0,
+        )
+
+        # Seed inflated placeholder price (274,999 TL)
+        await repo.upsert_product_and_history(
+            _make_product("pckolik", "fps-v8", "274999.00", t0)
+        )
+
+        # Drop to 73,999 TL (73.1%) must be rejected as placeholder anomaly (> 50%)
+        _, ev_placeholder = await analyzer.evaluate(
+            _make_product("pckolik", "fps-v8", "73999.00", t0 + timedelta(days=3)),
+            pc_site,
+            min_discount_override=pc_site.min_discount_percent,
+        )
+        assert ev_placeholder is None
+
+        # Genuine 20% drop on another product (100,000 -> 80,000) must still pass
+        await repo.upsert_product_and_history(
+            _make_product("pckolik", "real-pc", "100000.00", t0)
+        )
+        _, ev_real = await analyzer.evaluate(
+            _make_product("pckolik", "real-pc", "80000.00", t0 + timedelta(days=3)),
+            pc_site,
+            min_discount_override=pc_site.min_discount_percent,
+        )
+        assert ev_real is not None
+        assert 19.9 <= ev_real.discount_pct <= 20.1
