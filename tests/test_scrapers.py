@@ -240,3 +240,35 @@ async def test_playwright_fallback_triggered_on_403_and_cloudflare() -> None:
     html2 = await scraper.fetch_text("https://cf.example.com/deals")
     assert html2 == "<html>cf bypassed via pw</html>"
     scraper._fetch_with_playwright.assert_awaited_once()
+
+
+def test_generic_html_selector_priority_prefers_sale_over_earlier_dom_price() -> None:
+    """Comma-separated selectors must respect left-to-right priority, not DOM order."""
+    html = """
+    <div class="product" data-urun-id="35839">
+        <a class="title" href="/lenovo-loq_u35839">Lenovo LOQ 15AHP9</a>
+        <span class="product-price">
+            <strong>90.439,20 TL</strong>
+            <span class="product-price-warning">Sepette 59.999,00 TL</span>
+        </span>
+    </div>
+    """
+    site = SiteConfig(
+        name="itopya",
+        type="html",
+        base_url="https://www.itopya.com",
+        selectors=SelectorsConfig(
+            item=".product[data-urun-id]",
+            title="a.title, .product-body a",
+            price=".product-price-warning, .product-price strong",
+            old_price=".product-old-price, .old-price, .product-price strong",
+            url="a.title, .product-body a",
+            id_attr="data-urun-id",
+        ),
+    )
+    cat = CategoryConfig(name="Notebook", url="https://www.itopya.com/notebook_k14")
+    scraper = GenericHtmlScraper(site_config=site)
+    products = scraper.parse_html(html, cat)
+    assert len(products) == 1
+    assert products[0].price == Decimal("59999.00")
+    assert products[0].old_price == Decimal("90439.20")

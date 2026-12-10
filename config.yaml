@@ -90,10 +90,10 @@ sites:
       Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
     selectors:
       item: ".product[data-urun-id]"
-      title: "a.title"
-      price: ".product-price strong"
-      old_price: ".product-old-price, .old-price"
-      url: "a.title"
+      title: "a.title, a[href*='_h']:not(.image)"
+      price: ".product-price-warning, .product-price strong"
+      old_price: ".product-old-price, .old-price, .product-price strong"
+      url: "a.title, a[href*='_h']:not(.image)"
       image: ".product-image img"
       stock: ".stock-status, .out-of-stock"
       out_of_stock_keywords:
@@ -183,7 +183,7 @@ sites:
     headers:
       Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
     selectors:
-      item: "#product-grid > a.product"
+      item: "a.product"
       title: "[itemprop='name']"
       price: "[itemprop='price']"
       old_price: ".line-through"
@@ -276,7 +276,7 @@ sites:
       item: ".showcase__productBox"
       title: ".showcase__title.desktopShow a, .showcase__title a"
       price: ".newPrice, .showcase__price"
-      old_price: ".oldPrice"
+      old_price: ".old, .oldPrice"
       url: ".showcase__title a"
       image: ".showcase__image img.primaryImage"
       stock: ".out-of-stock, .stokYok"

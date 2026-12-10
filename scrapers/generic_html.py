@@ -55,6 +55,25 @@ class GenericHtmlScraper(BaseScraper):
                 return str(nested_val).strip()
         return None
 
+    @staticmethod
+    def _select_first_in_order(item: Tag, selector: str) -> Tag | None:
+        """Evaluate comma-separated CSS selectors strictly left-to-right by priority.
+
+        BeautifulSoup's `select_one('A, B')` returns the earliest match in DOM order,
+        which breaks `sale_price, regular_price` when regular_price appears earlier
+        in the HTML (e.g. Itopya 'Sepette' discount, Tebilon '.newPrice').
+        """
+        if "," not in selector:
+            return item.select_one(selector)
+        for part in selector.split(","):
+            sub = part.strip()
+            if not sub:
+                continue
+            found = item.select_one(sub)
+            if found is not None:
+                return found
+        return None
+
     def parse_html(self, html: str, category: CategoryConfig) -> list[ScrapedProduct]:
         """Parse category HTML into ScrapedProduct items using site_config.selectors."""
         selectors = self.site_config.selectors
@@ -73,7 +92,7 @@ class GenericHtmlScraper(BaseScraper):
 
         for item in items:
             # Title
-            title_el = item.select_one(selectors.title)
+            title_el = self._select_first_in_order(item, selectors.title)
             if title_el is None:
                 continue
             title = title_el.get_text(" ", strip=True)
@@ -83,7 +102,7 @@ class GenericHtmlScraper(BaseScraper):
                 continue
 
             # Current price
-            price_el = item.select_one(selectors.price)
+            price_el = self._select_first_in_order(item, selectors.price)
             if price_el is None:
                 continue
             price = parse_turkish_price(price_el.get_text(" ", strip=True))
@@ -93,14 +112,14 @@ class GenericHtmlScraper(BaseScraper):
             # Old price (optional)
             old_price = None
             if selectors.old_price:
-                old_price_el = item.select_one(selectors.old_price)
+                old_price_el = self._select_first_in_order(item, selectors.old_price)
                 if old_price_el is not None:
                     parsed_old = parse_turkish_price(old_price_el.get_text(" ", strip=True))
-                    if parsed_old is not None and parsed_old > 0:
+                    if parsed_old is not None and parsed_old > price:
                         old_price = parsed_old
 
             # URL
-            url_el = item.select_one(selectors.url)
+            url_el = self._select_first_in_order(item, selectors.url)
             href = None
             if url_el is not None:
                 raw_href = url_el.get("href")
@@ -124,7 +143,7 @@ class GenericHtmlScraper(BaseScraper):
             # Image URL
             image_url = None
             if selectors.image:
-                img_el = item.select_one(selectors.image)
+                img_el = self._select_first_in_order(item, selectors.image)
                 image_url = self._extract_image_url(img_el, self.site_config.base_url)
 
             # Stock status
