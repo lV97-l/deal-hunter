@@ -58,6 +58,36 @@ def normalize_text(value: str | None) -> str:
     return text
 
 
+def canonicalize_category(category: str, domain: str) -> str:
+    """Merge store-specific synonym category names into clean unified labels."""
+    norm = normalize_text(category)
+    if not norm:
+        return ""
+    if domain == "pc":
+        if "ekran kart" in norm:
+            return "Ekran Kartı"
+        if "islemci" in norm:
+            return "İşlemci"
+        if "notebook" in norm or "laptop" in norm:
+            return "Laptop"
+        if "hazir sistem" in norm or "oem" in norm:
+            return "Hazır Sistem"
+        return category.strip()
+    if domain == "fashion":
+        if "elbise" in norm or "etek" in norm:
+            return "Elbise & Etek"
+        if any(k in norm for k in ("triko", "kazak", "hirka", "sweatshirt", "suveter")):
+            return "Kazak & Triko"
+        if any(k in norm for k in ("kaban", "mont", "dis giyim")):
+            return "Mont & Kaban"
+        if "ceket" in norm or "blazer" in norm:
+            return "Ceket & Blazer"
+        if any(k in norm for k in ("pantolon", "jean", "kot")):
+            return "Pantolon & Jean"
+        return category.strip()
+    return category.strip()
+
+
 def _parse_iso(ts: str | None) -> datetime | None:
     if not ts:
         return None
@@ -407,11 +437,12 @@ class SearchEngine:
 
                 title = str(row["title"] or "")
                 url = str(row["url"] or "")
-                category = str(row["category"] or "")
+                raw_category = str(row["category"] or "")
+                category = canonicalize_category(raw_category, domain)
                 url_path = urllib.parse.urlparse(url).path
-                specs = extract_pc_specs(title, url, category) if domain == "pc" else {}
+                specs = extract_pc_specs(title, url, raw_category) if domain == "pc" else {}
                 spec_tokens = " ".join(specs.values())
-                blob = normalize_text(f"{title} {url_path} {category} {site} {spec_tokens}")
+                blob = normalize_text(f"{title} {url_path} {raw_category} {category} {site} {spec_tokens}")
 
                 item = IndexedProduct(
                     product_key=pkey,

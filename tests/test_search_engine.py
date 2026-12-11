@@ -57,8 +57,17 @@ def _seed_db(db_path: Path, products: list[tuple], history: list[tuple]) -> None
 
 
 def test_normalize_text_handles_turkish_and_urls() -> None:
+    from web.engine import canonicalize_category
+
     assert normalize_text("İtopya Şık-Özel_Üst/Çeket") == "itopya sik ozel ust ceket"
     assert "5060" in normalize_text("/urun/gaming-dual5060-16gb-ram-7500f/")
+    assert canonicalize_category("Ekran Kartları", "pc") == "Ekran Kartı"
+    assert canonicalize_category("OEM Hazır Sistemler", "pc") == "Hazır Sistem"
+    assert canonicalize_category("Gaming Notebook", "pc") == "Laptop"
+    assert canonicalize_category("İşlemciler", "pc") == "İşlemci"
+    assert canonicalize_category("Triko İndirim", "fashion") == "Kazak & Triko"
+    assert canonicalize_category("Dış Giyim İndirim", "fashion") == "Mont & Kaban"
+    assert canonicalize_category("Elbise & Etek İndirim", "fashion") == "Elbise & Etek"
 
 
 def test_unified_search_filters_history_and_watchlist(tmp_path: Path) -> None:
