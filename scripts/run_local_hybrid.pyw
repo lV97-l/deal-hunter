@@ -238,7 +238,7 @@ class SearchServerThread:
                 app,
                 host=self.host,
                 port=self.port,
-                log_level="error",
+                log_config=None,
                 access_log=False,
             )
             self._server = uvicorn.Server(config)
