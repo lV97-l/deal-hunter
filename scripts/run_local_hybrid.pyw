@@ -15,6 +15,7 @@ import subprocess
 import sys
 import threading
 import time
+import webbrowser
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -27,11 +28,16 @@ except ImportError:
     HAS_TRAY = False
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 DATA_DIR = REPO_ROOT / "data"
 LOG_FILE = DATA_DIR / "local_hybrid.log"
 MAX_LOG_BYTES = 5 * 1024 * 1024  # 5 MB
 MUTEX_NAME = "Local\\DealHunterLocalHybridRunner"
 CREATE_NO_WINDOW = 0x08000000
+SEARCH_HOST = "127.0.0.1"
+SEARCH_PORT = 8765
+SEARCH_URL = f"http://{SEARCH_HOST}:{SEARCH_PORT}"
 
 
 def _acquire_single_instance_mutex():
@@ -206,6 +212,55 @@ def _open_log_file() -> None:
         pass
 
 
+def _open_search_engine() -> None:
+    try:
+        webbrowser.open(SEARCH_URL)
+    except Exception:
+        pass
+
+
+class SearchServerThread:
+    """Runs the local Deal Hunter FastAPI search engine in a background thread."""
+
+    def __init__(self, host: str = SEARCH_HOST, port: int = SEARCH_PORT) -> None:
+        self.host = host
+        self.port = port
+        self._server = None
+        self._thread: threading.Thread | None = None
+
+    def start(self) -> None:
+        try:
+            import uvicorn
+            from web.app import create_app
+
+            app = create_app(enable_background_sync=True)
+            config = uvicorn.Config(
+                app,
+                host=self.host,
+                port=self.port,
+                log_level="error",
+                access_log=False,
+            )
+            self._server = uvicorn.Server(config)
+            self._server.install_signal_handlers = lambda: None
+
+            def _run() -> None:
+                try:
+                    _log(f"Search engine web server starting at {SEARCH_URL}")
+                    self._server.run()
+                except Exception as exc:
+                    _log(f"Search engine web server stopped with error: {exc}")
+
+            self._thread = threading.Thread(target=_run, name="SearchWebServer", daemon=True)
+            self._thread.start()
+        except Exception as exc:
+            _log(f"Could not start search engine web server: {exc}")
+
+    def stop(self) -> None:
+        if self._server is not None:
+            self._server.should_exit = True
+
+
 def main() -> int:
     os.chdir(REPO_ROOT)
     DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -227,12 +282,22 @@ def main() -> int:
     ]
 
     supervisor = HybridSupervisor(cmd)
+    search_server = SearchServerThread()
+    search_server.start()
 
     if not HAS_TRAY:
-        supervisor.run_loop()
+        try:
+            supervisor.run_loop()
+        finally:
+            search_server.stop()
         return 0
 
     menu = pystray.Menu(
+        pystray.MenuItem(
+            "Arama Motorunu Aç",
+            lambda _icon, _item: _open_search_engine(),
+            default=True,
+        ),
         pystray.MenuItem(lambda _item: f"Durum: {supervisor.status_text}", None, enabled=False),
         pystray.Menu.SEPARATOR,
         pystray.MenuItem("Log Dosyasını Aç", lambda _icon, _item: _open_log_file()),
@@ -243,7 +308,7 @@ def main() -> int:
     icon = pystray.Icon(
         "DealHunterLocalHybrid",
         _create_tray_image(active=True),
-        "Deal Hunter — Aktif (9 yerel mağaza)",
+        "Deal Hunter — Aktif (9 yerel mağaza + Arama Motoru)",
         menu,
     )
     supervisor.tray_icon = icon
@@ -255,6 +320,7 @@ def main() -> int:
         icon.run()
     finally:
         supervisor.request_stop()
+        search_server.stop()
 
     return 0
 

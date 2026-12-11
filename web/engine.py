@@ -1,0 +1,722 @@
+"""Unified Search Engine, GitHub DB Sync, Price History & Watchlist Store."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import sqlite3
+import subprocess
+import sys
+import threading
+import time
+import urllib.parse
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = REPO_ROOT / "data"
+DEFAULT_LOCAL_DB = DATA_DIR / "deal_hunter_local.db"
+DEFAULT_GITHUB_DB = DATA_DIR / "deal_hunter_github.db"
+DEFAULT_WATCHLIST_DB = DATA_DIR / "search_watchlist.db"
+DEFAULT_CONFIG_PATH = REPO_ROOT / "config.yaml"
+CREATE_NO_WINDOW = 0x08000000
+
+_TR_MAP = str.maketrans(
+    {
+        "İ": "i",
+        "I": "i",
+        "ı": "i",
+        "Ş": "s",
+        "ş": "s",
+        "Ğ": "g",
+        "ğ": "g",
+        "Ü": "u",
+        "ü": "u",
+        "Ö": "o",
+        "ö": "o",
+        "Ç": "c",
+        "ç": "c",
+    }
+)
+
+
+def normalize_text(value: str | None) -> str:
+    """Lowercase and normalize Turkish characters & punctuation for resilient matching."""
+    if not value:
+        return ""
+    text = urllib.parse.unquote(value).translate(_TR_MAP).lower()
+    text = re.sub(r"[/_\-\.,|]+", " ", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text
+
+
+def _parse_iso(ts: str | None) -> datetime | None:
+    if not ts:
+        return None
+    try:
+        cleaned = ts.replace("Z", "+00:00")
+        dt = datetime.fromisoformat(cleaned)
+        if dt.tzinfo is None:
+            return dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc)
+    except ValueError:
+        return None
+
+
+def _find_git_exe() -> str | None:
+    found = shutil.which("git")
+    if found:
+        return found
+    win_default = Path(r"C:\Program Files\Git\cmd\git.exe")
+    if win_default.exists():
+        return str(win_default)
+    return None
+
+
+@dataclass(slots=True)
+class IndexedProduct:
+    product_key: str
+    site: str
+    external_id: str
+    domain: str  # "pc" | "fashion"
+    category: str
+    title: str
+    url: str
+    image_url: str | None
+    current_price: float
+    in_stock: bool
+    badges: list[str]
+    first_seen_at: str
+    last_seen_at: str
+    low_30d: float | None
+    all_time_low: float | None
+    high_30d: float | None
+    all_time_high: float | None
+    drop_pct: float
+    is_all_time_low: bool
+    source_db: str
+    search_blob: str = field(repr=False)
+
+    def to_dict(self, watched: bool = False, target_price: float | None = None) -> dict[str, Any]:
+        return {
+            "product_key": self.product_key,
+            "site": self.site,
+            "external_id": self.external_id,
+            "domain": self.domain,
+            "category": self.category,
+            "title": self.title,
+            "url": self.url,
+            "image_url": self.image_url,
+            "current_price": round(self.current_price, 2),
+            "in_stock": self.in_stock,
+            "badges": self.badges,
+            "first_seen_at": self.first_seen_at,
+            "last_seen_at": self.last_seen_at,
+            "low_30d": round(self.low_30d, 2) if self.low_30d is not None else None,
+            "all_time_low": round(self.all_time_low, 2) if self.all_time_low is not None else None,
+            "high_30d": round(self.high_30d, 2) if self.high_30d is not None else None,
+            "all_time_high": round(self.all_time_high, 2) if self.all_time_high is not None else None,
+            "drop_pct": round(self.drop_pct, 1),
+            "is_all_time_low": self.is_all_time_low,
+            "watched": watched,
+            "target_price": round(target_price, 2) if target_price is not None else None,
+            "target_reached": (
+                target_price is not None
+                and self.current_price > 0
+                and self.current_price <= target_price
+            ),
+        }
+
+
+class WatchlistStore:
+    """Lightweight standalone SQLite store for user's watched products & target prices."""
+
+    def __init__(self, db_path: Path = DEFAULT_WATCHLIST_DB) -> None:
+        self.db_path = db_path
+        self._lock = threading.Lock()
+        self._init_db()
+
+    def _connect(self) -> sqlite3.Connection:
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        conn = sqlite3.connect(str(self.db_path), timeout=10)
+        conn.row_factory = sqlite3.Row
+        return conn
+
+    def _init_db(self) -> None:
+        with self._lock, self._connect() as conn:
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS watchlist (
+                    product_key TEXT PRIMARY KEY,
+                    site TEXT NOT NULL,
+                    external_id TEXT NOT NULL,
+                    title TEXT NOT NULL,
+                    url TEXT NOT NULL,
+                    image_url TEXT,
+                    target_price REAL,
+                    added_at TEXT NOT NULL
+                )
+                """
+            )
+
+    def get_all(self) -> dict[str, dict[str, Any]]:
+        with self._lock, self._connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM watchlist ORDER BY added_at DESC"
+            ).fetchall()
+        return {row["product_key"]: dict(row) for row in rows}
+
+    def upsert(
+        self,
+        product_key: str,
+        site: str,
+        external_id: str,
+        title: str,
+        url: str,
+        image_url: str | None = None,
+        target_price: float | None = None,
+    ) -> dict[str, Any]:
+        now = datetime.now(timezone.utc).isoformat()
+        with self._lock, self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO watchlist (product_key, site, external_id, title, url, image_url, target_price, added_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(product_key) DO UPDATE SET
+                    title = excluded.title,
+                    url = excluded.url,
+                    image_url = COALESCE(excluded.image_url, watchlist.image_url),
+                    target_price = excluded.target_price
+                """,
+                (product_key, site, external_id, title, url, image_url, target_price, now),
+            )
+            row = conn.execute(
+                "SELECT * FROM watchlist WHERE product_key = ?", (product_key,)
+            ).fetchone()
+        return dict(row) if row else {}
+
+    def remove(self, product_key: str) -> bool:
+        with self._lock, self._connect() as conn:
+            cur = conn.execute(
+                "DELETE FROM watchlist WHERE product_key = ?", (product_key,)
+            )
+            return cur.rowcount > 0
+
+
+class SearchEngine:
+    """Unified in-memory search index across local + GitHub Deal Hunter SQLite databases."""
+
+    def __init__(
+        self,
+        local_db: Path = DEFAULT_LOCAL_DB,
+        github_db: Path = DEFAULT_GITHUB_DB,
+        watchlist_db: Path = DEFAULT_WATCHLIST_DB,
+        config_path: Path = DEFAULT_CONFIG_PATH,
+        repo_root: Path = REPO_ROOT,
+        sync_interval_seconds: int = 900,
+    ) -> None:
+        self.local_db = Path(local_db)
+        self.github_db = Path(github_db)
+        self.config_path = Path(config_path)
+        self.repo_root = Path(repo_root)
+        self.sync_interval_seconds = sync_interval_seconds
+        self.watchlist = WatchlistStore(watchlist_db)
+
+        self._site_domains: dict[str, str] = {}
+        self._site_max_discount: dict[str, float] = {}
+        self._load_config()
+
+        self._index_lock = threading.RLock()
+        self._products: list[IndexedProduct] = []
+        self._by_key: dict[str, IndexedProduct] = {}
+        self._mtimes: tuple[float, float] = (-1.0, -1.0)
+
+        self._sync_lock = threading.Lock()
+        self._sync_stop = threading.Event()
+        self._sync_thread: threading.Thread | None = None
+        self.sync_in_progress: bool = False
+        self.last_sync_at: str | None = None
+        self.last_sync_status: str = "never"
+        self.last_sync_error: str | None = None
+
+        self.reload_if_changed(force=True)
+
+    def _load_config(self) -> None:
+        if not self.config_path.exists():
+            return
+        try:
+            data = yaml.safe_load(self.config_path.read_text(encoding="utf-8")) or {}
+            for site_cfg in data.get("sites", []):
+                name = str(site_cfg.get("name", "")).strip().lower()
+                if not name:
+                    continue
+                chat_env = str(site_cfg.get("telegram_chat_id_env") or "")
+                self._site_domains[name] = (
+                    "fashion" if "FASHION" in chat_env.upper() else "pc"
+                )
+                max_disc = site_cfg.get("max_discount_percent")
+                if max_disc is not None:
+                    self._site_max_discount[name] = float(max_disc)
+        except Exception:
+            pass
+
+    def _domain_for_site(self, site: str) -> str:
+        return self._site_domains.get(site.lower(), "pc")
+
+    def _current_mtimes(self) -> tuple[float, float]:
+        local_m = self.local_db.stat().st_mtime if self.local_db.exists() else 0.0
+        gh_m = self.github_db.stat().st_mtime if self.github_db.exists() else 0.0
+        return (local_m, gh_m)
+
+    def _read_db_products(self, db_path: Path, source_label: str) -> list[dict[str, Any]]:
+        if not db_path.exists() or db_path.stat().st_size == 0:
+            return []
+        cutoff_30d = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
+        conn: sqlite3.Connection | None = None
+        try:
+            conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=5)
+            conn.row_factory = sqlite3.Row
+            rows = conn.execute(
+                """
+                SELECT
+                    p.id,
+                    p.site,
+                    p.external_id,
+                    p.title,
+                    p.url,
+                    p.image_url,
+                    p.category,
+                    p.current_price,
+                    p.in_stock,
+                    p.badges_json,
+                    p.first_seen_at,
+                    p.last_seen_at,
+                    MIN(CASE WHEN ph.price > 0 THEN ph.price END) AS all_time_low,
+                    MAX(CASE WHEN ph.price > 0 THEN ph.price END) AS all_time_high,
+                    MIN(CASE WHEN ph.price > 0 AND ph.recorded_at >= ? THEN ph.price END) AS low_30d,
+                    MAX(CASE WHEN ph.price > 0 AND ph.recorded_at >= ? THEN ph.price END) AS high_30d
+                FROM products p
+                LEFT JOIN price_history ph ON ph.product_id = p.id
+                WHERE p.current_price > 0
+                GROUP BY p.id
+                """,
+                (cutoff_30d, cutoff_30d),
+            ).fetchall()
+            result = []
+            for r in rows:
+                d = dict(r)
+                d["_source_db"] = source_label
+                result.append(d)
+            return result
+        except sqlite3.Error:
+            return []
+        finally:
+            if conn is not None:
+                conn.close()
+
+    def reload_if_changed(self, force: bool = False) -> None:
+        mtimes = self._current_mtimes()
+        if not force and mtimes == self._mtimes:
+            return
+
+        with self._index_lock:
+            mtimes = self._current_mtimes()
+            if not force and mtimes == self._mtimes:
+                return
+
+            raw_rows = self._read_db_products(self.local_db, "local") + self._read_db_products(
+                self.github_db, "github"
+            )
+
+            dedup: dict[tuple[str, str], dict[str, Any]] = {}
+            for row in raw_rows:
+                key = (str(row["site"]).lower(), str(row["url"]))
+                existing = dedup.get(key)
+                if existing is None or str(row.get("last_seen_at") or "") > str(
+                    existing.get("last_seen_at") or ""
+                ):
+                    dedup[key] = row
+
+            indexed: list[IndexedProduct] = []
+            by_key: dict[str, IndexedProduct] = {}
+            for row in dedup.values():
+                site = str(row["site"]).lower()
+                ext_id = str(row["external_id"])
+                pkey = f"{site}::{ext_id}"
+                domain = self._domain_for_site(site)
+                price = float(row["current_price"])
+                low_30d = float(row["low_30d"]) if row["low_30d"] is not None else price
+                all_time_low = (
+                    float(row["all_time_low"]) if row["all_time_low"] is not None else price
+                )
+                high_30d = float(row["high_30d"]) if row["high_30d"] is not None else price
+                all_time_high = (
+                    float(row["all_time_high"]) if row["all_time_high"] is not None else price
+                )
+
+                ref_high = high_30d if high_30d > 0 else all_time_high
+                drop_pct = 0.0
+                if ref_high > price and ref_high > 0:
+                    drop_pct = ((ref_high - price) / ref_high) * 100.0
+
+                max_disc = self._site_max_discount.get(site)
+                if max_disc is not None and drop_pct > max_disc:
+                    # Guard against placeholder price spikes (e.g., PcKolik +200k TL spikes)
+                    drop_pct = 0.0
+
+                is_atl = all_time_high > price and price <= all_time_low + 0.01
+
+                try:
+                    badges = json.loads(row["badges_json"] or "[]")
+                    if not isinstance(badges, list):
+                        badges = []
+                except json.JSONDecodeError:
+                    badges = []
+
+                title = str(row["title"] or "")
+                url = str(row["url"] or "")
+                category = str(row["category"] or "")
+                url_path = urllib.parse.urlparse(url).path
+                blob = normalize_text(f"{title} {url_path} {category} {site}")
+
+                item = IndexedProduct(
+                    product_key=pkey,
+                    site=site,
+                    external_id=ext_id,
+                    domain=domain,
+                    category=category,
+                    title=title,
+                    url=url,
+                    image_url=row["image_url"],
+                    current_price=price,
+                    in_stock=bool(row["in_stock"]),
+                    badges=badges,
+                    first_seen_at=str(row["first_seen_at"] or ""),
+                    last_seen_at=str(row["last_seen_at"] or ""),
+                    low_30d=low_30d,
+                    all_time_low=all_time_low,
+                    high_30d=high_30d,
+                    all_time_high=all_time_high,
+                    drop_pct=drop_pct,
+                    is_all_time_low=is_atl,
+                    source_db=str(row["_source_db"]),
+                    search_blob=blob,
+                )
+                indexed.append(item)
+                by_key[pkey] = item
+
+            self._products = indexed
+            self._by_key = by_key
+            self._mtimes = mtimes
+
+    def sync_github_db(self) -> dict[str, Any]:
+        """Fetch latest `origin/db-state:data/deal_hunter.db` atomically and reload index."""
+        if not self._sync_lock.acquire(blocking=False):
+            return {
+                "ok": False,
+                "status": "already_running",
+                "last_sync_at": self.last_sync_at,
+            }
+        self.sync_in_progress = True
+        try:
+            git_exe = _find_git_exe()
+            if not git_exe:
+                raise RuntimeError("git.exe bulunamadı")
+
+            flags = CREATE_NO_WINDOW if sys.platform == "win32" else 0
+            fetch_res = subprocess.run(
+                [git_exe, "fetch", "origin", "db-state"],
+                cwd=str(self.repo_root),
+                capture_output=True,
+                timeout=45,
+                creationflags=flags,
+            )
+            if fetch_res.returncode != 0:
+                err = fetch_res.stderr.decode("utf-8", errors="ignore").strip()
+                raise RuntimeError(f"git fetch hatası: {err or fetch_res.returncode}")
+
+            show_res = subprocess.run(
+                [git_exe, "show", "origin/db-state:data/deal_hunter.db"],
+                cwd=str(self.repo_root),
+                capture_output=True,
+                timeout=45,
+                creationflags=flags,
+            )
+            if show_res.returncode != 0 or not show_res.stdout:
+                err = show_res.stderr.decode("utf-8", errors="ignore").strip()
+                raise RuntimeError(f"git show hatası: {err or show_res.returncode}")
+
+            self.github_db.parent.mkdir(parents=True, exist_ok=True)
+            tmp_path = self.github_db.with_suffix(".db.tmp")
+            tmp_path.write_bytes(show_res.stdout)
+            os.replace(tmp_path, self.github_db)
+
+            self.last_sync_at = datetime.now(timezone.utc).isoformat()
+            self.last_sync_status = "ok"
+            self.last_sync_error = None
+            self.reload_if_changed(force=True)
+            return {
+                "ok": True,
+                "status": "ok",
+                "last_sync_at": self.last_sync_at,
+                "total_products": len(self._products),
+            }
+        except Exception as exc:
+            self.last_sync_status = "error"
+            self.last_sync_error = str(exc)
+            return {
+                "ok": False,
+                "status": "error",
+                "error": str(exc),
+                "last_sync_at": self.last_sync_at,
+            }
+        finally:
+            self.sync_in_progress = False
+            self._sync_lock.release()
+
+    def start_background_sync(self) -> None:
+        """Start daemon thread that syncs GitHub DB on startup and every `sync_interval_seconds`."""
+        if self._sync_thread is not None and self._sync_thread.is_alive():
+            return
+        self._sync_stop.clear()
+
+        def _loop() -> None:
+            while not self._sync_stop.is_set():
+                self.sync_github_db()
+                if self._sync_stop.wait(self.sync_interval_seconds):
+                    break
+
+        self._sync_thread = threading.Thread(
+            target=_loop, name="GitHubDBSync", daemon=True
+        )
+        self._sync_thread.start()
+
+    def stop_background_sync(self) -> None:
+        self._sync_stop.set()
+
+    def get_meta(self) -> dict[str, Any]:
+        self.reload_if_changed()
+        with self._index_lock:
+            products = list(self._products)
+            by_key = dict(self._by_key)
+
+        pc_count = sum(1 for p in products if p.domain == "pc")
+        fashion_count = sum(1 for p in products if p.domain == "fashion")
+        deals_count = sum(1 for p in products if p.in_stock and p.drop_pct >= 5.0)
+
+        sites_by_domain: dict[str, set[str]] = {"pc": set(), "fashion": set()}
+        cats_by_domain: dict[str, set[str]] = {"pc": set(), "fashion": set()}
+        for p in products:
+            sites_by_domain.setdefault(p.domain, set()).add(p.site)
+            if p.category:
+                cats_by_domain.setdefault(p.domain, set()).add(p.category)
+
+        wl = self.watchlist.get_all()
+        reached_count = 0
+        for pkey, w in wl.items():
+            prod = by_key.get(pkey)
+            tp = w.get("target_price")
+            if prod and tp is not None and prod.current_price <= float(tp):
+                reached_count += 1
+
+        return {
+            "total_products": len(products),
+            "counts": {
+                "pc": pc_count,
+                "fashion": fashion_count,
+                "deals": deals_count,
+                "watchlist": len(wl),
+                "watchlist_reached": reached_count,
+            },
+            "sites": {k: sorted(v) for k, v in sites_by_domain.items()},
+            "categories": {k: sorted(v) for k, v in cats_by_domain.items()},
+            "sync": {
+                "in_progress": self.sync_in_progress,
+                "last_sync_at": self.last_sync_at,
+                "status": self.last_sync_status,
+                "error": self.last_sync_error,
+                "has_local_db": self.local_db.exists(),
+                "has_github_db": self.github_db.exists(),
+            },
+        }
+
+    def search(
+        self,
+        q: str = "",
+        domain: str = "all",
+        site: str = "",
+        category: str = "",
+        min_price: float | None = None,
+        max_price: float | None = None,
+        in_stock_only: bool = True,
+        deals_only: bool = False,
+        sort: str = "price_asc",
+        page: int = 1,
+        page_size: int = 48,
+    ) -> dict[str, Any]:
+        self.reload_if_changed()
+        tokens = [t for t in normalize_text(q).split() if t]
+        site_low = site.strip().lower()
+        cat_norm = normalize_text(category)
+
+        with self._index_lock:
+            pool = list(self._products)
+
+        matched: list[IndexedProduct] = []
+        for p in pool:
+            if domain in ("pc", "fashion") and p.domain != domain:
+                continue
+            if in_stock_only and not p.in_stock:
+                continue
+            if deals_only and p.drop_pct < 5.0:
+                continue
+            if site_low and p.site != site_low:
+                continue
+            if cat_norm and normalize_text(p.category) != cat_norm:
+                continue
+            if min_price is not None and p.current_price < min_price:
+                continue
+            if max_price is not None and p.current_price > max_price:
+                continue
+            if tokens and not all(tok in p.search_blob for tok in tokens):
+                continue
+            matched.append(p)
+
+        if sort == "price_desc":
+            matched.sort(key=lambda x: x.current_price, reverse=True)
+        elif sort == "drop_desc":
+            matched.sort(key=lambda x: (-x.drop_pct, x.current_price))
+        elif sort == "newest":
+            matched.sort(key=lambda x: x.last_seen_at, reverse=True)
+        else:
+            matched.sort(key=lambda x: x.current_price)
+
+        total = len(matched)
+        page = max(1, page)
+        page_size = max(1, min(page_size, 200))
+        start = (page - 1) * page_size
+        page_items = matched[start : start + page_size]
+
+        wl = self.watchlist.get_all()
+        serialized = []
+        for p in page_items:
+            w = wl.get(p.product_key)
+            serialized.append(
+                p.to_dict(
+                    watched=w is not None,
+                    target_price=float(w["target_price"])
+                    if w and w.get("target_price") is not None
+                    else None,
+                )
+            )
+
+        return {
+            "total": total,
+            "page": page,
+            "page_size": page_size,
+            "total_pages": max(1, (total + page_size - 1) // page_size),
+            "items": serialized,
+        }
+
+    def get_price_history(self, site: str, external_id: str) -> dict[str, Any] | None:
+        self.reload_if_changed()
+        pkey = f"{site.lower()}::{external_id}"
+        with self._index_lock:
+            product = self._by_key.get(pkey)
+
+        if product is None:
+            return None
+
+        points_by_ts: dict[str, dict[str, Any]] = {}
+        for db_path in (self.local_db, self.github_db):
+            if not db_path.exists() or db_path.stat().st_size == 0:
+                continue
+            conn: sqlite3.Connection | None = None
+            try:
+                conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=5)
+                conn.row_factory = sqlite3.Row
+                rows = conn.execute(
+                    """
+                    SELECT ph.price, ph.in_stock, ph.recorded_at
+                    FROM price_history ph
+                    JOIN products p ON p.id = ph.product_id
+                    WHERE LOWER(p.site) = ? AND p.external_id = ? AND ph.price > 0
+                    ORDER BY ph.recorded_at ASC
+                    """,
+                    (site.lower(), external_id),
+                ).fetchall()
+                for r in rows:
+                    ts = str(r["recorded_at"])
+                    points_by_ts[ts] = {
+                        "recorded_at": ts,
+                        "price": round(float(r["price"]), 2),
+                        "in_stock": bool(r["in_stock"]),
+                    }
+            except sqlite3.Error:
+                pass
+            finally:
+                if conn is not None:
+                    conn.close()
+
+        history = [points_by_ts[k] for k in sorted(points_by_ts.keys())]
+        wl = self.watchlist.get_all().get(pkey)
+        return {
+            "product": product.to_dict(
+                watched=wl is not None,
+                target_price=float(wl["target_price"])
+                if wl and wl.get("target_price") is not None
+                else None,
+            ),
+            "history": history,
+        }
+
+    def get_watchlist_enriched(self) -> list[dict[str, Any]]:
+        self.reload_if_changed()
+        wl = self.watchlist.get_all()
+        with self._index_lock:
+            by_key = dict(self._by_key)
+
+        items: list[dict[str, Any]] = []
+        for pkey, w in wl.items():
+            prod = by_key.get(pkey)
+            tp = float(w["target_price"]) if w.get("target_price") is not None else None
+            if prod is not None:
+                entry = prod.to_dict(watched=True, target_price=tp)
+                entry["added_at"] = w["added_at"]
+            else:
+                entry = {
+                    "product_key": pkey,
+                    "site": w["site"],
+                    "external_id": w["external_id"],
+                    "domain": self._domain_for_site(w["site"]),
+                    "category": "",
+                    "title": w["title"],
+                    "url": w["url"],
+                    "image_url": w.get("image_url"),
+                    "current_price": 0.0,
+                    "in_stock": False,
+                    "badges": [],
+                    "first_seen_at": w["added_at"],
+                    "last_seen_at": w["added_at"],
+                    "low_30d": None,
+                    "all_time_low": None,
+                    "high_30d": None,
+                    "all_time_high": None,
+                    "drop_pct": 0.0,
+                    "is_all_time_low": False,
+                    "watched": True,
+                    "target_price": tp,
+                    "target_reached": False,
+                    "added_at": w["added_at"],
+                }
+            items.append(entry)
+
+        # Put target_reached items first, then most recently added
+        items.sort(key=lambda x: (not x["target_reached"], x.get("added_at", "")), reverse=False)
+        return items

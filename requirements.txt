@@ -11,3 +11,5 @@ loguru
 pydantic>=2.0
 pytest
 pytest-asyncio
+fastapi
+uvicorn

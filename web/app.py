@@ -1,0 +1,139 @@
+"""FastAPI web server for Deal Hunter Search Engine."""
+
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import FileResponse, HTMLResponse
+from pydantic import BaseModel, Field
+
+from web.engine import SearchEngine
+
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+DEFAULT_HOST = "127.0.0.1"
+DEFAULT_PORT = 8765
+
+
+class WatchlistPayload(BaseModel):
+    site: str
+    external_id: str
+    title: str
+    url: str
+    image_url: str | None = None
+    target_price: float | None = Field(default=None, ge=0)
+
+
+def create_app(
+    engine: SearchEngine | None = None,
+    enable_background_sync: bool = True,
+) -> FastAPI:
+    eng = engine or SearchEngine()
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        if enable_background_sync:
+            eng.start_background_sync()
+        try:
+            yield
+        finally:
+            eng.stop_background_sync()
+
+    app = FastAPI(title="Deal Hunter Arama Motoru", lifespan=lifespan)
+    app.state.engine = eng
+
+    @app.get("/", response_class=HTMLResponse)
+    def index():
+        html_path = STATIC_DIR / "index.html"
+        if not html_path.exists():
+            raise HTTPException(status_code=404, detail="index.html bulunamadı")
+        return FileResponse(html_path)
+
+    @app.get("/api/meta")
+    def api_meta() -> dict[str, Any]:
+        return eng.get_meta()
+
+    @app.get("/api/search")
+    def api_search(
+        q: str = Query(default=""),
+        domain: str = Query(default="all"),
+        site: str = Query(default=""),
+        category: str = Query(default=""),
+        min_price: float | None = Query(default=None, ge=0),
+        max_price: float | None = Query(default=None, ge=0),
+        in_stock_only: bool = Query(default=True),
+        deals_only: bool = Query(default=False),
+        sort: str = Query(default="price_asc"),
+        page: int = Query(default=1, ge=1),
+        page_size: int = Query(default=48, ge=1, le=200),
+    ) -> dict[str, Any]:
+        return eng.search(
+            q=q,
+            domain=domain,
+            site=site,
+            category=category,
+            min_price=min_price,
+            max_price=max_price,
+            in_stock_only=in_stock_only,
+            deals_only=deals_only,
+            sort=sort,
+            page=page,
+            page_size=page_size,
+        )
+
+    @app.get("/api/product/history")
+    def api_product_history(
+        site: str = Query(...),
+        external_id: str = Query(...),
+    ) -> dict[str, Any]:
+        data = eng.get_price_history(site=site, external_id=external_id)
+        if data is None:
+            raise HTTPException(status_code=404, detail="Ürün bulunamadı")
+        return data
+
+    @app.get("/api/watchlist")
+    def api_watchlist_list() -> dict[str, Any]:
+        items = eng.get_watchlist_enriched()
+        return {"items": items, "total": len(items)}
+
+    @app.post("/api/watchlist")
+    def api_watchlist_upsert(payload: WatchlistPayload) -> dict[str, Any]:
+        pkey = f"{payload.site.lower()}::{payload.external_id}"
+        saved = eng.watchlist.upsert(
+            product_key=pkey,
+            site=payload.site.lower(),
+            external_id=payload.external_id,
+            title=payload.title,
+            url=payload.url,
+            image_url=payload.image_url,
+            target_price=payload.target_price,
+        )
+        return {"ok": True, "item": saved}
+
+    @app.delete("/api/watchlist")
+    def api_watchlist_delete(
+        site: str = Query(...),
+        external_id: str = Query(...),
+    ) -> dict[str, Any]:
+        pkey = f"{site.lower()}::{external_id}"
+        removed = eng.watchlist.remove(pkey)
+        return {"ok": removed, "product_key": pkey}
+
+    @app.post("/api/sync")
+    def api_sync() -> dict[str, Any]:
+        return eng.sync_github_db()
+
+    return app
+
+
+def run_server(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> None:
+    import uvicorn
+
+    app = create_app(enable_background_sync=True)
+    uvicorn.run(app, host=host, port=port, log_level="warning")
+
+
+if __name__ == "__main__":
+    run_server()

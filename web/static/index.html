@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deal Hunter — Fiyat &amp; Fırsat Arama Motoru</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #263348;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --accent-soft: rgba(34, 197, 94, 0.14);
+      --indigo: #6366f1;
+      --indigo-soft: rgba(99, 102, 241, 0.16);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.15);
+      --rose: #f43f5e;
+      --rose-soft: rgba(244, 63, 94, 0.14);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 18px 22px 48px;
+    }
+
+    /* Top bar */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #101827, #1e293b);
+      border: 2px solid var(--accent);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 20px;
+      color: var(--accent);
+      box-shadow: 0 4px 18px rgba(34, 197, 94, 0.18);
+    }
+
+    .brand h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand small {
+      display: block;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .sync-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .sync-status {
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    .dot.warn { background: var(--amber); }
+    .dot.err { background: var(--rose); }
+
+    .btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: #475569; background: #263348; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent);
+      color: #052e16;
+      border-color: var(--accent);
+    }
+    .btn-primary:hover { background: #16a34a; border-color: #16a34a; color: #052e16; }
+    .btn-danger {
+      background: var(--rose-soft);
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.35);
+    }
+    .btn-danger:hover { background: rgba(244, 63, 94, 0.25); }
+
+    /* Navigation Tabs */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .tab {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+    .tab:hover { color: var(--text); border-color: #3b4c68; }
+    .tab.active {
+      background: var(--indigo-soft);
+      border-color: var(--indigo);
+      color: #fff;
+    }
+
+    .pill {
+      font-size: 0.74rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+    }
+    .pill.green {
+      background: var(--accent);
+      color: #052e16;
+      font-weight: 700;
+    }
+
+    /* Search & Filters */
+    .controls {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .search-input-wrap {
+      flex: 1 1 320px;
+      position: relative;
+    }
+
+    .search-input-wrap input {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 11px 40px 11px 14px;
+      font-size: 0.96rem;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    .search-input-wrap input:focus { border-color: var(--indigo); }
+    .search-clear {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 1.05rem;
+      display: none;
+    }
+    .search-clear.show { display: block; }
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 130px;
+    }
+    .field label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .field select,
+    .field input[type="number"] {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-size: 0.85rem;
+      outline: none;
+    }
+    .field select:focus,
+    .field input[type="number"]:focus { border-color: var(--indigo); }
+
+    .checkbox-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.86rem;
+      color: var(--text);
+      cursor: pointer;
+      padding: 8px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      margin-top: 16px;
+      user-select: none;
+    }
+
+    .summary-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    /* Product Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+      position: relative;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: #3b4c68;
+    }
+    .card.target-hit {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.35);
+    }
+
+    .card-img-wrap {
+      height: 185px;
+      background: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: pointer;
+      overflow: hidden;
+    }
+    .card-img-wrap img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      padding: 8px;
+    }
+    .img-placeholder {
+      color: #475569;
+      font-size: 2rem;
+    }
+
+    .badge-stack {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      align-items: flex-start;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 7px;
+      backdrop-filter: blur(6px);
+    }
+    .badge-drop { background: rgba(34, 197, 94, 0.92); color: #052e16; }
+    .badge-atl { background: rgba(245, 158, 11, 0.92); color: #451a03; }
+    .badge-hit { background: #22c55e; color: #052e16; }
+    .badge-oos { background: rgba(244, 63, 94, 0.9); color: #fff; }
+
+    .star-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(11, 17, 32, 0.8);
+      color: #cbd5e1;
+      font-size: 1.05rem;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: all 0.15s ease;
+    }
+    .star-btn:hover { background: rgba(30, 41, 59, 0.95); color: #facc15; }
+    .star-btn.watched { color: #facc15; border-color: rgba(250, 204, 21, 0.5); }
+
+    .card-body {
+      padding: 12px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .meta-tags {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.73rem;
+    }
+
+    .site-tag {
+      background: var(--surface-2);
+      color: #cbd5e1;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .cat-tag {
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .card-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      min-height: 2.55em;
+      cursor: pointer;
+    }
+    .card-title:hover { color: #a5b4fc; }
+
+    .price-block {
+      margin-top: auto;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .price {
+      font-size: 1.18rem;
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: -0.02em;
+    }
+
+    .low-hint {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .target-note {
+      font-size: 0.76rem;
+      padding: 5px 8px;
+      border-radius: 8px;
+      background: var(--indigo-soft);
+      color: #c7d2fe;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .target-note.hit {
+      background: var(--accent-soft);
+      color: #86efac;
+      font-weight: 600;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .card-actions .btn {
+      flex: 1;
+      justify-content: center;
+      padding: 7px 10px;
+      font-size: 0.8rem;
+    }
+
+    /* Pagination */
+    .pagination {
+      margin-top: 22px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 56px 20px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 1000;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 720px;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .modal-close {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 1.1rem;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 12px;
+    }
+    .stat-box small { color: var(--muted); font-size: 0.73rem; display: block; }
+    .stat-box strong { font-size: 1.02rem; }
+
+    .chart-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .chart-box h4 {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .watch-form {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: flex-end;
+      margin-bottom: 14px;
+    }
+    .watch-form .field { flex: 1 1 180px; }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid var(--accent);
+      padding: 10px 16px;
+      border-radius: 11px;
+      font-size: 0.86rem;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.2s ease;
+      pointer-events: none;
+      z-index: 2000;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-icon">%</div>
+        <div>
+          <h1>Deal Hunter Arama Motoru</h1>
+          <small id="subtitle">21 mağaza · Yerel + GitHub veritabanı birleşik</small>
+        </div>
+      </div>
+      <div class="sync-box">
+        <div class="sync-status" id="syncStatus">
+          <span class="dot" id="syncDot"></span>
+          <span id="syncText">Yükleniyor...</span>
+        </div>
+        <button class="btn" id="syncBtn" onclick="triggerSync()">🔄 Şimdi Güncelle</button>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="pc" onclick="switchTab('pc')">
+        💻 Bilgisayar <span class="pill" id="cntPc">0</span>
+      </button>
+      <button class="tab" data-tab="fashion" onclick="switchTab('fashion')">
+        👗 Kıyafet <span class="pill" id="cntFashion">0</span>
+      </button>
+      <button class="tab" data-tab="deals" onclick="switchTab('deals')">
+        🔥 Son Fırsatlar <span class="pill" id="cntDeals">0</span>
+      </button>
+      <button class="tab" data-tab="watchlist" onclick="switchTab('watchlist')">
+        ⭐ İzleme Listesi <span class="pill" id="cntWatch">0</span>
+        <span class="pill green" id="cntHit" style="display:none">0 Hedef!</span>
+      </button>
+    </nav>
+
+    <section class="controls" id="controlsBar">
+      <div class="search-row">
+        <div class="search-input-wrap">
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="Akıllı arama: örn. '5060 16gb', '7500f rtx', 'deri ceket', 'zara kaban'..."
+            autocomplete="off"
+          />
+          <button class="search-clear" id="clearSearchBtn" onclick="clearSearch()">✕</button>
+        </div>
+      </div>
+      <div class="filter-row">
+        <div class="field">
+          <label>Mağaza</label>
+          <select id="siteFilter" onchange="onFilterChange()">
+            <option value="">Tüm Mağazalar</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Kategori</label>
+          <select id="categoryFilter" onchange="onFilterChange()">
+            <option value="">Tüm Kategoriler</option>
+          </select>
+        </div>
+        <div class="field" style="max-width: 140px;">
+          <label>Min Fiyat (TL)</label>
+          <input type="number" id="minPrice" min="0" step="100" placeholder="0" onchange="onFilterChange()" />
+        </div>
+        <div class="field" style="max-width: 140px;">
+          <label>Max Fiyat (TL)</label>
+          <input type="number" id="maxPrice" min="0" step="100" placeholder="Limitsiz" onchange="onFilterChange()" />
+        </div>
+        <div class="field">
+          <label>Sıralama</label>
+          <select id="sortFilter" onchange="onFilterChange()">
+            <option value="price_asc">En Ucuz Önce</option>
+            <option value="price_desc">En Pahalı Önce</option>
+            <option value="drop_desc">En Çok Düşen (%)</option>
+            <option value="newest">Son Güncellenen</option>
+          </select>
+        </div>
+        <label class="checkbox-wrap">
+          <input type="checkbox" id="stockOnly" checked onchange="onFilterChange()" />
+          Sadece Stoktakiler
+        </label>
+        <button class="btn" style="margin-top: 16px;" onclick="resetFilters()">Filtreleri Temizle</button>
+      </div>
+    </section>
+
+    <div class="summary-bar">
+      <div id="resultSummary">Yükleniyor...</div>
+      <div id="pageInfo"></div>
+    </div>
+
+    <main id="grid" class="grid"></main>
+
+    <div class="pagination" id="pagination"></div>
+  </div>
+
+  <!-- Product Detail & Price History Modal -->
+  <div class="modal-backdrop" id="modalBackdrop" onclick="closeModalOnBackdrop(event)">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <div class="meta-tags" style="justify-content:flex-start; margin-bottom:6px;">
+            <span class="site-tag" id="mSite"></span>
+            <span class="cat-tag" id="mCategory"></span>
+          </div>
+          <h2 id="mTitle" style="font-size:1.08rem;"></h2>
+        </div>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <small>Güncel Fiyat</small>
+          <strong id="mPrice" style="color: var(--accent);">—</strong>
+        </div>
+        <div class="stat-box">
+          <small>30G En Düşük</small>
+          <strong id="mLow30">—</strong>
+        </div>
+        <div class="stat-box">
+          <small>Tüm Zamanlar En Düşük</small>
+          <strong id="mLowAll">—</strong>
+        </div>
+        <div class="stat-box">
+          <small>30G En Yüksek</small>
+          <strong id="mHigh30">—</strong>
+        </div>
+      </div>
+
+      <div class="chart-box">
+        <h4>📈 Fiyat Geçmişi Grafiği</h4>
+        <div id="chartContainer"></div>
+      </div>
+
+      <div class="watch-form">
+        <div class="field">
+          <label>Hedef Fiyat Alarmı (TL — Opsiyonel)</label>
+          <input type="number" id="mTargetPrice" min="0" step="50" placeholder="Örn. 50000" />
+        </div>
+        <button class="btn btn-primary" id="mSaveWatchBtn" onclick="saveModalWatch()">⭐ İzleme Listesine Kaydet</button>
+        <button class="btn btn-danger" id="mRemoveWatchBtn" style="display:none" onclick="removeModalWatch()">🗑️ Listeden Çıkar</button>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+        <small id="mUpdated" style="color:var(--muted);"></small>
+        <a id="mUrl" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary">🛒 Mağazada Aç ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const state = {
+      tab: "pc",
+      page: 1,
+      meta: null,
+      modalProduct: null,
+      debounceTimer: null,
+    };
+
+    function fmtPrice(val) {
+      if (val === null || val === undefined || isNaN(val) || val <= 0) return "—";
+      return new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 }).format(val) + " TL";
+    }
+
+    function fmtTime(iso) {
+      if (!iso) return "Henüz yok";
+      try {
+        const d = new Date(iso);
+        return d.toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+      } catch { return iso; }
+    }
+
+    function esc(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    async function loadMeta() {
+      const res = await fetch("/api/meta");
+      const meta = await res.json();
+      state.meta = meta;
+
+      document.getElementById("cntPc").textContent = meta.counts.pc;
+      document.getElementById("cntFashion").textContent = meta.counts.fashion;
+      document.getElementById("cntDeals").textContent = meta.counts.deals;
+      document.getElementById("cntWatch").textContent = meta.counts.watchlist;
+
+      const hitEl = document.getElementById("cntHit");
+      if (meta.counts.watchlist_reached > 0) {
+        hitEl.style.display = "inline-block";
+        hitEl.textContent = `${meta.counts.watchlist_reached} Hedef!`;
+      } else {
+        hitEl.style.display = "none";
+      }
+
+      document.getElementById("subtitle").textContent =
+        `${meta.total_products.toLocaleString("tr-TR")} ürün · Yerel + GitHub DB birleşik`;
+
+      const dot = document.getElementById("syncDot");
+      const txt = document.getElementById("syncText");
+      dot.className = "dot";
+      if (meta.sync.in_progress) {
+        dot.classList.add("warn");
+        txt.textContent = "GitHub DB güncelleniyor...";
+      } else if (meta.sync.status === "error") {
+        dot.classList.add("err");
+        txt.textContent = "GitHub sync hatası";
+      } else if (meta.sync.last_sync_at) {
+        txt.textContent = `Son GitHub sync: ${fmtTime(meta.sync.last_sync_at)}`;
+      } else {
+        dot.classList.add("warn");
+        txt.textContent = meta.sync.has_github_db ? "GitHub DB hazır" : "GitHub DB bekleniyor...";
+      }
+
+      populateDropdowns();
+    }
+
+    function populateDropdowns() {
+      if (!state.meta) return;
+      const siteSel = document.getElementById("siteFilter");
+      const catSel = document.getElementById("categoryFilter");
+      const prevSite = siteSel.value;
+      const prevCat = catSel.value;
+
+      let sites = [];
+      let cats = [];
+      if (state.tab === "pc") {
+        sites = state.meta.sites.pc || [];
+        cats = state.meta.categories.pc || [];
+      } else if (state.tab === "fashion") {
+        sites = state.meta.sites.fashion || [];
+        cats = state.meta.categories.fashion || [];
+      } else {
+        sites = [...new Set([...(state.meta.sites.pc || []), ...(state.meta.sites.fashion || [])])].sort();
+        cats = [...new Set([...(state.meta.categories.pc || []), ...(state.meta.categories.fashion || [])])].sort();
+      }
+
+      siteSel.innerHTML = `<option value="">Tüm Mağazalar (${sites.length})</option>` +
+        sites.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+      catSel.innerHTML = `<option value="">Tüm Kategoriler (${cats.length})</option>` +
+        cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+
+      if (sites.includes(prevSite)) siteSel.value = prevSite;
+      if (cats.includes(prevCat)) catSel.value = prevCat;
+    }
+
+    function switchTab(tab) {
+      state.tab = tab;
+      state.page = 1;
+      document.querySelectorAll(".tab").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tab);
+      });
+
+      const controls = document.getElementById("controlsBar");
+      if (tab === "watchlist") {
+        controls.style.display = "none";
+        loadWatchlist();
+      } else {
+        controls.style.display = "flex";
+        if (tab === "deals") {
+          document.getElementById("sortFilter").value = "drop_desc";
+        } else if (document.getElementById("sortFilter").value === "drop_desc") {
+          document.getElementById("sortFilter").value = "price_asc";
+        }
+        document.getElementById("siteFilter").value = "";
+        document.getElementById("categoryFilter").value = "";
+        populateDropdowns();
+        runSearch();
+      }
+    }
+
+    function onFilterChange() {
+      state.page = 1;
+      runSearch();
+    }
+
+    function clearSearch() {
+      document.getElementById("searchInput").value = "";
+      document.getElementById("clearSearchBtn").classList.remove("show");
+      onFilterChange();
+    }
+
+    function resetFilters() {
+      document.getElementById("searchInput").value = "";
+      document.getElementById("clearSearchBtn").classList.remove("show");
+      document.getElementById("siteFilter").value = "";
+      document.getElementById("categoryFilter").value = "";
+      document.getElementById("minPrice").value = "";
+      document.getElementById("maxPrice").value = "";
+      document.getElementById("stockOnly").checked = true;
+      document.getElementById("sortFilter").value = state.tab === "deals" ? "drop_desc" : "price_asc";
+      state.page = 1;
+      runSearch();
+    }
+
+    async function runSearch() {
+      const q = document.getElementById("searchInput").value.trim();
+      const site = document.getElementById("siteFilter").value;
+      const category = document.getElementById("categoryFilter").value;
+      const minPrice = document.getElementById("minPrice").value;
+      const maxPrice = document.getElementById("maxPrice").value;
+      const inStockOnly = document.getElementById("stockOnly").checked;
+      const sort = document.getElementById("sortFilter").value;
+
+      const params = new URLSearchParams({
+        q,
+        domain: state.tab === "deals" ? "all" : state.tab,
+        site,
+        category,
+        in_stock_only: String(inStockOnly),
+        deals_only: String(state.tab === "deals"),
+        sort,
+        page: String(state.page),
+        page_size: "48",
+      });
+      if (minPrice) params.set("min_price", minPrice);
+      if (maxPrice) params.set("max_price", maxPrice);
+
+      const res = await fetch(`/api/search?${params.toString()}`);
+      const data = await res.json();
+
+      document.getElementById("resultSummary").textContent =
+        `${data.total.toLocaleString("tr-TR")} ürün bulundu`;
+      document.getElementById("pageInfo").textContent =
+        data.total > 0 ? `Sayfa ${data.page} / ${data.total_pages}` : "";
+
+      renderCards(data.items);
+      renderPagination(data.page, data.total_pages);
+    }
+
+    async function loadWatchlist() {
+      const res = await fetch("/api/watchlist");
+      const data = await res.json();
+      document.getElementById("resultSummary").textContent =
+        `İzleme Listesinde ${data.total} ürün var`;
+      document.getElementById("pageInfo").textContent = "";
+      document.getElementById("pagination").innerHTML = "";
+      renderCards(data.items, true);
+    }
+
+    function renderCards(items, isWatchlistView = false) {
+      const grid = document.getElementById("grid");
+      if (!items.length) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;">
+          <h3>${isWatchlistView ? "İzleme listen henüz boş ⭐" : "Aramaya uygun ürün bulunamadı"}</h3>
+          <p style="margin-top:6px;">${isWatchlistView ? "Herhangi bir ürünün sağ üstündeki ⭐ butonuna basarak takip edebilir ve hedef fiyat belirleyebilirsin." : "Farklı anahtar kelimeler deneyebilir veya filtreleri temizleyebilirsin."}</p>
+        </div>`;
+        return;
+      }
+
+      grid.innerHTML = items.map(item => {
+        const payloadAttr = esc(JSON.stringify({
+          site: item.site,
+          external_id: item.external_id,
+          title: item.title,
+          url: item.url,
+          image_url: item.image_url,
+          watched: item.watched,
+          target_price: item.target_price,
+        }));
+
+        const badges = [];
+        if (item.target_reached) badges.push(`<span class="badge badge-hit">🎯 Hedefe Ulaştı!</span>`);
+        if (!item.in_stock) badges.push(`<span class="badge badge-oos">Stokta Yok</span>`);
+        if (item.drop_pct >= 5) badges.push(`<span class="badge badge-drop">-%${item.drop_pct.toFixed(1)}</span>`);
+        if (item.is_all_time_low) badges.push(`<span class="badge badge-atl">🏆 En Düşük</span>`);
+
+        const targetBlock = item.target_price
+          ? `<div class="target-note ${item.target_reached ? "hit" : ""}">
+               <span>Hedef: ${fmtPrice(item.target_price)}</span>
+               <span>${item.target_reached ? "✅ Ulaştı" : "Bekleniyor"}</span>
+             </div>`
+          : "";
+
+        return `
+          <article class="card ${item.target_reached ? "target-hit" : ""}">
+            <div class="card-img-wrap" onclick="openModal('${esc(item.site)}','${esc(item.external_id)}')">
+              ${item.image_url
+                ? `<img src="${esc(item.image_url)}" alt="${esc(item.title)}" loading="lazy" onerror="this.style.display='none'" />`
+                : `<div class="img-placeholder">📦</div>`}
+              <div class="badge-stack">${badges.join("")}</div>
+              <button
+                class="star-btn ${item.watched ? "watched" : ""}"
+                title="${item.watched ? "İzleme listesinden çıkar" : "İzleme listesine ekle"}"
+                onclick="event.stopPropagation(); quickToggleWatch(${payloadAttr})"
+              >${item.watched ? "★" : "☆"}</button>
+            </div>
+            <div class="card-body">
+              <div class="meta-tags">
+                <span class="site-tag">${esc(item.site)}</span>
+                <span class="cat-tag" title="${esc(item.category)}">${esc(item.category)}</span>
+              </div>
+              <div class="card-title" onclick="openModal('${esc(item.site)}','${esc(item.external_id)}')">
+                ${esc(item.title)}
+              </div>
+              ${targetBlock}
+              <div class="price-block">
+                <div class="price">${fmtPrice(item.current_price)}</div>
+                <div class="low-hint">Min: ${fmtPrice(item.all_time_low)}</div>
+              </div>
+              <div class="card-actions">
+                <button class="btn" onclick="openModal('${esc(item.site)}','${esc(item.external_id)}')">📈 Grafik</button>
+                <a class="btn btn-primary" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Ürüne Git ↗</a>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderPagination(page, totalPages) {
+      const pag = document.getElementById("pagination");
+      if (totalPages <= 1) {
+        pag.innerHTML = "";
+        return;
+      }
+      pag.innerHTML = `
+        <button class="btn" ${page <= 1 ? "disabled" : ""} onclick="goPage(${page - 1})">← Önceki</button>
+        <span style="color:var(--muted); font-size:0.86rem;">Sayfa <strong>${page}</strong> / ${totalPages}</span>
+        <button class="btn" ${page >= totalPages ? "disabled" : ""} onclick="goPage(${page + 1})">Sonraki →</button>
+      `;
+    }
+
+    function goPage(p) {
+      state.page = p;
+      runSearch();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    async function quickToggleWatch(item) {
+      if (item.watched) {
+        await fetch(`/api/watchlist?site=${encodeURIComponent(item.site)}&external_id=${encodeURIComponent(item.external_id)}`, {
+          method: "DELETE",
+        });
+        showToast("İzleme listesinden çıkarıldı");
+      } else {
+        await fetch("/api/watchlist", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            site: item.site,
+            external_id: item.external_id,
+            title: item.title,
+            url: item.url,
+            image_url: item.image_url,
+            target_price: null,
+          }),
+        });
+        showToast("İzleme listesine eklendi ⭐");
+      }
+      await loadMeta();
+      if (state.tab === "watchlist") loadWatchlist();
+      else runSearch();
+    }
+
+    async function openModal(site, externalId) {
+      const res = await fetch(`/api/product/history?site=${encodeURIComponent(site)}&external_id=${encodeURIComponent(externalId)}`);
+      if (!res.ok) {
+        showToast("Ürün detayı yüklenemedi");
+        return;
+      }
+      const data = await res.json();
+      const p = data.product;
+      state.modalProduct = p;
+
+      document.getElementById("mSite").textContent = p.site;
+      document.getElementById("mCategory").textContent = p.category || "";
+      document.getElementById("mTitle").textContent = p.title;
+      document.getElementById("mPrice").textContent = fmtPrice(p.current_price);
+      document.getElementById("mLow30").textContent = fmtPrice(p.low_30d);
+      document.getElementById("mLowAll").textContent = fmtPrice(p.all_time_low);
+      document.getElementById("mHigh30").textContent = fmtPrice(p.high_30d);
+      document.getElementById("mUrl").href = p.url;
+      document.getElementById("mUpdated").textContent = `Son tarama: ${fmtTime(p.last_seen_at)}`;
+
+      document.getElementById("mTargetPrice").value = p.target_price ? p.target_price : "";
+      document.getElementById("mRemoveWatchBtn").style.display = p.watched ? "inline-flex" : "none";
+      document.getElementById("mSaveWatchBtn").textContent = p.watched ? "💾 Hedef Fiyatı Güncelle" : "⭐ İzleme Listesine Kaydet";
+
+      renderChart(data.history, p.target_price);
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+    function renderChart(history, targetPrice) {
+      const container = document.getElementById("chartContainer");
+      if (!history || history.length === 0) {
+        container.innerHTML = `<p style="color:var(--muted); font-size:0.84rem;">Henüz fiyat geçmişi kaydı yok.</p>`;
+        return;
+      }
+
+      const w = 640, h = 210, padL = 68, padR = 18, padT = 16, padB = 30;
+      const prices = history.map(x => x.price);
+      if (targetPrice && targetPrice > 0) prices.push(targetPrice);
+
+      let minP = Math.min(...prices);
+      let maxP = Math.max(...prices);
+      if (minP === maxP) {
+        minP = Math.max(0, minP * 0.95);
+        maxP = maxP * 1.05 || 100;
+      } else {
+        const pad = (maxP - minP) * 0.1;
+        minP = Math.max(0, minP - pad);
+        maxP = maxP + pad;
+      }
+
+      const xFor = i => history.length === 1
+        ? padL + (w - padL - padR) / 2
+        : padL + (i / (history.length - 1)) * (w - padL - padR);
+      const yFor = val => padT + (1 - (val - minP) / (maxP - minP)) * (h - padT - padB);
+
+      const pts = history.map((pt, i) => `${xFor(i).toFixed(1)},${yFor(pt.price).toFixed(1)}`).join(" ");
+      const areaPts = history.length > 1
+        ? `${padL},${h - padB} ${pts} ${xFor(history.length - 1).toFixed(1)},${h - padB}`
+        : "";
+
+      const gridLines = [0, 0.5, 1].map(f => {
+        const val = maxP - f * (maxP - minP);
+        const y = padT + f * (h - padT - padB);
+        return `
+          <line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="#1e293b" stroke-dasharray="4 4" />
+          <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#94a3b8" font-size="11">${Math.round(val).toLocaleString("tr-TR")}</text>
+        `;
+      }).join("");
+
+      const targetLine = targetPrice && targetPrice > 0
+        ? `<line x1="${padL}" y1="${yFor(targetPrice).toFixed(1)}" x2="${w - padR}" y2="${yFor(targetPrice).toFixed(1)}" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="6 4" />
+           <text x="${w - padR}" y="${(yFor(targetPrice) - 5).toFixed(1)}" text-anchor="end" fill="#fbbf24" font-size="11">Hedef: ${Math.round(targetPrice).toLocaleString("tr-TR")} TL</text>`
+        : "";
+
+      const dots = history.map((pt, i) => {
+        const cx = xFor(i).toFixed(1);
+        const cy = yFor(pt.price).toFixed(1);
+        return `<circle cx="${cx}" cy="${cy}" r="${history.length > 40 ? 2.5 : 4}" fill="#22c55e" stroke="#0b1120" stroke-width="1.5">
+          <title>${fmtTime(pt.recorded_at)} — ${fmtPrice(pt.price)}</title>
+        </circle>`;
+      }).join("");
+
+      const firstLabel = fmtTime(history[0].recorded_at);
+      const lastLabel = fmtTime(history[history.length - 1].recorded_at);
+
+      container.innerHTML = `
+        <svg viewBox="0 0 ${w} ${h}" style="width:100%; height:auto; display:block;">
+          <defs>
+            <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#22c55e" stop-opacity="0.28" />
+              <stop offset="100%" stop-color="#22c55e" stop-opacity="0.0" />
+            </linearGradient>
+          </defs>
+          ${gridLines}
+          ${areaPts ? `<polygon points="${areaPts}" fill="url(#areaGrad)" />` : ""}
+          ${history.length > 1 ? `<polyline fill="none" stroke="#22c55e" stroke-width="2.5" points="${pts}" />` : ""}
+          ${targetLine}
+          ${dots}
+          <text x="${padL}" y="${h - 8}" fill="#94a3b8" font-size="11">${esc(firstLabel)}</text>
+          <text x="${w - padR}" y="${h - 8}" text-anchor="end" fill="#94a3b8" font-size="11">${esc(lastLabel)}</text>
+        </svg>
+      `;
+    }
+
+    async function saveModalWatch() {
+      const p = state.modalProduct;
+      if (!p) return;
+      const rawTarget = document.getElementById("mTargetPrice").value.trim();
+      const targetPrice = rawTarget ? parseFloat(rawTarget) : null;
+
+      await fetch("/api/watchlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          site: p.site,
+          external_id: p.external_id,
+          title: p.title,
+          url: p.url,
+          image_url: p.image_url,
+          target_price: targetPrice,
+        }),
+      });
+      showToast(targetPrice ? `Hedef fiyat (${fmtPrice(targetPrice)}) kaydedildi ⭐` : "İzleme listesine eklendi ⭐");
+      await loadMeta();
+      if (state.tab === "watchlist") loadWatchlist();
+      else runSearch();
+      openModal(p.site, p.external_id);
+    }
+
+    async function removeModalWatch() {
+      const p = state.modalProduct;
+      if (!p) return;
+      await fetch(`/api/watchlist?site=${encodeURIComponent(p.site)}&external_id=${encodeURIComponent(p.external_id)}`, {
+        method: "DELETE",
+      });
+      showToast("İzleme listesinden çıkarıldı");
+      closeModal();
+      await loadMeta();
+      if (state.tab === "watchlist") loadWatchlist();
+      else runSearch();
+    }
+
+    function closeModal() {
+      document.getElementById("modalBackdrop").classList.remove("open");
+    }
+
+    function closeModalOnBackdrop(e) {
+      if (e.target.id === "modalBackdrop") closeModal();
+    }
+
+    async function triggerSync() {
+      const btn = document.getElementById("syncBtn");
+      btn.disabled = true;
+      btn.textContent = "⏳ Güncelleniyor...";
+      try {
+        const res = await fetch("/api/sync", { method: "POST" });
+        const data = await res.json();
+        if (data.ok) {
+          showToast(`Güncellendi! Toplam ${data.total_products.toLocaleString("tr-TR")} ürün.`);
+        } else {
+          showToast(data.error || "Sync zaten çalışıyor");
+        }
+      } catch {
+        showToast("Bağlantı hatası");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🔄 Şimdi Güncelle";
+        await loadMeta();
+        if (state.tab === "watchlist") loadWatchlist();
+        else runSearch();
+      }
+    }
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      document.getElementById("clearSearchBtn").classList.toggle("show", e.target.value.length > 0);
+      clearTimeout(state.debounceTimer);
+      state.debounceTimer = setTimeout(() => {
+        state.page = 1;
+        runSearch();
+      }, 220);
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeModal();
+    });
+
+    (async () => {
+      await loadMeta();
+      await runSearch();
+      // Refresh meta every 60s so background GitHub sync & target-reached badge update automatically
+      setInterval(loadMeta, 60000);
+    })();
+  </script>
+</body>
+</html>
