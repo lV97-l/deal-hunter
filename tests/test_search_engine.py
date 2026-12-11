@@ -289,3 +289,101 @@ def test_generic_html_detects_tebilon_tukendi_and_fallback_keywords() -> None:
     assert by_title["RTX 5060 Windforce"].in_stock is False
     assert by_title["RTX 5060 InStock"].in_stock is True
 
+
+def test_pc_spec_extractor_and_disjunctive_facets(tmp_path: Path) -> None:
+    from web.specs import extract_pc_specs
+
+    # Vatan prebuilt without explicit VRAM -> guaranteed RTX 5060 = 8 GB, R5 5500F = AM4/DDR4
+    s1 = extract_pc_specs(
+        "AMD R5 5500F - RTX 5060 - A520M - 500GB SSD - 16GB RAM",
+        "https://www.vatanbilgisayar.com/amd-r5-5500-rtx-5060-a520m-512gb-ssd-16gb-ramw.html",
+        "OEM Hazır Sistemler",
+    )
+    assert s1["product_type"] == "Hazır Sistem"
+    assert s1["gpu_model"] == "RTX 5060"
+    assert s1["vram"] == "8 GB"
+    assert s1["ram"] == "16 GB"
+    assert s1["ssd"] == "500-512 GB"
+    assert s1["cpu_family"] == "Ryzen 5"
+    assert s1["socket"] == "AM4"
+    assert s1["ddr"] == "DDR4"
+
+    # Dual-VRAM GPU (RTX 5060 Ti) must NOT guess VRAM when omitted, and MUST capture when explicit
+    s2_ambig = extract_pc_specs(
+        "AMD R5 7500F - RTX 5060 TI - A620M - 1TB SSD - 32GB RAM",
+        "https://example.com/r5-7500f-rtx-5060-ti-1tb-32gb",
+        "Hazır Sistemler",
+    )
+    assert s2_ambig["gpu_model"] == "RTX 5060 Ti"
+    assert "vram" not in s2_ambig
+    assert s2_ambig["socket"] == "AM5"
+    assert s2_ambig["ddr"] == "DDR5"
+
+    s2_explicit = extract_pc_specs(
+        "ASUS DUAL GeForce RTX 5060 Ti OC 16GB GDDR7",
+        "https://example.com/asus-rtx-5060-ti-16gb",
+        "Ekran Kartı",
+    )
+    assert s2_explicit["product_type"] == "Ekran Kartı"
+    assert s2_explicit["vram"] == "16 GB"
+    assert s2_explicit["brand"] == "ASUS"
+
+    # Laptop with refresh rate
+    s3 = extract_pc_specs(
+        "GameRaider FLUX GR16 Intel Core i9-14900HX GeForce RTX 5060 8GB 64GB DDR5 4TB SSD 300Hz",
+        "https://www.gaming.gen.tr/urun/800554/gameraider-flux-gr16/",
+        "Notebook",
+    )
+    assert s3["product_type"] == "Laptop"
+    assert s3["vram"] == "8 GB"
+    assert s3["ram"] == "64 GB"
+    assert s3["ssd"] == "4 TB"
+    assert s3["refresh_rate"] == "300 Hz+"
+    assert "socket" not in s3
+
+    # End-to-end faceted filtering in SearchEngine
+    now = datetime.now(timezone.utc).isoformat()
+    local_db = tmp_path / "local.db"
+    github_db = tmp_path / "github.db"
+    watchlist_db = tmp_path / "watchlist.db"
+    _seed_db(
+        local_db,
+        products=[
+            (
+                "vatanbilgisayar",
+                "g8",
+                "MSI GeForce RTX 5060 8GB",
+                "https://www.vatanbilgisayar.com/msi-rtx-5060-8gb",
+                None,
+                "Ekran Kartları",
+                19999.0,
+                1,
+                "[]",
+                now,
+                now,
+            ),
+            (
+                "vatanbilgisayar",
+                "g16",
+                "ASUS GeForce RTX 5060 Ti 16GB",
+                "https://www.vatanbilgisayar.com/asus-rtx-5060-ti-16gb",
+                None,
+                "Ekran Kartları",
+                26999.0,
+                1,
+                "[]",
+                now,
+                now,
+            ),
+        ],
+        history=[(1, 19999.0, 1, now), (2, 26999.0, 1, now)],
+    )
+    eng = SearchEngine(local_db=local_db, github_db=github_db, watchlist_db=watchlist_db)
+    res = eng.search(domain="pc", spec_filters={"vram": ["8 GB"]})
+    assert res["total"] == 1
+    assert res["items"][0]["external_id"] == "g8"
+    # Disjunctive facet still lists both 8 GB and 16 GB so user can multi-select
+    vram_vals = {f["value"] for f in res["facets"]["vram"]}
+    assert vram_vals == {"8 GB", "16 GB"}
+
+

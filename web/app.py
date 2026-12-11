@@ -68,7 +68,36 @@ def create_app(
         sort: str = Query(default="price_asc"),
         page: int = Query(default=1, ge=1),
         page_size: int = Query(default=48, ge=1, le=200),
+        product_type: str = Query(default=""),
+        vram: str = Query(default=""),
+        gpu_model: str = Query(default=""),
+        gpu_brand: str = Query(default=""),
+        ram: str = Query(default=""),
+        cpu_family: str = Query(default=""),
+        ssd: str = Query(default=""),
+        ddr: str = Query(default=""),
+        socket: str = Query(default=""),
+        brand: str = Query(default=""),
+        refresh_rate: str = Query(default=""),
     ) -> dict[str, Any]:
+        raw_specs = {
+            "product_type": product_type,
+            "vram": vram,
+            "gpu_model": gpu_model,
+            "gpu_brand": gpu_brand,
+            "ram": ram,
+            "cpu_family": cpu_family,
+            "ssd": ssd,
+            "ddr": ddr,
+            "socket": socket,
+            "brand": brand,
+            "refresh_rate": refresh_rate,
+        }
+        spec_filters = {
+            k: [v.strip() for v in raw.split(",") if v.strip()]
+            for k, raw in raw_specs.items()
+            if raw.strip()
+        }
         return eng.search(
             q=q,
             domain=domain,
@@ -81,6 +110,7 @@ def create_app(
             sort=sort,
             page=page,
             page_size=page_size,
+            spec_filters=spec_filters,
         )
 
     @app.get("/api/product/history")

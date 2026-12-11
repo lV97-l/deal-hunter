@@ -19,6 +19,8 @@ from typing import Any
 
 import yaml
 
+from web.specs import PC_FACET_KEYS, extract_pc_specs, sort_facet_values
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = REPO_ROOT / "data"
 DEFAULT_LOCAL_DB = DATA_DIR / "deal_hunter_local.db"
@@ -103,6 +105,7 @@ class IndexedProduct:
     is_stale: bool
     source_db: str
     search_blob: str = field(repr=False)
+    specs: dict[str, str] = field(default_factory=dict)
 
     def to_dict(self, watched: bool = False, target_price: float | None = None) -> dict[str, Any]:
         return {
@@ -117,6 +120,7 @@ class IndexedProduct:
             "current_price": round(self.current_price, 2),
             "in_stock": self.in_stock,
             "is_stale": self.is_stale,
+            "specs": self.specs,
             "badges": self.badges,
             "first_seen_at": self.first_seen_at,
             "last_seen_at": self.last_seen_at,
@@ -405,7 +409,9 @@ class SearchEngine:
                 url = str(row["url"] or "")
                 category = str(row["category"] or "")
                 url_path = urllib.parse.urlparse(url).path
-                blob = normalize_text(f"{title} {url_path} {category} {site}")
+                specs = extract_pc_specs(title, url, category) if domain == "pc" else {}
+                spec_tokens = " ".join(specs.values())
+                blob = normalize_text(f"{title} {url_path} {category} {site} {spec_tokens}")
 
                 item = IndexedProduct(
                     product_key=pkey,
@@ -429,6 +435,7 @@ class SearchEngine:
                     is_all_time_low=is_atl,
                     is_stale=is_stale,
                     source_db=str(row["_source_db"]),
+                    specs=specs,
                     search_blob=blob,
                 )
                 indexed.append(item)
@@ -582,16 +589,25 @@ class SearchEngine:
         sort: str = "price_asc",
         page: int = 1,
         page_size: int = 48,
+        spec_filters: dict[str, list[str]] | None = None,
     ) -> dict[str, Any]:
         self.reload_if_changed()
         tokens = [t for t in normalize_text(q).split() if t]
         site_low = site.strip().lower()
         cat_norm = normalize_text(category)
 
+        active_specs: dict[str, set[str]] = {}
+        if spec_filters:
+            for fk, vals in spec_filters.items():
+                cleaned = {v.strip() for v in vals if v and v.strip()}
+                if cleaned:
+                    active_specs[fk] = cleaned
+
         with self._index_lock:
             pool = list(self._products)
 
-        matched: list[IndexedProduct] = []
+        # Base-filtered pool (everything except spec_filters) for disjunctive facet counts
+        base_matched: list[IndexedProduct] = []
         for p in pool:
             if domain in ("pc", "fashion") and p.domain != domain:
                 continue
@@ -609,7 +625,31 @@ class SearchEngine:
                 continue
             if tokens and not all(tok in p.search_blob for tok in tokens):
                 continue
-            matched.append(p)
+            base_matched.append(p)
+
+        def _matches_specs(prod: IndexedProduct, ignore_key: str | None = None) -> bool:
+            for fk, allowed in active_specs.items():
+                if fk == ignore_key:
+                    continue
+                val = prod.specs.get(fk)
+                if val not in allowed:
+                    return False
+            return True
+
+        matched = [p for p in base_matched if _matches_specs(p)] if active_specs else base_matched
+
+        facets: dict[str, list[dict[str, Any]]] = {}
+        if domain == "pc":
+            for fk in PC_FACET_KEYS:
+                counts: dict[str, int] = {}
+                for p in base_matched:
+                    if not _matches_specs(p, ignore_key=fk):
+                        continue
+                    val = p.specs.get(fk)
+                    if val:
+                        counts[val] = counts.get(val, 0) + 1
+                if counts:
+                    facets[fk] = sort_facet_values(fk, counts)
 
         if sort == "price_desc":
             matched.sort(key=lambda x: x.current_price, reverse=True)
@@ -645,6 +685,7 @@ class SearchEngine:
             "page_size": page_size,
             "total_pages": max(1, (total + page_size - 1) // page_size),
             "items": serialized,
+            "facets": facets,
         }
 
     def get_price_history(self, site: str, external_id: str) -> dict[str, Any] | None:

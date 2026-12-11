@@ -291,6 +291,172 @@
       color: var(--muted);
     }
 
+    /* 2-column content layout (Sidebar + Grid) */
+    .workspace {
+      display: flex;
+      gap: 18px;
+      align-items: flex-start;
+    }
+
+    .sidebar {
+      width: 272px;
+      flex: 0 0 272px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      position: sticky;
+      top: 14px;
+      max-height: calc(100vh - 28px);
+      overflow-y: auto;
+    }
+    .sidebar.hidden { display: none; }
+
+    .sidebar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .sidebar-clear {
+      background: none;
+      border: none;
+      color: #818cf8;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .sidebar-clear:hover { text-decoration: underline; }
+
+    .facet-group {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 10px 0;
+    }
+    .facet-group:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .facet-group summary {
+      list-style: none;
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+      margin-bottom: 8px;
+    }
+    .facet-group summary::-webkit-details-marker { display: none; }
+    .facet-group summary::after {
+      content: "▾";
+      color: var(--muted);
+      font-size: 0.8rem;
+      transition: transform 0.15s ease;
+    }
+    .facet-group:not([open]) summary::after { transform: rotate(-90deg); }
+    .facet-group:not([open]) summary { margin-bottom: 0; }
+
+    .facet-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      padding: 4px 9px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.13s ease;
+    }
+    .chip:hover { border-color: #475569; color: #fff; }
+    .chip.active {
+      background: var(--indigo-soft);
+      border-color: var(--indigo);
+      color: #fff;
+      font-weight: 600;
+    }
+    .chip .cnt {
+      color: var(--muted);
+      font-size: 0.7rem;
+    }
+    .chip.active .cnt { color: #c7d2fe; }
+
+    .content-col {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .active-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+    .active-pills:empty { display: none; }
+
+    .active-pill {
+      background: var(--indigo-soft);
+      border: 1px solid rgba(99, 102, 241, 0.5);
+      color: #e0e7ff;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .active-pill:hover { background: rgba(99, 102, 241, 0.28); }
+
+    .spec-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .spec-tag {
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(99, 102, 241, 0.12);
+      color: #c7d2fe;
+      border: 1px solid rgba(99, 102, 241, 0.22);
+      font-weight: 600;
+    }
+    .spec-tag.vram {
+      background: rgba(34, 197, 94, 0.12);
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.25);
+    }
+
+    .mobile-filter-btn { display: none; }
+
+    @media (max-width: 960px) {
+      .workspace { flex-direction: column; }
+      .sidebar {
+        width: 100%;
+        flex: none;
+        position: static;
+        max-height: none;
+        display: none;
+      }
+      .sidebar.mobile-open { display: block; }
+      .mobile-filter-btn { display: inline-flex; }
+    }
+
     /* Product Grid */
     .grid {
       display: grid;
@@ -685,14 +851,31 @@
       </div>
     </section>
 
-    <div class="summary-bar">
-      <div id="resultSummary">Yükleniyor...</div>
-      <div id="pageInfo"></div>
+    <div class="workspace">
+      <aside class="sidebar" id="pcSidebar">
+        <div class="sidebar-header">
+          <span>🎛️ Teknik Filtreler</span>
+          <button class="sidebar-clear" id="clearSpecsBtn" onclick="clearSpecFilters()" style="display:none">Temizle</button>
+        </div>
+        <div id="facetsContainer"></div>
+      </aside>
+
+      <div class="content-col">
+        <div class="summary-bar">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <button class="btn mobile-filter-btn" id="mobileFilterBtn" onclick="toggleMobileSidebar()">🎛️ Teknik Filtreler</button>
+            <span id="resultSummary">Yükleniyor...</span>
+          </div>
+          <div id="pageInfo"></div>
+        </div>
+
+        <div class="active-pills" id="activePills"></div>
+
+        <main id="grid" class="grid"></main>
+
+        <div class="pagination" id="pagination"></div>
+      </div>
     </div>
-
-    <main id="grid" class="grid"></main>
-
-    <div class="pagination" id="pagination"></div>
   </div>
 
   <!-- Product Detail & Price History Modal -->
@@ -752,12 +935,28 @@
   <div class="toast" id="toast"></div>
 
   <script>
+    const FACET_META = [
+      { key: "product_type", label: "Ürün Tipi", open: true },
+      { key: "vram", label: "VRAM (Ekran Kartı Belleği)", open: true },
+      { key: "gpu_model", label: "Ekran Kartı Modeli", open: true },
+      { key: "ram", label: "RAM", open: true },
+      { key: "cpu_family", label: "İşlemci", open: true },
+      { key: "ssd", label: "SSD Depolama", open: false },
+      { key: "ddr", label: "Bellek Tipi (DDR)", open: false },
+      { key: "socket", label: "İşlemci Soketi", open: false },
+      { key: "gpu_brand", label: "GPU Üreticisi", open: false },
+      { key: "brand", label: "Marka", open: false },
+      { key: "refresh_rate", label: "Ekran Yenileme Hızı", open: false },
+    ];
+
     const state = {
       tab: "pc",
       page: 1,
       meta: null,
       modalProduct: null,
       debounceTimer: null,
+      specs: {}, // { vram: Set(["8 GB"]), ... }
+      openGroups: new Set(FACET_META.filter(f => f.open).map(f => f.key)),
     };
 
     function fmtPrice(val) {
@@ -864,9 +1063,16 @@
         btn.classList.toggle("active", btn.dataset.tab === tab);
       });
 
+      const sidebar = document.getElementById("pcSidebar");
+      const mobileBtn = document.getElementById("mobileFilterBtn");
+      const showSidebar = tab === "pc";
+      sidebar.classList.toggle("hidden", !showSidebar);
+      if (mobileBtn) mobileBtn.style.display = showSidebar ? "" : "none";
+
       const controls = document.getElementById("controlsBar");
       if (tab === "watchlist") {
         controls.style.display = "none";
+        document.getElementById("activePills").innerHTML = "";
         loadWatchlist();
       } else {
         controls.style.display = "flex";
@@ -880,6 +1086,74 @@
         populateDropdowns();
         runSearch();
       }
+    }
+
+    function toggleMobileSidebar() {
+      document.getElementById("pcSidebar").classList.toggle("mobile-open");
+    }
+
+    function toggleSpecFilter(key, val) {
+      if (!state.specs[key]) state.specs[key] = new Set();
+      if (state.specs[key].has(val)) {
+        state.specs[key].delete(val);
+        if (state.specs[key].size === 0) delete state.specs[key];
+      } else {
+        state.specs[key].add(val);
+      }
+      state.page = 1;
+      runSearch();
+    }
+
+    function clearSpecFilters() {
+      state.specs = {};
+      state.page = 1;
+      runSearch();
+    }
+
+    function renderFacets(facets) {
+      const container = document.getElementById("facetsContainer");
+      const clearBtn = document.getElementById("clearSpecsBtn");
+      const hasActive = Object.keys(state.specs).length > 0;
+      clearBtn.style.display = hasActive ? "inline" : "none";
+
+      if (state.tab !== "pc" || !facets) {
+        container.innerHTML = "";
+        document.getElementById("activePills").innerHTML = "";
+        return;
+      }
+
+      container.innerHTML = FACET_META.map(meta => {
+        const list = facets[meta.key];
+        if (!list || list.length === 0) return "";
+        const selected = state.specs[meta.key] || new Set();
+        const isOpen = state.openGroups.has(meta.key) || selected.size > 0;
+
+        const chips = list.slice(0, 18).map(opt => {
+          const active = selected.has(opt.value);
+          return `<button class="chip ${active ? "active" : ""}" onclick="toggleSpecFilter('${esc(meta.key)}','${esc(opt.value)}')">
+            <span>${esc(opt.value)}</span>
+            <span class="cnt">${opt.count}</span>
+          </button>`;
+        }).join("");
+
+        return `<details class="facet-group" ${isOpen ? "open" : ""} ontoggle="if(this.open) state.openGroups.add('${meta.key}'); else state.openGroups.delete('${meta.key}')">
+          <summary>${esc(meta.label)}${selected.size ? ` (${selected.size})` : ""}</summary>
+          <div class="facet-chips">${chips}</div>
+        </details>`;
+      }).join("");
+
+      // Active filter pills above grid
+      const pills = [];
+      for (const meta of FACET_META) {
+        const set = state.specs[meta.key];
+        if (!set) continue;
+        for (const val of set) {
+          pills.push(`<button class="active-pill" onclick="toggleSpecFilter('${esc(meta.key)}','${esc(val)}')">
+            <span>${esc(meta.label.split(" ")[0])}: ${esc(val)}</span> <span>✕</span>
+          </button>`);
+        }
+      }
+      document.getElementById("activePills").innerHTML = pills.join("");
     }
 
     function onFilterChange() {
@@ -902,6 +1176,7 @@
       document.getElementById("maxPrice").value = "";
       document.getElementById("stockOnly").checked = true;
       document.getElementById("sortFilter").value = state.tab === "deals" ? "drop_desc" : "price_asc";
+      state.specs = {};
       state.page = 1;
       runSearch();
     }
@@ -928,6 +1203,11 @@
       });
       if (minPrice) params.set("min_price", minPrice);
       if (maxPrice) params.set("max_price", maxPrice);
+      if (state.tab === "pc") {
+        for (const [k, set] of Object.entries(state.specs)) {
+          if (set && set.size > 0) params.set(k, Array.from(set).join(","));
+        }
+      }
 
       const res = await fetch(`/api/search?${params.toString()}`);
       const data = await res.json();
@@ -937,6 +1217,7 @@
       document.getElementById("pageInfo").textContent =
         data.total > 0 ? `Sayfa ${data.page} / ${data.total_pages}` : "";
 
+      renderFacets(data.facets);
       renderCards(data.items);
       renderPagination(data.page, data.total_pages);
     }
@@ -978,6 +1259,18 @@
         if (item.drop_pct >= 5) badges.push(`<span class="badge badge-drop">-%${item.drop_pct.toFixed(1)}</span>`);
         if (item.is_all_time_low) badges.push(`<span class="badge badge-atl">🏆 En Düşük</span>`);
 
+        const specChips = [];
+        if (item.specs) {
+          if (item.specs.gpu_model) specChips.push(`<span class="spec-tag">${esc(item.specs.gpu_model)}</span>`);
+          if (item.specs.vram) specChips.push(`<span class="spec-tag vram">${esc(item.specs.vram)} VRAM</span>`);
+          if (item.specs.cpu_family) specChips.push(`<span class="spec-tag">${esc(item.specs.cpu_family)}</span>`);
+          if (item.specs.ram) specChips.push(`<span class="spec-tag">${esc(item.specs.ram)} RAM</span>`);
+          if (item.specs.ssd) specChips.push(`<span class="spec-tag">${esc(item.specs.ssd)}</span>`);
+          if (item.specs.ddr) specChips.push(`<span class="spec-tag">${esc(item.specs.ddr)}</span>`);
+          if (item.specs.refresh_rate) specChips.push(`<span class="spec-tag">${esc(item.specs.refresh_rate)}</span>`);
+        }
+        const specRow = specChips.length ? `<div class="spec-tags">${specChips.slice(0, 5).join("")}</div>` : "";
+
         const targetBlock = item.target_price
           ? `<div class="target-note ${item.target_reached ? "hit" : ""}">
                <span>Hedef: ${fmtPrice(item.target_price)}</span>
@@ -1006,6 +1299,7 @@
               <div class="card-title" onclick="openModal('${esc(item.site)}','${esc(item.external_id)}')">
                 ${esc(item.title)}
               </div>
+              ${specRow}
               ${targetBlock}
               <div class="price-block">
                 <div class="price">${fmtPrice(item.current_price)}</div>
