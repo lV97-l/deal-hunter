@@ -19,6 +19,7 @@ from typing import Any
 
 import yaml
 
+from core.filters import is_unwanted_pc_accessory
 from web.specs import PC_FACET_KEYS, extract_pc_specs, sort_facet_values
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -438,6 +439,8 @@ class SearchEngine:
                 title = str(row["title"] or "")
                 url = str(row["url"] or "")
                 raw_category = str(row["category"] or "")
+                if domain == "pc" and is_unwanted_pc_accessory(title, raw_category):
+                    continue
                 category = canonicalize_category(raw_category, domain)
                 url_path = urllib.parse.urlparse(url).path
                 specs = extract_pc_specs(title, url, raw_category) if domain == "pc" else {}

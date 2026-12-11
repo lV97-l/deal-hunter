@@ -7,6 +7,7 @@ from urllib.parse import urljoin
 from bs4 import BeautifulSoup, Tag
 from loguru import logger
 
+from core.filters import is_unwanted_pc_accessory
 from core.models import CategoryConfig, ScrapedProduct
 from scrapers.base import (
     BaseScraper,
@@ -99,6 +100,8 @@ class GenericHtmlScraper(BaseScraper):
             if not title:
                 title = str(title_el.get("title") or title_el.get("alt") or "").strip()
             if not title:
+                continue
+            if is_unwanted_pc_accessory(title, category.name):
                 continue
 
             # Current price

@@ -396,3 +396,24 @@ def test_pc_spec_extractor_and_disjunctive_facets(tmp_path: Path) -> None:
     assert vram_vals == {"8 GB", "16 GB"}
 
 
+def test_unwanted_pc_accessory_filter() -> None:
+    from core.filters import is_unwanted_pc_accessory
+
+    # Should be filtered out
+    assert is_unwanted_pc_accessory("Unitek Type-C to Type-C (100W) 3Mt Hızlı Şarj Kablosu", "Gaming Notebook") is True
+    assert is_unwanted_pc_accessory("Hawk Gaming HM160 12000DPI Kablosuz Mouse", "Gaming Notebook") is True
+    assert is_unwanted_pc_accessory("Hawk Gaming HK258GP RGB Türkçe Klavye", "Gaming Notebook") is True
+    assert is_unwanted_pc_accessory("MSI MPG PCI-E 4.0 X16 Riser Kablo", "Ekran Kartı") is True
+    assert is_unwanted_pc_accessory("Dark UGA34 USB 3.0 / 2.0 - VGA Harici Ekran Kartı", "Ekran Kartı") is True
+    assert is_unwanted_pc_accessory("AMD Wraith Spire RGB LED İşlemci Soğutucusu", "İşlemci") is True
+    assert is_unwanted_pc_accessory("HP Travel 15.6'' Notebook Sırt Çantası", "Notebook") is True
+    assert is_unwanted_pc_accessory("Lian Li VECTOR V100R Beyaz ATX Kasa", "Gaming Notebook") is True
+
+    # Real hardware must NOT be filtered out (even with bundled bag/cooler)
+    assert is_unwanted_pc_accessory("GameRaider FLUX GR16 Core i9-14900HX RTX 5060 FreeDos Gaming Laptop – Çanta Hediyeli", "Notebook") is False
+    assert is_unwanted_pc_accessory("AMD Ryzen 5 3400G + Wraith Spire 3.7GHz İşlemci", "İşlemci") is False
+    assert is_unwanted_pc_accessory("ASUS Dual GeForce RTX 5060 OC 8GB", "Ekran Kartı") is False
+    assert is_unwanted_pc_accessory("Siyah Deri Ceket", "Ceket") is False
+
+
+
