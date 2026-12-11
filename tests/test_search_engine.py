@@ -192,3 +192,100 @@ def test_unified_search_filters_history_and_watchlist(tmp_path: Path) -> None:
     meta = eng.get_meta()
     assert meta["counts"]["watchlist"] == 1
     assert meta["counts"]["watchlist_reached"] == 1
+
+
+def test_stale_products_marked_out_of_stock_and_unchanged_chart_extended(tmp_path: Path) -> None:
+    now = datetime.now(timezone.utc)
+    t_old = (now - timedelta(days=5)).isoformat()
+    t_recent = (now - timedelta(minutes=10)).isoformat()
+
+    local_db = tmp_path / "local.db"
+    github_db = tmp_path / "github.db"
+    watchlist_db = tmp_path / "watchlist.db"
+
+    _seed_db(
+        local_db,
+        products=[
+            (
+                "tebilon",
+                "active_unchanged",
+                "RTX 5060 Active",
+                "https://www.tebilon.com/rtx-5060-active/",
+                None,
+                "Ekran Kartı",
+                20000.0,
+                1,
+                "[]",
+                t_old,
+                t_recent,
+            ),
+            (
+                "tebilon",
+                "stale_removed",
+                "RTX 5060 Stale",
+                "https://www.tebilon.com/rtx-5060-stale/",
+                None,
+                "Ekran Kartı",
+                19000.0,
+                1,
+                "[]",
+                t_old,
+                t_old,
+            ),
+        ],
+        history=[
+            (1, 20000.0, 1, t_old),
+            (2, 19000.0, 1, t_old),
+        ],
+    )
+
+    eng = SearchEngine(local_db=local_db, github_db=github_db, watchlist_db=watchlist_db)
+
+    # Stale (>24h behind site's latest scan) is hidden when in_stock_only=True
+    in_stock_res = eng.search(q="5060", domain="pc", in_stock_only=True)
+    assert in_stock_res["total"] == 1
+    assert in_stock_res["items"][0]["external_id"] == "active_unchanged"
+
+    # Unchanged price history extends to last_seen_at with price_unchanged=True
+    hist = eng.get_price_history("tebilon", "active_unchanged")
+    assert hist is not None
+    assert len(hist["history"]) == 2
+    assert hist["history"][-1]["synthetic"] is True
+    assert hist["price_unchanged"] is True
+
+
+def test_generic_html_detects_tebilon_tukendi_and_fallback_keywords() -> None:
+    from core.models import CategoryConfig, SelectorsConfig, SiteConfig
+    from scrapers.generic_html import GenericHtmlScraper
+
+    site_cfg = SiteConfig(
+        name="tebilon",
+        base_url="https://www.tebilon.com",
+        selectors=SelectorsConfig(
+            item=".showcase__productBox",
+            title=".showcase__title a",
+            price=".newPrice",
+            url=".showcase__title a",
+            stock=".out-of-stock, .stokYok",  # intentionally missing .tukendiButon to test fallback
+        ),
+        categories=[CategoryConfig(name="Ekran Kartı", url="https://www.tebilon.com/ekran-karti/")],
+    )
+    html = """
+    <div class="showcase__productBox">
+      <div class="showcase__title"><a href="/gpu-1/">RTX 5060 Windforce</a></div>
+      <div class="newPrice">20.062 TL</div>
+      <a class="customButton tukendiButon">GELİNCE HABER VER</a>
+    </div>
+    <div class="showcase__productBox">
+      <div class="showcase__title"><a href="/gpu-2/">RTX 5060 InStock</a></div>
+      <div class="newPrice">21.500 TL</div>
+      <a class="customButton">SEPETE EKLE</a>
+    </div>
+    """
+    scraper = GenericHtmlScraper(site_cfg)
+    products = scraper.parse_html(html, site_cfg.categories[0])
+    assert len(products) == 2
+    by_title = {p.title: p for p in products}
+    assert by_title["RTX 5060 Windforce"].in_stock is False
+    assert by_title["RTX 5060 InStock"].in_stock is True
+

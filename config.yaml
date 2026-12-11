@@ -279,7 +279,7 @@ sites:
       old_price: ".old, .oldPrice"
       url: ".showcase__title a"
       image: ".showcase__image img.primaryImage"
-      stock: ".out-of-stock, .stokYok"
+      stock: ".out-of-stock, .stokYok, .tukendiButon"
       out_of_stock_keywords:
         - "tükendi"
         - "stokta yok"

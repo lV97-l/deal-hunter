@@ -146,7 +146,7 @@ class GenericHtmlScraper(BaseScraper):
                 img_el = self._select_first_in_order(item, selectors.image)
                 image_url = self._extract_image_url(img_el, self.site_config.base_url)
 
-            # Stock status
+            # Stock status: check explicit stock selector first, then always fall back to card text
             in_stock = True
             if selectors.stock:
                 stock_els = item.select(selectors.stock)
@@ -154,9 +154,15 @@ class GenericHtmlScraper(BaseScraper):
                     stock_text = turkish_lower(
                         " ".join(el.get_text(" ", strip=True) for el in stock_els)
                     )
-                    if any(kw in stock_text for kw in out_of_stock_keywords):
+                    stock_classes = " ".join(
+                        " ".join(el.get("class") or []) for el in stock_els
+                    ).lower()
+                    if any(kw in stock_text for kw in out_of_stock_keywords) or any(
+                        cls_kw in stock_classes
+                        for cls_kw in ("tukendi", "out-of-stock", "outofstock", "stokyok", "sold-out", "soldout")
+                    ):
                         in_stock = False
-            elif out_of_stock_keywords:
+            if in_stock and out_of_stock_keywords:
                 item_text = turkish_lower(item.get_text(" ", strip=True))
                 if any(kw in item_text for kw in out_of_stock_keywords):
                     in_stock = False

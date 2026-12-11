@@ -100,6 +100,7 @@ class IndexedProduct:
     all_time_high: float | None
     drop_pct: float
     is_all_time_low: bool
+    is_stale: bool
     source_db: str
     search_blob: str = field(repr=False)
 
@@ -115,6 +116,7 @@ class IndexedProduct:
             "image_url": self.image_url,
             "current_price": round(self.current_price, 2),
             "in_stock": self.in_stock,
+            "is_stale": self.is_stale,
             "badges": self.badges,
             "first_seen_at": self.first_seen_at,
             "last_seen_at": self.last_seen_at,
@@ -343,6 +345,16 @@ class SearchEngine:
                 ):
                     dedup[key] = row
 
+            # Determine each site's latest scan timestamp to detect disappeared/stale listings (>24h)
+            site_latest_seen: dict[str, datetime] = {}
+            for row in dedup.values():
+                s_name = str(row["site"]).lower()
+                dt = _parse_iso(str(row.get("last_seen_at") or ""))
+                if dt is not None:
+                    prev_dt = site_latest_seen.get(s_name)
+                    if prev_dt is None or dt > prev_dt:
+                        site_latest_seen[s_name] = dt
+
             indexed: list[IndexedProduct] = []
             by_key: dict[str, IndexedProduct] = {}
             for row in dedup.values():
@@ -372,6 +384,16 @@ class SearchEngine:
 
                 is_atl = all_time_high > price and price <= all_time_low + 0.01
 
+                last_seen_str = str(row["last_seen_at"] or "")
+                last_dt = _parse_iso(last_seen_str)
+                site_latest = site_latest_seen.get(site)
+                is_stale = bool(
+                    last_dt is not None
+                    and site_latest is not None
+                    and (site_latest - last_dt) > timedelta(hours=24)
+                )
+                effective_in_stock = bool(row["in_stock"]) and not is_stale
+
                 try:
                     badges = json.loads(row["badges_json"] or "[]")
                     if not isinstance(badges, list):
@@ -395,16 +417,17 @@ class SearchEngine:
                     url=url,
                     image_url=row["image_url"],
                     current_price=price,
-                    in_stock=bool(row["in_stock"]),
+                    in_stock=effective_in_stock,
                     badges=badges,
                     first_seen_at=str(row["first_seen_at"] or ""),
-                    last_seen_at=str(row["last_seen_at"] or ""),
+                    last_seen_at=last_seen_str,
                     low_30d=low_30d,
                     all_time_low=all_time_low,
                     high_30d=high_30d,
                     all_time_high=all_time_high,
                     drop_pct=drop_pct,
                     is_all_time_low=is_atl,
+                    is_stale=is_stale,
                     source_db=str(row["_source_db"]),
                     search_blob=blob,
                 )
@@ -665,6 +688,33 @@ class SearchEngine:
                     conn.close()
 
         history = [points_by_ts[k] for k in sorted(points_by_ts.keys())]
+
+        # Extend the step chart to product.last_seen_at so unchanged prices draw a flat line
+        last_seen_dt = _parse_iso(product.last_seen_at)
+        if history and last_seen_dt is not None:
+            last_hist_dt = _parse_iso(history[-1]["recorded_at"])
+            if last_hist_dt is None or (last_seen_dt - last_hist_dt) >= timedelta(seconds=60):
+                history.append(
+                    {
+                        "recorded_at": product.last_seen_at,
+                        "price": round(product.current_price, 2),
+                        "in_stock": product.in_stock,
+                        "synthetic": True,
+                    }
+                )
+        elif not history and product.last_seen_at:
+            history.append(
+                {
+                    "recorded_at": product.last_seen_at,
+                    "price": round(product.current_price, 2),
+                    "in_stock": product.in_stock,
+                    "synthetic": True,
+                }
+            )
+
+        distinct_prices = {pt["price"] for pt in history}
+        price_unchanged = len(history) >= 2 and len(distinct_prices) <= 1
+
         wl = self.watchlist.get_all().get(pkey)
         return {
             "product": product.to_dict(
@@ -674,6 +724,7 @@ class SearchEngine:
                 else None,
             ),
             "history": history,
+            "price_unchanged": price_unchanged,
         }
 
     def get_watchlist_enriched(self) -> list[dict[str, Any]]:

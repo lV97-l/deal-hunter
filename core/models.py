@@ -54,7 +54,17 @@ class SelectorsConfig(BaseModel):
     image: str | None = None
     stock: str | None = None
     out_of_stock_keywords: list[str] = Field(
-        default_factory=lambda: ["tükendi", "stokta yok", "temin edilemiyor"]
+        default_factory=lambda: [
+            "tükendi",
+            "stokta yok",
+            "temin edilemiyor",
+            "gelince haber ver",
+            "stok yok",
+            "stoktan tükendi",
+            "satışa kapalı",
+            "out of stock",
+            "sold out",
+        ]
     )
     badge: str | None = None
     id_attr: str | None = None

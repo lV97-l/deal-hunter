@@ -974,7 +974,7 @@
 
         const badges = [];
         if (item.target_reached) badges.push(`<span class="badge badge-hit">🎯 Hedefe Ulaştı!</span>`);
-        if (!item.in_stock) badges.push(`<span class="badge badge-oos">Stokta Yok</span>`);
+        if (!item.in_stock) badges.push(`<span class="badge badge-oos">${item.is_stale ? "Listeden Kalktı" : "Stokta Yok"}</span>`);
         if (item.drop_pct >= 5) badges.push(`<span class="badge badge-drop">-%${item.drop_pct.toFixed(1)}</span>`);
         if (item.is_all_time_low) badges.push(`<span class="badge badge-atl">🏆 En Düşük</span>`);
 
@@ -1090,11 +1090,11 @@
       document.getElementById("mRemoveWatchBtn").style.display = p.watched ? "inline-flex" : "none";
       document.getElementById("mSaveWatchBtn").textContent = p.watched ? "💾 Hedef Fiyatı Güncelle" : "⭐ İzleme Listesine Kaydet";
 
-      renderChart(data.history, p.target_price);
+      renderChart(data.history, p.target_price, data.price_unchanged);
       document.getElementById("modalBackdrop").classList.add("open");
     }
 
-    function renderChart(history, targetPrice) {
+    function renderChart(history, targetPrice, priceUnchanged) {
       const container = document.getElementById("chartContainer");
       if (!history || history.length === 0) {
         container.innerHTML = `<p style="color:var(--muted); font-size:0.84rem;">Henüz fiyat geçmişi kaydı yok.</p>`;
@@ -1116,14 +1116,36 @@
         maxP = maxP + pad;
       }
 
-      const xFor = i => history.length === 1
-        ? padL + (w - padL - padR) / 2
-        : padL + (i / (history.length - 1)) * (w - padL - padR);
+      // Use real timestamps on the X-axis when possible so plateaus scale proportionally
+      const times = history.map(pt => {
+        const ms = Date.parse(pt.recorded_at);
+        return isNaN(ms) ? 0 : ms;
+      });
+      const minT = Math.min(...times);
+      const maxT = Math.max(...times);
+      const xFor = i => {
+        if (history.length === 1) return padL + (w - padL - padR) / 2;
+        if (maxT > minT) {
+          return padL + ((times[i] - minT) / (maxT - minT)) * (w - padL - padR);
+        }
+        return padL + (i / (history.length - 1)) * (w - padL - padR);
+      };
       const yFor = val => padT + (1 - (val - minP) / (maxP - minP)) * (h - padT - padB);
 
-      const pts = history.map((pt, i) => `${xFor(i).toFixed(1)},${yFor(pt.price).toFixed(1)}`).join(" ");
+      // Step-after polyline: price holds steady until the next recorded change
+      const stepCoords = [];
+      for (let i = 0; i < history.length; i++) {
+        const x = xFor(i);
+        const y = yFor(history[i].price);
+        if (i > 0) {
+          const prevY = yFor(history[i - 1].price);
+          stepCoords.push(`${x.toFixed(1)},${prevY.toFixed(1)}`);
+        }
+        stepCoords.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+      }
+      const pts = stepCoords.join(" ");
       const areaPts = history.length > 1
-        ? `${padL},${h - padB} ${pts} ${xFor(history.length - 1).toFixed(1)},${h - padB}`
+        ? `${xFor(0).toFixed(1)},${h - padB} ${pts} ${xFor(history.length - 1).toFixed(1)},${h - padB}`
         : "";
 
       const gridLines = [0, 0.5, 1].map(f => {
@@ -1143,15 +1165,21 @@
       const dots = history.map((pt, i) => {
         const cx = xFor(i).toFixed(1);
         const cy = yFor(pt.price).toFixed(1);
-        return `<circle cx="${cx}" cy="${cy}" r="${history.length > 40 ? 2.5 : 4}" fill="#22c55e" stroke="#0b1120" stroke-width="1.5">
-          <title>${fmtTime(pt.recorded_at)} — ${fmtPrice(pt.price)}</title>
+        const isSynth = Boolean(pt.synthetic);
+        const label = isSynth ? `Son tarama: ${fmtTime(pt.recorded_at)} — ${fmtPrice(pt.price)}` : `${fmtTime(pt.recorded_at)} — ${fmtPrice(pt.price)}`;
+        return `<circle cx="${cx}" cy="${cy}" r="${history.length > 40 ? 2.5 : 4}" fill="${isSynth ? "#0b1120" : "#22c55e"}" stroke="${isSynth ? "#22c55e" : "#0b1120"}" stroke-width="${isSynth ? 2 : 1.5}">
+          <title>${esc(label)}</title>
         </circle>`;
       }).join("");
 
       const firstLabel = fmtTime(history[0].recorded_at);
       const lastLabel = fmtTime(history[history.length - 1].recorded_at);
+      const unchangedNote = priceUnchanged
+        ? `<div style="font-size:0.78rem; color:#94a3b8; margin-bottom:8px;">ℹ️ Bu ürün <strong>${esc(firstLabel)} – ${esc(lastLabel)}</strong> arasında fiyat değiştirmedi (sabit <strong>${fmtPrice(history[0].price)}</strong>).</div>`
+        : "";
 
       container.innerHTML = `
+        ${unchangedNote}
         <svg viewBox="0 0 ${w} ${h}" style="width:100%; height:auto; display:block;">
           <defs>
             <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
