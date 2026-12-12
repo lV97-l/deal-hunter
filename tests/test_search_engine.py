@@ -655,6 +655,20 @@ def test_market_check_detects_genuine_market_and_fake_deals(tmp_path: Path) -> N
     assert hist["peer_alternatives"][0]["current_price"] == 29999.0
 
 
+def test_generic_html_extracts_data_srcset_lazy_images() -> None:
+    from bs4 import BeautifulSoup
+    from scrapers.generic_html import GenericHtmlScraper
+
+    html = (
+        '<img class="lazy" '
+        'data-srcset="https://cdn.example.com/laptop-1.jpg 200w, https://cdn.example.com/laptop-2.jpg 400w" />'
+    )
+    img_el = BeautifulSoup(html, "lxml").select_one("img")
+    assert GenericHtmlScraper._extract_image_url(img_el, "https://www.teknosa.com") == (
+        "https://cdn.example.com/laptop-1.jpg"
+    )
+
+
 
 
 

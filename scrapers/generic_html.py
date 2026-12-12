@@ -25,13 +25,17 @@ class GenericHtmlScraper(BaseScraper):
         if img_el is None:
             return None
 
-        for attr in ("data-src", "data-s", "data-original", "data-lazy-src", "src"):
+        for attr in ("data-src", "data-srcset", "data-s", "data-original", "data-lazy-src", "srcset", "src"):
             raw = img_el.get(attr)
             if isinstance(raw, list):
                 raw = raw[0] if raw else None
             if not raw:
                 continue
             candidate = str(raw).strip()
+            if attr in ("data-srcset", "srcset"):
+                # Pick first valid URL from comma-separated srcset (strip optional '200w'/'2x' descriptor)
+                first_entry = candidate.split(",")[0].strip()
+                candidate = first_entry.split()[0].strip() if first_entry else ""
             if not candidate or candidate.startswith("data:image"):
                 continue
             return urljoin(base_url, candidate)
