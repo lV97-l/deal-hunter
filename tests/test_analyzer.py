@@ -183,6 +183,7 @@ async def test_back_in_stock_alert() -> None:
     async with DatabaseRepository("sqlite+aiosqlite:///:memory:") as repo:
         analyzer = DealAnalyzer(repo, AnalyzerConfig())
         site = _site_cfg()
+        site.notify_back_in_stock = True
         t0 = datetime(2026, 3, 10, 10, 0, tzinfo=timezone.utc)
 
         await repo.upsert_product_and_history(
