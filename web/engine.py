@@ -447,6 +447,10 @@ class SearchEngine:
                 spec_tokens = " ".join(specs.values())
                 blob = normalize_text(f"{title} {url_path} {raw_category} {category} {site} {spec_tokens}")
 
+                raw_image_url = row["image_url"]
+                if raw_image_url and "/frontend/img/icon/" in str(raw_image_url).lower():
+                    raw_image_url = None
+
                 item = IndexedProduct(
                     product_key=pkey,
                     site=site,
@@ -455,7 +459,7 @@ class SearchEngine:
                     category=category,
                     title=title,
                     url=url,
-                    image_url=row["image_url"],
+                    image_url=raw_image_url,
                     current_price=price,
                     in_stock=effective_in_stock,
                     badges=badges,
