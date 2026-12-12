@@ -69,9 +69,19 @@ def canonicalize_category(category: str, domain: str) -> str:
             return "Ekran Kartı"
         if "islemci" in norm:
             return "İşlemci"
+        if "anakart" in norm:
+            return "Anakart"
+        if "ram" in norm or "bellek" in norm:
+            return "RAM"
+        if "ssd" in norm or "solid state" in norm:
+            return "SSD"
+        if "psu" in norm or "guc kaynag" in norm or "power supply" in norm:
+            return "PSU"
+        if "kasa" in norm:
+            return "Kasa"
         if "notebook" in norm or "laptop" in norm:
             return "Laptop"
-        if "hazir sistem" in norm or "oem" in norm:
+        if "hazir sistem" in norm or "oem" in norm or "masaustu" in norm:
             return "Hazır Sistem"
         return category.strip()
     if domain == "fashion":

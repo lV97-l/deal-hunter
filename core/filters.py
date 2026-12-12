@@ -16,7 +16,10 @@ _ALWAYS_UNWANTED_RE = re.compile(
     r"type-c\s*to\s*type-c|usb\s*3\.?0.*(?:vga|hdmi)|harici\s*ekran\s*kart|"
     r"monitör\s*stand|monitor\s*stand|sırt\s*çantası|sirt\s*cantasi|"
     r"notebook\s*çantası|laptop\s*çantası|termal\s*macun|ekran\s*kartı\s*tutucu|"
-    r"gpu\s*tutucu|mousepad|mouse\s*pad)",
+    r"gpu\s*tutucu|mousepad|mouse\s*pad|usb\s*bellek|flash\s*bellek|"
+    r"kesintisiz\s*güç|kesintisiz\s*guc|\bups\b|kasa\s*fanı|kasa\s*fani|"
+    r"kasa\s*aksesuar|taşınabilir\s*güç\s*kaynağı|tasinabilir\s*guc\s*kaynagi|"
+    r"taşınabilir\s*ssd|tasinabilir\s*ssd|harici\s*ssd|harici\s*disk)",
     re.I,
 )
 
@@ -29,16 +32,16 @@ _STANDALONE_COOLER_RE = re.compile(
 _PERIPHERAL_RE = re.compile(
     r"\b(?:klavye|keyboard|mouse|fare|kulaklık|kulaklik|headset|mikrofon|"
     r"hoparlör|hoparlor|kablo|cable|adaptör|adaptor|webcam|koltuk|sandalye|"
-    r"atx\s*kasa|mid\s*tower|oyuncu\s*kasası|usb\s*hub|dönüştürücü|donusturucu|"
+    r"usb\s*hub|dönüştürücü|donusturucu|monitör|monitor|"
     r"powerbank|priz|uzatma|standı|standi)\b",
     re.I,
 )
 
-_NON_TARGET_COMPONENT_RE = re.compile(
+_STANDALONE_PART_RE = re.compile(
     r"(?:\bnvme\b|\bm\.?2\s*ssd\b|\bssd\b|\bharddisk\b|\bhdd\b|"
     r"\b(?:ddr[45]|lpddr\d|udimm|sodimm)\b|\bcl\d{2}\b|\b\d+x\d+gb\b|"
     r"\banakart\b|\bmotherboard\b|\bgüç\s*kaynağı\b|\bguc\s*kaynagi\b|"
-    r"\bpower\s*supply\b|\bpsu\b|\bmonitör\b|\bmonitor\b|"
+    r"\bpower\s*supply\b|\bpsu\b|\batx\s*kasa\b|\bmid\s*tower\b|\boyuncu\s*kasası\b|"
     r"\bgaming\s*\(oyuncu\)\s*ram\b|\bmasaüstü\s*ram\b|\bmasaustu\s*ram\b)",
     re.I,
 )
@@ -86,6 +89,16 @@ def is_pc_category(category: str) -> bool:
             "ekran kart",
             "işlemci",
             "islemci",
+            "anakart",
+            "ram",
+            "bellek",
+            "ssd",
+            "solid state",
+            "psu",
+            "güç kaynağ",
+            "guc kaynag",
+            "power supply",
+            "kasa",
             "notebook",
             "laptop",
             "hazır sistem",
@@ -97,8 +110,15 @@ def is_pc_category(category: str) -> bool:
     )
 
 
+def _is_component_category(norm_category: str) -> bool:
+    return any(
+        k in norm_category
+        for k in ("anakart", "ram", "bellek", "ssd", "solid state", "psu", "güç kaynağ", "guc kaynag", "power supply", "kasa")
+    )
+
+
 def _category_mismatch(low_title: str, norm_category: str) -> bool:
-    """Reject standalone CPUs/GPUs that leak into Laptop/Prebuilt (or vice versa)."""
+    """Reject standalone parts that leak into Laptop/Prebuilt/GPU/CPU (or vice versa)."""
     is_laptop_or_system = any(
         k in norm_category
         for k in ("notebook", "laptop", "hazır sistem", "hazir sistem", "oem", "masaüstü", "masaustu")
@@ -124,7 +144,7 @@ def _category_mismatch(low_title: str, norm_category: str) -> bool:
 
 
 def is_unwanted_pc_accessory(title: str, category: str = "") -> bool:
-    """Return True if a PC-category product is an unwanted part/accessory or wrong category."""
+    """Return True if a PC-category product is an unwanted peripheral or wrong-category leak."""
     norm_cat = _tr_lower(category) if category else ""
     if norm_cat and not is_pc_category(norm_cat):
         return False
@@ -133,22 +153,23 @@ def is_unwanted_pc_accessory(title: str, category: str = "") -> bool:
     if not low:
         return False
 
-    # 1. Unmistakable cables, riser cables, USB-to-VGA adapters, backpacks, monitor stands
+    # 1. Unmistakable cables, riser cables, USB-to-VGA adapters, backpacks, stands, UPS, case fans, USB sticks
     if _ALWAYS_UNWANTED_RE.search(low):
         return True
 
     has_core_hw = bool(_CORE_PC_HARDWARE_RE.search(low))
+    in_component_cat = _is_component_category(norm_cat)
 
     # 2. Standalone CPU coolers (real CPUs with bundled coolers mention Ryzen/Intel/Athlon)
     if _STANDALONE_COOLER_RE.search(low) and not has_core_hw:
         return True
 
-    # 3. Standalone peripherals / empty PC cases (keyboards, mice, headsets, ATX cases, cables)
+    # 3. Standalone peripherals (keyboards, mice, headsets, monitors, cables)
     if _PERIPHERAL_RE.search(low) and not has_core_hw:
         return True
 
-    # 4. Standalone non-target PC components (RAM, SSD/HDD, motherboards, PSUs, monitors)
-    if _NON_TARGET_COMPONENT_RE.search(low) and not has_core_hw:
+    # 4. Standalone RAM/SSD/Anakart/PSU/Kasa leaking into Laptop/Hazır Sistem/GPU/CPU
+    if not in_component_cat and _STANDALONE_PART_RE.search(low) and not has_core_hw:
         return True
 
     # 5. Category consistency (e.g., desktop CPU leaking into Gaming Notebook / OEM Hazır Sistemler)

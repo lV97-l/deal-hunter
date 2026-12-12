@@ -117,6 +117,22 @@ _BRAND_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\bcasper\b|\bexcalibur\b", re.I), "CASPER"),
     (re.compile(r"\bgameraider\b", re.I), "GAMERAIDER"),
     (re.compile(r"\bgamegaraj\b|\bslayer\b", re.I), "GAMEGARAGE"),
+    (re.compile(r"\bcorsair\b", re.I), "CORSAIR"),
+    (re.compile(r"\bkingston\b", re.I), "KINGSTON"),
+    (re.compile(r"\bg\.?\s*skill\b|\bgskill\b", re.I), "G.SKILL"),
+    (re.compile(r"\bsamsung\b", re.I), "SAMSUNG"),
+    (re.compile(r"\blexar\b", re.I), "LEXAR"),
+    (re.compile(r"\bcrucial\b", re.I), "CRUCIAL"),
+    (re.compile(r"\bwd\b|\bwestern\s*digital\b", re.I), "WD"),
+    (re.compile(r"\bxpg\b|\badata\b", re.I), "XPG / ADATA"),
+    (re.compile(r"\bfsp\b", re.I), "FSP"),
+    (re.compile(r"\bcooler\s*master\b", re.I), "COOLER MASTER"),
+    (re.compile(r"\blian\s*li\b", re.I), "LIAN LI"),
+    (re.compile(r"\bnzxt\b", re.I), "NZXT"),
+    (re.compile(r"\bthermaltake\b", re.I), "THERMALTAKE"),
+    (re.compile(r"\bdeepcool\b", re.I), "DEEPCOOL"),
+    (re.compile(r"\bseasonic\b", re.I), "SEASONIC"),
+    (re.compile(r"\bbe\s*quiet\b", re.I), "BE QUIET!"),
     (re.compile(r"\bamd\b|\bryzen\b", re.I), "AMD"),
     (re.compile(r"\bintel\b", re.I), "INTEL"),
 ]
@@ -140,6 +156,12 @@ _SSD_RE = re.compile(
 )
 
 _HZ_RE = re.compile(r"\b(120|144|165|180|240|300|360)\s*hz\b", re.I)
+_PSU_WATT_RE = re.compile(r"\b(450|500|550|600|650|700|750|800|850|1000|1050|1200|1300|1500|1600)\s*w\b", re.I)
+_CASE_FORM_RE = re.compile(r"\b(e[\-\s]?atx|micro[\-\s]?atx|m[\-\s]?atx|mini[\-\s]?itx|atx)\b", re.I)
+_STANDALONE_RAM_CAP_RE = re.compile(
+    r"\b([24])\s*x\s*(8|16|32|48|64)\s*gb\b|\b(8|16|24|32|48|64|96|128)\s*gb\b",
+    re.I,
+)
 
 
 def _normalize_blob(title: str, url: str) -> str:
@@ -156,12 +178,26 @@ def _detect_product_type(category: str) -> str:
         .replace("ı", "i")
         .replace("Ş", "s")
         .replace("ş", "s")
+        .replace("Ğ", "g")
+        .replace("ğ", "g")
+        .replace("Ü", "u")
+        .replace("ü", "u")
         .lower()
     )
     if "ekran kart" in cat:
         return "Ekran Kartı"
     if "islemci" in cat:
         return "İşlemci"
+    if "anakart" in cat:
+        return "Anakart"
+    if "ram" in cat or "bellek" in cat:
+        return "RAM"
+    if "ssd" in cat or "solid state" in cat:
+        return "SSD"
+    if "psu" in cat or "guc kaynag" in cat or "power supply" in cat:
+        return "PSU"
+    if "kasa" in cat:
+        return "Kasa"
     if "notebook" in cat or "laptop" in cat:
         return "Laptop"
     return "Hazır Sistem"
@@ -245,10 +281,10 @@ def extract_pc_specs(title: str, url: str, category: str) -> dict[str, str]:
     blob = _normalize_blob(title, url)
     specs: dict[str, str] = {"product_type": ptype}
 
-    # 1. GPU model & brand (skip for standalone CPUs)
+    # 1. GPU model & brand (only for GPU, Hazır Sistem, Laptop)
     gpu_model: str | None = None
     gpu_brand: str | None = None
-    if ptype != "İşlemci":
+    if ptype in ("Ekran Kartı", "Hazır Sistem", "Laptop"):
         for pat, canonical, brand in _GPU_PATTERNS:
             if pat.search(blob):
                 gpu_model = canonical
@@ -278,33 +314,43 @@ def extract_pc_specs(title: str, url: str, category: str) -> dict[str, str]:
         specs["vram"] = vram
 
     # 3. CPU family, Socket, DDR
-    if ptype != "Ekran Kartı":
-        cpu_family, socket, inferred_ddr = _detect_cpu_and_socket(
-            blob, is_laptop=(ptype == "Laptop")
-        )
-        if cpu_family:
-            specs["cpu_family"] = cpu_family
-        if socket:
-            specs["socket"] = socket
+    if ptype in ("İşlemci", "Anakart", "Hazır Sistem", "Laptop", "RAM"):
+        if ptype != "RAM":
+            cpu_family, socket, inferred_ddr = _detect_cpu_and_socket(
+                blob, is_laptop=(ptype == "Laptop")
+            )
+            if cpu_family and ptype != "Anakart":
+                specs["cpu_family"] = cpu_family
+            if socket:
+                specs["socket"] = socket
+        else:
+            inferred_ddr = None
 
         m_ddr = re.search(r"\b(ddr4|ddr5)\b", blob, re.I)
         if m_ddr:
             specs["ddr"] = m_ddr.group(1).upper()
-        elif inferred_ddr and ptype == "Hazır Sistem":
+        elif inferred_ddr and ptype in ("Hazır Sistem", "Anakart"):
             specs["ddr"] = inferred_ddr
 
-    # 4. System RAM & SSD (Hazır Sistem & Laptop)
+    # 4. RAM & SSD capacity
     if ptype in ("Hazır Sistem", "Laptop"):
         m_ram = _RAM_RE.search(blob)
         if m_ram:
             if m_ram.group(2):
-                # e.g. "2 x 8 GB" -> "16 GB"
                 specs["ram"] = f"{int(m_ram.group(2)) * 2} GB"
             else:
                 val = m_ram.group(1) or m_ram.group(3)
                 if val:
                     specs["ram"] = f"{val} GB"
+    elif ptype == "RAM":
+        m_sram = _STANDALONE_RAM_CAP_RE.search(blob)
+        if m_sram:
+            if m_sram.group(1) and m_sram.group(2):
+                specs["ram"] = f"{int(m_sram.group(1)) * int(m_sram.group(2))} GB"
+            elif m_sram.group(3):
+                specs["ram"] = f"{m_sram.group(3)} GB"
 
+    if ptype in ("Hazır Sistem", "Laptop", "SSD"):
         m_ssd = _SSD_RE.search(blob)
         if m_ssd:
             raw_ssd = re.sub(r"\s+", " ", m_ssd.group(1).upper())
@@ -319,14 +365,34 @@ def extract_pc_specs(title: str, url: str, category: str) -> dict[str, str]:
             elif raw_ssd in ("4 TB", "4TB"):
                 specs["ssd"] = "4 TB"
 
-    # 5. Laptop Refresh Rate
+    # 5. PSU Wattage & Case/Motherboard Form Factor
+    if ptype in ("PSU", "Kasa", "Hazır Sistem"):
+        m_w = _PSU_WATT_RE.search(blob)
+        if m_w:
+            w = int(m_w.group(1))
+            specs["psu_watt"] = "1200W+" if w >= 1200 else f"{w}W"
+
+    if ptype in ("Kasa", "Anakart"):
+        m_form = _CASE_FORM_RE.search(title)
+        if m_form:
+            raw_f = re.sub(r"[\-\s]+", "", m_form.group(1).upper())
+            if raw_f == "EATX":
+                specs["case_form"] = "E-ATX"
+            elif raw_f in ("MICROATX", "MATX"):
+                specs["case_form"] = "Micro-ATX"
+            elif raw_f == "MINIITX":
+                specs["case_form"] = "Mini-ITX"
+            else:
+                specs["case_form"] = "ATX"
+
+    # 6. Laptop Refresh Rate
     if ptype == "Laptop":
         m_hz = _HZ_RE.search(blob)
         if m_hz:
             hz_val = int(m_hz.group(1))
             specs["refresh_rate"] = "300 Hz+" if hz_val >= 300 else f"{hz_val} Hz"
 
-    # 6. Brand
+    # 7. Brand
     for pat, brand_name in _BRAND_PATTERNS:
         if pat.search(title):
             specs["brand"] = brand_name
@@ -345,6 +411,8 @@ PC_FACET_KEYS: tuple[str, ...] = (
     "ssd",
     "ddr",
     "socket",
+    "psu_watt",
+    "case_form",
     "gpu_brand",
     "brand",
     "refresh_rate",
@@ -352,7 +420,7 @@ PC_FACET_KEYS: tuple[str, ...] = (
 
 
 def sort_facet_values(key: str, counts: dict[str, int]) -> list[dict[str, Any]]:
-    """Sort facet values intuitively (numeric for VRAM/RAM/SSD/Hz, popularity for others)."""
+    """Sort facet values intuitively (numeric for VRAM/RAM/SSD/Hz/Watt, popularity for others)."""
     def _num_key(val: str) -> tuple[int, str]:
         m = re.search(r"(\d+)", val)
         num = int(m.group(1)) if m else 9999
@@ -360,10 +428,20 @@ def sort_facet_values(key: str, counts: dict[str, int]) -> list[dict[str, Any]]:
             num *= 1024
         return (num, val)
 
-    if key in ("vram", "ram", "ssd", "refresh_rate"):
+    if key in ("vram", "ram", "ssd", "refresh_rate", "psu_watt"):
         ordered = sorted(counts.items(), key=lambda kv: _num_key(kv[0]))
     elif key == "product_type":
-        order = {"Hazır Sistem": 0, "Ekran Kartı": 1, "Laptop": 2, "İşlemci": 3}
+        order = {
+            "Hazır Sistem": 0,
+            "Ekran Kartı": 1,
+            "Laptop": 2,
+            "İşlemci": 3,
+            "Anakart": 4,
+            "RAM": 5,
+            "SSD": 6,
+            "PSU": 7,
+            "Kasa": 8,
+        }
         ordered = sorted(counts.items(), key=lambda kv: (order.get(kv[0], 99), -kv[1]))
     else:
         ordered = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))

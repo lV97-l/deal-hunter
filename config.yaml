@@ -73,6 +73,26 @@ sites:
         url: "https://www.vatanbilgisayar.com/notebook/"
         max_pages: 5
         page_param: "page"
+      - name: "Anakart"
+        url: "https://www.vatanbilgisayar.com/anakart/"
+        max_pages: 3
+        page_param: "page"
+      - name: "RAM"
+        url: "https://www.vatanbilgisayar.com/bilgisayar-ram-bellek/"
+        max_pages: 3
+        page_param: "page"
+      - name: "SSD"
+        url: "https://www.vatanbilgisayar.com/solid-state-disk/"
+        max_pages: 3
+        page_param: "page"
+      - name: "PSU"
+        url: "https://www.vatanbilgisayar.com/guc-kaynaklari-power/"
+        max_pages: 3
+        page_param: "page"
+      - name: "Kasa"
+        url: "https://www.vatanbilgisayar.com/bilgisayar-kasasi/"
+        max_pages: 3
+        page_param: "page"
 
   # 2. İtopya
   - name: "itopya"
@@ -119,6 +139,26 @@ sites:
         page_param: "sayfa"
       - name: "Notebook"
         url: "https://www.itopya.com/notebook_k14"
+        max_pages: 3
+        page_param: "sayfa"
+      - name: "Anakart"
+        url: "https://www.itopya.com/anakart_k9"
+        max_pages: 3
+        page_param: "sayfa"
+      - name: "RAM"
+        url: "https://www.itopya.com/rambellek_k10"
+        max_pages: 3
+        page_param: "sayfa"
+      - name: "SSD"
+        url: "https://www.itopya.com/ssd_k20"
+        max_pages: 3
+        page_param: "sayfa"
+      - name: "PSU"
+        url: "https://www.itopya.com/powersupply_k17"
+        max_pages: 3
+        page_param: "sayfa"
+      - name: "Kasa"
+        url: "https://www.itopya.com/bilgisayar-kasalari_k16"
         max_pages: 3
         page_param: "sayfa"
 
@@ -169,6 +209,26 @@ sites:
         url: "https://www.gaming.gen.tr/kategori/notebook/"
         max_pages: 5
         page_param: "paged"
+      - name: "Anakart"
+        url: "https://www.gaming.gen.tr/kategori/bilgisayar-bilesenleri/anakart/"
+        max_pages: 3
+        page_param: "paged"
+      - name: "RAM"
+        url: "https://www.gaming.gen.tr/kategori/bilgisayar-bilesenleri/ram-bellek/"
+        max_pages: 3
+        page_param: "paged"
+      - name: "SSD"
+        url: "https://www.gaming.gen.tr/kategori/bilgisayar-bilesenleri/ssd/"
+        max_pages: 3
+        page_param: "paged"
+      - name: "PSU"
+        url: "https://www.gaming.gen.tr/kategori/bilgisayar-bilesenleri/guc-kaynagi-psu/"
+        max_pages: 3
+        page_param: "paged"
+      - name: "Kasa"
+        url: "https://www.gaming.gen.tr/kategori/bilgisayar-bilesenleri/kasa/"
+        max_pages: 3
+        page_param: "paged"
 
   # 4. İncehesap
   - name: "incehesap"
@@ -217,6 +277,26 @@ sites:
         url: "https://www.incehesap.com/gaming-notebook-fiyatlari/"
         max_pages: 1
         page_param: null
+      - name: "Anakart"
+        url: "https://www.incehesap.com/anakart-fiyatlari/"
+        max_pages: 1
+        page_param: null
+      - name: "RAM"
+        url: "https://www.incehesap.com/ram-fiyatlari/"
+        max_pages: 1
+        page_param: null
+      - name: "SSD"
+        url: "https://www.incehesap.com/ssd-harddisk-fiyatlari/"
+        max_pages: 1
+        page_param: null
+      - name: "PSU"
+        url: "https://www.incehesap.com/power-supply-fiyatlari/"
+        max_pages: 1
+        page_param: null
+      - name: "Kasa"
+        url: "https://www.incehesap.com/bilgisayar-kasasi-fiyatlari/"
+        max_pages: 1
+        page_param: null
 
   # 5. Sinerji Bilgisayar
   - name: "sinerji"
@@ -259,6 +339,26 @@ sites:
         page_param: "px"
       - name: "Notebook"
         url: "https://www.sinerji.gen.tr/notebook-c-2025"
+        max_pages: 3
+        page_param: "px"
+      - name: "Anakart"
+        url: "https://www.sinerji.gen.tr/anakart-c-2009"
+        max_pages: 3
+        page_param: "px"
+      - name: "RAM"
+        url: "https://www.sinerji.gen.tr/bellek-ram-c-2010"
+        max_pages: 3
+        page_param: "px"
+      - name: "SSD"
+        url: "https://www.sinerji.gen.tr/ssd-disk-c-2147"
+        max_pages: 3
+        page_param: "px"
+      - name: "PSU"
+        url: "https://www.sinerji.gen.tr/guc-kaynagi-c-2030"
+        max_pages: 3
+        page_param: "px"
+      - name: "Kasa"
+        url: "https://www.sinerji.gen.tr/bilgisayar-kasasi-c-2027"
         max_pages: 3
         page_param: "px"
 
@@ -309,6 +409,26 @@ sites:
         url: "https://www.tebilon.com/notebooklar/"
         max_pages: 5
         page_param: "page"
+      - name: "Anakart"
+        url: "https://www.tebilon.com/anakart/"
+        max_pages: 3
+        page_param: "page"
+      - name: "RAM"
+        url: "https://www.tebilon.com/ram/"
+        max_pages: 3
+        page_param: "page"
+      - name: "SSD"
+        url: "https://www.tebilon.com/ssd/"
+        max_pages: 3
+        page_param: "page"
+      - name: "PSU"
+        url: "https://www.tebilon.com/guc-kaynaklari-psu/"
+        max_pages: 3
+        page_param: "page"
+      - name: "Kasa"
+        url: "https://www.tebilon.com/bilgisayar-kasalari/"
+        max_pages: 3
+        page_param: "page"
 
   # 7. GameGaraj
   - name: "gamegaraj"
@@ -352,6 +472,26 @@ sites:
         page_param: "page"
       - name: "Gaming Laptop"
         url: "https://www.gamegaraj.com/laptop/gaming-laptop/"
+        max_pages: 3
+        page_param: "page"
+      - name: "Anakart"
+        url: "https://www.gamegaraj.com/bilgisayar-parcalari/anakart/"
+        max_pages: 3
+        page_param: "page"
+      - name: "RAM"
+        url: "https://www.gamegaraj.com/bilgisayar-parcalari/ram-bellek/"
+        max_pages: 3
+        page_param: "page"
+      - name: "SSD"
+        url: "https://www.gamegaraj.com/bilgisayar-parcalari/ssd/"
+        max_pages: 3
+        page_param: "page"
+      - name: "PSU"
+        url: "https://www.gamegaraj.com/bilgisayar-parcalari/guc-kaynagi-psu/"
+        max_pages: 3
+        page_param: "page"
+      - name: "Kasa"
+        url: "https://www.gamegaraj.com/bilgisayar-parcalari/kasa/"
         max_pages: 3
         page_param: "page"
 
@@ -445,6 +585,349 @@ sites:
       - name: "Hazır Sistemler"
         url: "https://pckolik.com.tr/hazir-sistem"
         max_pages: 5
+        page_param: "sayfa"
+      - name: "Anakart"
+        url: "https://pckolik.com.tr/anakart"
+        max_pages: 3
+        page_param: "sayfa"
+      - name: "RAM"
+        url: "https://pckolik.com.tr/ram-bellek"
+        max_pages: 3
+        page_param: "sayfa"
+      - name: "SSD"
+        url: "https://pckolik.com.tr/ssd"
+        max_pages: 3
+        page_param: "sayfa"
+
+  # 10. Teknosa
+  - name: "teknosa"
+    enabled: true
+    runner: "local"
+    telegram_chat_id_env: "TELEGRAM_CHAT_ID"
+    notify_back_in_stock: false
+    type: "html"
+    base_url: "https://www.teknosa.com"
+    use_playwright: false
+    playwright_fallback: true
+    interval_seconds: 240
+    jitter_seconds: 45
+    min_discount_percent: 7.0
+    max_discount_percent: 50.0
+    headers: {}
+    selectors:
+      item: "#product-item"
+      title: "a.prd-link"
+      price: ".prc.prc-third, .prc.prc-last, .prc.prc-first"
+      old_price: ".prc.prc-first"
+      url: "a.prd-link"
+      image: ".prd-media img, img"
+      stock: ".prd-stock, .out-of-stock"
+      out_of_stock_keywords:
+        - "tükendi"
+        - "stokta yok"
+        - "temin edilemiyor"
+      badge: ".prd-badge, .badge"
+      id_attr: "data-product-id"
+    categories:
+      - name: "Gaming Laptop"
+        url: "https://www.teknosa.com/gaming-laptop-c-116006001"
+        max_pages: 3
+        page_param: "page"
+      - name: "Notebook"
+        url: "https://www.teknosa.com/laptop-notebook-c-116004"
+        max_pages: 3
+        page_param: "page"
+      - name: "Hazır Sistemler"
+        url: "https://www.teknosa.com/gaming-masaustu-c-116006002"
+        max_pages: 2
+        page_param: "page"
+
+  # 11. MediaMarkt
+  - name: "mediamarkt"
+    enabled: true
+    runner: "local"
+    telegram_chat_id_env: "TELEGRAM_CHAT_ID"
+    notify_back_in_stock: false
+    type: "html"
+    base_url: "https://www.mediamarkt.com.tr"
+    use_playwright: false
+    playwright_fallback: true
+    interval_seconds: 240
+    jitter_seconds: 45
+    min_discount_percent: 7.0
+    max_discount_percent: 50.0
+    headers:
+      Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
+    selectors:
+      item: "article[data-test='mms-cofr-product-card']"
+      title: "a[href*='/tr/product/']"
+      price: "[data-test='cofr-price'] span, .notranslate span"
+      old_price: "del, .strike"
+      url: "a[href*='/tr/product/']"
+      image: "picture img, img"
+      stock: null
+      out_of_stock_keywords:
+        - "tükendi"
+        - "stokta yok"
+        - "temin edilemiyor"
+      badge: null
+      id_attr: null
+    categories:
+      - name: "Laptop"
+        url: "https://www.mediamarkt.com.tr/tr/category/laptop-504926.html"
+        max_pages: 3
+        page_param: "page"
+      - name: "Gaming Laptop"
+        url: "https://www.mediamarkt.com.tr/tr/category/oyuncu-laptop-878043.html"
+        max_pages: 3
+        page_param: "page"
+      - name: "Hazır Sistemler"
+        url: "https://www.mediamarkt.com.tr/tr/category/oem-hazir-sistemler-860020.html"
+        max_pages: 2
+        page_param: "page"
+      - name: "Ekran Kartı"
+        url: "https://www.mediamarkt.com.tr/tr/category/ekran-karti-679035.html"
+        max_pages: 2
+        page_param: "page"
+      - name: "İşlemci"
+        url: "https://www.mediamarkt.com.tr/tr/category/islemci-679036.html"
+        max_pages: 2
+        page_param: "page"
+      - name: "Anakart"
+        url: "https://www.mediamarkt.com.tr/tr/category/anakart-798063.html"
+        max_pages: 2
+        page_param: "page"
+      - name: "RAM"
+        url: "https://www.mediamarkt.com.tr/tr/category/ram-798060.html"
+        max_pages: 2
+        page_param: "page"
+      - name: "SSD"
+        url: "https://www.mediamarkt.com.tr/tr/category/solid-state-disk-drive-ssd-798099.html"
+        max_pages: 2
+        page_param: "page"
+      - name: "Kasa"
+        url: "https://www.mediamarkt.com.tr/tr/category/bilgisayar-kasasi-798061.html"
+        max_pages: 2
+        page_param: "page"
+
+  # 12. Monster Notebook
+  - name: "monsternotebook"
+    enabled: true
+    runner: "github"
+    telegram_chat_id_env: "TELEGRAM_CHAT_ID"
+    notify_back_in_stock: false
+    type: "html"
+    base_url: "https://www.monsternotebook.com.tr"
+    use_playwright: false
+    playwright_fallback: true
+    interval_seconds: 240
+    jitter_seconds: 45
+    min_discount_percent: 7.0
+    max_discount_percent: 50.0
+    headers:
+      Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
+    selectors:
+      item: ".card.border-gray"
+      title: "h2, h3, .card-title, a.btn-prd-detail"
+      price: "p.fs-24.fw-700"
+      old_price: ".text-decoration-line-through"
+      url: "a.stretched-link, a.btn-prd-detail"
+      image: "img.card-img, img[data-src]"
+      stock: null
+      out_of_stock_keywords:
+        - "tükendi"
+        - "stokta yok"
+        - "temin edilemiyor"
+      badge: ".product-badge"
+      id_attr: null
+    categories:
+      - name: "Gaming Laptop"
+        url: "https://www.monsternotebook.com.tr/oyun-bilgisayarlari/"
+        max_pages: 3
+        page_param: "page"
+
+  # 13. İnventus
+  - name: "inventus"
+    enabled: true
+    runner: "github"
+    telegram_chat_id_env: "TELEGRAM_CHAT_ID"
+    notify_back_in_stock: false
+    type: "html"
+    base_url: "https://inventus.com.tr"
+    use_playwright: false
+    playwright_fallback: true
+    interval_seconds: 240
+    jitter_seconds: 45
+    min_discount_percent: 7.0
+    max_discount_percent: 50.0
+    headers:
+      Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
+    selectors:
+      item: "#tblProducts > tbody > tr"
+      title: "td:nth-of-type(2) a.hdrProductList"
+      price: "td.alr"
+      old_price: null
+      url: "td:nth-of-type(2) a.hdrProductList"
+      image: "td:nth-of-type(1) img"
+      stock: null
+      out_of_stock_keywords:
+        - "tükendi"
+        - "stokta yok"
+        - "temin edilemiyor"
+      badge: null
+      id_attr: null
+    categories:
+      - name: "Ekran Kartı"
+        url: "https://inventus.com.tr/mi_products/ProductList.aspx?DTID=21"
+        max_pages: 1
+        page_param: null
+      - name: "İşlemci"
+        url: "https://inventus.com.tr/mi_products/ProductList.aspx?DTID=2"
+        max_pages: 1
+        page_param: null
+      - name: "Anakart"
+        url: "https://inventus.com.tr/mi_products/ProductList.aspx?DTID=1"
+        max_pages: 1
+        page_param: null
+      - name: "RAM"
+        url: "https://inventus.com.tr/mi_products/ProductList.aspx?DTID=26"
+        max_pages: 1
+        page_param: null
+      - name: "SSD"
+        url: "https://inventus.com.tr/mi_products/ProductList.aspx?DTID=2267"
+        max_pages: 1
+        page_param: null
+      - name: "PSU"
+        url: "https://inventus.com.tr/mi_products/ProductList.aspx?DTID=41"
+        max_pages: 1
+        page_param: null
+      - name: "Kasa"
+        url: "https://inventus.com.tr/mi_products/ProductList.aspx?DTID=40"
+        max_pages: 1
+        page_param: null
+
+  # 14. Vizyon Bilgisayar
+  - name: "vizyonbilgisayar"
+    enabled: true
+    runner: "github"
+    telegram_chat_id_env: "TELEGRAM_CHAT_ID"
+    notify_back_in_stock: false
+    type: "html"
+    base_url: "https://www.vizyonbilgisayar.com"
+    use_playwright: false
+    playwright_fallback: true
+    interval_seconds: 240
+    jitter_seconds: 45
+    min_discount_percent: 7.0
+    max_discount_percent: 50.0
+    headers:
+      Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
+    selectors:
+      item: ".card-product"
+      title: ".title"
+      price: ".sale-price"
+      old_price: ".old-price, .regular-price"
+      url: "a.c-p-i-link"
+      image: "img.main-image"
+      stock: ".out-of-stock, .stock-out"
+      out_of_stock_keywords:
+        - "tükendi"
+        - "stokta yok"
+        - "temin edilemiyor"
+      badge: ".badge, .discount"
+      id_attr: null
+    categories:
+      - name: "Ekran Kartı"
+        url: "https://www.vizyonbilgisayar.com/ekran-karti"
+        max_pages: 3
+        page_param: "sayfa"
+      - name: "İşlemci"
+        url: "https://www.vizyonbilgisayar.com/islemci"
+        max_pages: 3
+        page_param: "sayfa"
+      - name: "Anakart"
+        url: "https://www.vizyonbilgisayar.com/anakart"
+        max_pages: 3
+        page_param: "sayfa"
+      - name: "RAM"
+        url: "https://www.vizyonbilgisayar.com/ram"
+        max_pages: 3
+        page_param: "sayfa"
+      - name: "SSD"
+        url: "https://www.vizyonbilgisayar.com/ssd"
+        max_pages: 3
+        page_param: "sayfa"
+      - name: "PSU"
+        url: "https://www.vizyonbilgisayar.com/guc-kaynagi"
+        max_pages: 3
+        page_param: "sayfa"
+      - name: "Kasa"
+        url: "https://www.vizyonbilgisayar.com/bilgisayar-kasasi"
+        max_pages: 3
+        page_param: "sayfa"
+      - name: "Notebook"
+        url: "https://www.vizyonbilgisayar.com/notebook"
+        max_pages: 3
+        page_param: "sayfa"
+
+  # 15. Nova Bilgisayar
+  - name: "novabilgisayar"
+    enabled: true
+    runner: "github"
+    telegram_chat_id_env: "TELEGRAM_CHAT_ID"
+    notify_back_in_stock: false
+    type: "html"
+    base_url: "https://www.novabilgisayar.com"
+    use_playwright: false
+    playwright_fallback: true
+    interval_seconds: 240
+    jitter_seconds: 45
+    min_discount_percent: 7.0
+    max_discount_percent: 50.0
+    headers:
+      Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
+    selectors:
+      item: ".product-card"
+      title: "h3.product-title a"
+      price: ".price-wrapper"
+      old_price: null
+      url: "h3.product-title a"
+      image: ".product-img-wrap img"
+      stock: ".stock-badge"
+      out_of_stock_keywords:
+        - "tükendi"
+        - "stokta yok"
+        - "temin edilemiyor"
+      badge: null
+      id_attr: null
+    categories:
+      - name: "Ekran Kartı"
+        url: "https://www.novabilgisayar.com/Ekran-Kartlari"
+        max_pages: 2
+        page_param: "sayfa"
+      - name: "İşlemci"
+        url: "https://www.novabilgisayar.com/islemciler"
+        max_pages: 2
+        page_param: "sayfa"
+      - name: "Anakart"
+        url: "https://www.novabilgisayar.com/anakartlar"
+        max_pages: 2
+        page_param: "sayfa"
+      - name: "RAM"
+        url: "https://www.novabilgisayar.com/DDR5-Bellekler"
+        max_pages: 2
+        page_param: "sayfa"
+      - name: "SSD"
+        url: "https://www.novabilgisayar.com/ssd-diskler"
+        max_pages: 2
+        page_param: "sayfa"
+      - name: "Kasa"
+        url: "https://www.novabilgisayar.com/Bilgisayar-Kasasi"
+        max_pages: 2
+        page_param: "sayfa"
+      - name: "Notebook"
+        url: "https://www.novabilgisayar.com/Notebook-Bilgisayarlar"
+        max_pages: 2
         page_param: "sayfa"
 
   # --- WOMEN'S FASHION ("Deal Hunter Kıyafet" - 25% min discount) ---

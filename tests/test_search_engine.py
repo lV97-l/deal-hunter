@@ -426,6 +426,47 @@ def test_unwanted_pc_accessory_filter() -> None:
     assert is_unwanted_pc_accessory("AMD Ryzen 5 3400G + Wraith Spire 3.7GHz İşlemci", "İşlemci") is False
     assert is_unwanted_pc_accessory("ASUS Dual GeForce RTX 5060 OC 8GB", "Ekran Kartı") is False
     assert is_unwanted_pc_accessory("Siyah Deri Ceket", "Ceket") is False
+    # Standalone components ARE accepted in their own dedicated categories
+    assert is_unwanted_pc_accessory("Lexar NM610PRO 1TB Gen3x4 3300/2600MB/sn NVMe PCIe M.2 SSD", "SSD") is False
+    assert is_unwanted_pc_accessory("Lexar THOR RGB 2nd Gen 32GB (2x16GB) DDR5 6000MHz CL36 Ram", "RAM") is False
+    assert is_unwanted_pc_accessory("ASUS PRIME B650M-R DDR5 Soket AM5 Micro-ATX Anakart", "Anakart") is False
+    assert is_unwanted_pc_accessory("Corsair RM750e 750W 80+ Gold Güç Kaynağı", "PSU") is False
+    assert is_unwanted_pc_accessory("Lian Li VECTOR V100R Beyaz ATX Kasa", "Kasa") is False
+    # Peripherals/UPS/USB sticks are STILL blocked even inside component categories
+    assert is_unwanted_pc_accessory("Tunçmatik 1000VA Kesintisiz Güç Kaynağı UPS", "PSU") is True
+    assert is_unwanted_pc_accessory("SanDisk Ultra 128GB USB Bellek", "SSD") is True
+
+
+def test_new_component_spec_extraction() -> None:
+    from web.specs import extract_pc_specs
+
+    s_ram = extract_pc_specs("Corsair Vengeance 32GB (2x16GB) DDR5 6000MHz CL30", "https://ex.com/ram", "RAM")
+    assert s_ram["product_type"] == "RAM"
+    assert s_ram["ram"] == "32 GB"
+    assert s_ram["ddr"] == "DDR5"
+    assert s_ram["brand"] == "CORSAIR"
+
+    s_ssd = extract_pc_specs("Samsung 990 PRO 2TB NVMe M.2 SSD", "https://ex.com/ssd", "SSD")
+    assert s_ssd["product_type"] == "SSD"
+    assert s_ssd["ssd"] == "2 TB"
+    assert s_ssd["brand"] == "SAMSUNG"
+
+    s_psu = extract_pc_specs("FSP Hydro G Pro 850W 80+ Gold ATX 3.0 Güç Kaynağı", "https://ex.com/psu", "PSU")
+    assert s_psu["product_type"] == "PSU"
+    assert s_psu["psu_watt"] == "850W"
+    assert s_psu["brand"] == "FSP"
+
+    s_mb = extract_pc_specs("ASUS TUF GAMING B650M-PLUS WIFI AM5 Micro-ATX Anakart", "https://ex.com/mb", "Anakart")
+    assert s_mb["product_type"] == "Anakart"
+    assert s_mb["socket"] == "AM5"
+    assert s_mb["ddr"] == "DDR5"
+    assert s_mb["case_form"] == "Micro-ATX"
+
+    s_case = extract_pc_specs("Lian Li Lancool 216 ATX Mid Tower Kasa 750W", "https://ex.com/kasa", "Kasa")
+    assert s_case["product_type"] == "Kasa"
+    assert s_case["case_form"] == "ATX"
+    assert s_case["psu_watt"] == "750W"
+    assert s_case["brand"] == "LIAN LI"
 
 
 def test_gamegaraj_image_selector_skips_badge_icon_and_vram_ignores_system_ram() -> None:
