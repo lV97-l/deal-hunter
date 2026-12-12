@@ -449,7 +449,7 @@ class SearchEngine:
                 title = str(row["title"] or "")
                 url = str(row["url"] or "")
                 raw_category = str(row["category"] or "")
-                if domain == "pc" and is_unwanted_pc_accessory(title, raw_category):
+                if domain == "pc" and (price < 100.0 or is_unwanted_pc_accessory(title, raw_category)):
                     continue
                 category = canonicalize_category(raw_category, domain)
                 url_path = urllib.parse.urlparse(url).path

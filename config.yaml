@@ -778,15 +778,16 @@ sites:
     selectors:
       item: "#tblProducts > tbody > tr"
       title: "td:nth-of-type(2) a.hdrProductList"
-      price: "td.alr"
-      old_price: null
+      price: "td.alr p.lblrowUrunFiyat1"
+      old_price: "td.alr strike"
       url: "td:nth-of-type(2) a.hdrProductList"
       image: "td:nth-of-type(1) img"
-      stock: null
+      stock: "td.alr"
       out_of_stock_keywords:
         - "tükendi"
         - "stokta yok"
         - "temin edilemiyor"
+        - "tedarik edilemiyor"
       badge: null
       id_attr: null
     categories:

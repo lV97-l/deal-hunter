@@ -19,7 +19,8 @@ _ALWAYS_UNWANTED_RE = re.compile(
     r"gpu\s*tutucu|mousepad|mouse\s*pad|usb\s*bellek|flash\s*bellek|"
     r"kesintisiz\s*güç|kesintisiz\s*guc|\bups\b|kasa\s*fanı|kasa\s*fani|"
     r"kasa\s*aksesuar|taşınabilir\s*güç\s*kaynağı|tasinabilir\s*guc\s*kaynagi|"
-    r"taşınabilir\s*ssd|tasinabilir\s*ssd|harici\s*ssd|harici\s*disk)",
+    r"taşınabilir\s*ssd|tasinabilir\s*ssd|harici\s*ssd|harici\s*disk|"
+    r"argb\s*sata\s*konnektör|fan\s*merkezi|fan\s*kontrolcü)",
     re.I,
 )
 
