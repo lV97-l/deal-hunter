@@ -20,6 +20,7 @@ from typing import Any
 import yaml
 
 from core.filters import is_unwanted_pc_accessory
+from web.market import compute_market_checks
 from web.specs import PC_FACET_KEYS, extract_pc_specs, sort_facet_values
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -147,6 +148,7 @@ class IndexedProduct:
     source_db: str
     search_blob: str = field(repr=False)
     specs: dict[str, str] = field(default_factory=dict)
+    market_check: dict[str, Any] | None = None
 
     def to_dict(self, watched: bool = False, target_price: float | None = None) -> dict[str, Any]:
         return {
@@ -162,6 +164,7 @@ class IndexedProduct:
             "in_stock": self.in_stock,
             "is_stale": self.is_stale,
             "specs": self.specs,
+            "market_check": self.market_check,
             "badges": self.badges,
             "first_seen_at": self.first_seen_at,
             "last_seen_at": self.last_seen_at,
@@ -283,6 +286,7 @@ class SearchEngine:
         self._reload_lock = threading.Lock()
         self._products: list[IndexedProduct] = []
         self._by_key: dict[str, IndexedProduct] = {}
+        self._peer_groups: dict[str, list[IndexedProduct]] = {}
         self._mtimes: tuple[float, float] = (-1.0, -1.0)
         self._last_reload_at: float = 0.0
         self._min_reload_interval: float = 15.0
@@ -516,9 +520,14 @@ class SearchEngine:
                 indexed.append(item)
                 by_key[pkey] = item
 
+            checks_by_key, peer_groups = compute_market_checks(indexed)
+            for item in indexed:
+                item.market_check = checks_by_key.get(item.product_key)
+
             with self._index_lock:
                 self._products = indexed
                 self._by_key = by_key
+                self._peer_groups = peer_groups
                 self._mtimes = mtimes
                 self._last_reload_at = time.monotonic()
 
@@ -663,6 +672,7 @@ class SearchEngine:
         max_price: float | None = None,
         in_stock_only: bool = True,
         deals_only: bool = False,
+        hide_fake_deals: bool = False,
         sort: str = "price_asc",
         page: int = 1,
         page_size: int = 48,
@@ -691,6 +701,8 @@ class SearchEngine:
             if in_stock_only and not p.in_stock:
                 continue
             if deals_only and p.drop_pct < 5.0:
+                continue
+            if hide_fake_deals and p.market_check and p.market_check.get("status") == "fake":
                 continue
             if site_low and p.site != site_low:
                 continue
@@ -833,6 +845,26 @@ class SearchEngine:
         distinct_prices = {pt["price"] for pt in history}
         price_unchanged = len(history) >= 2 and len(distinct_prices) <= 1
 
+        peer_alternatives: list[dict[str, Any]] = []
+        if product.market_check:
+            gkey = product.market_check.get("peer_key")
+            with self._index_lock:
+                group_list = list(self._peer_groups.get(gkey, [])) if gkey else []
+            for peer in group_list:
+                if peer.product_key == product.product_key:
+                    continue
+                peer_alternatives.append(
+                    {
+                        "site": peer.site,
+                        "external_id": peer.external_id,
+                        "title": peer.title,
+                        "url": peer.url,
+                        "current_price": round(peer.current_price, 2),
+                    }
+                )
+                if len(peer_alternatives) >= 3:
+                    break
+
         wl = self.watchlist.get_all().get(pkey)
         return {
             "product": product.to_dict(
@@ -843,6 +875,7 @@ class SearchEngine:
             ),
             "history": history,
             "price_unchanged": price_unchanged,
+            "peer_alternatives": peer_alternatives,
         }
 
     def get_watchlist_enriched(self) -> list[dict[str, Any]]:

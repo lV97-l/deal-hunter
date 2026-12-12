@@ -844,6 +844,79 @@
     .badge-atl  { background: #09090b; color: var(--amber-text); border: 1px solid var(--amber-border); }
     .badge-hit  { background: #052e16; color: #86efac; border: 1px solid var(--green-border); }
     .badge-oos  { background: #09090b; color: var(--red-text); border: 1px solid var(--red-border); }
+    .badge-genuine { background: #052e16; color: #86efac; border: 1px solid var(--green-border); }
+    .badge-market  { background: #18181b; color: #d4d4d8; border: 1px solid var(--border-strong); }
+    .badge-fake    { background: #2a0a0d; color: #fca5a5; border: 1px solid var(--red-border); }
+
+    .market-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 13px 14px;
+      margin-bottom: 14px;
+    }
+    .market-box-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .market-box-title {
+      font-size: 0.77rem;
+      font-weight: 600;
+      color: var(--muted-2);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .market-summary {
+      font-size: 0.79rem;
+      color: var(--text-2);
+      margin-bottom: 10px;
+      line-height: 1.45;
+    }
+    .peer-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .peer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+    .peer-row:hover {
+      border-color: var(--border-hover);
+      background: var(--surface-2);
+    }
+    .peer-row-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+    .peer-row-title {
+      font-size: 0.77rem;
+      color: var(--text-2);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .peer-row-price {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text);
+      flex-shrink: 0;
+    }
 
     .star-btn {
       position: absolute;
@@ -1429,6 +1502,10 @@
         <input type="checkbox" id="stockOnly" checked onchange="onFilterChange()" />
         Sadece Stoktakiler
       </label>
+      <label class="checkbox-wrap" id="hideFakeWrap">
+        <input type="checkbox" id="hideFakeDeals" onchange="onFilterChange()" />
+        Sahte İndirimleri Gizle
+      </label>
       <button class="btn btn-ghost" onclick="resetFilters()" style="margin-left:auto;">
         <span class="ui-ico">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
@@ -1531,6 +1608,8 @@
         </h4>
         <div id="chartContainer"></div>
       </div>
+
+      <div class="market-box" id="mMarketBox" style="display:none;"></div>
 
       <div class="watch-form">
         <div class="field">
@@ -1808,6 +1887,11 @@
       const mobileBtn = document.getElementById("mobileFilterBtn");
       sidebar.classList.toggle("hidden", !showSidebar);
       if (mobileBtn) mobileBtn.style.display = showSidebar ? "" : "none";
+      const showHideFake = state.tab === "deals" || state.tab === "pc";
+      const hideFakeWrap = document.getElementById("hideFakeWrap");
+      if (hideFakeWrap) hideFakeWrap.style.display = showHideFake ? "inline-flex" : "none";
+      if (!showHideFake) document.getElementById("hideFakeDeals").checked = false;
+
       if (!showSidebar) {
         state.specs = {};
         document.getElementById("activePills").innerHTML = "";
@@ -2092,6 +2176,7 @@
       document.getElementById("minPrice").value = "";
       document.getElementById("maxPrice").value = "";
       document.getElementById("stockOnly").checked = true;
+      document.getElementById("hideFakeDeals").checked = false;
       document.getElementById("sortFilter").value = state.tab === "deals" ? "drop_desc" : "price_asc";
       state.dealsDomain = "all";
       state.specs = {};
@@ -2123,6 +2208,7 @@
       const minPrice = document.getElementById("minPrice").value;
       const maxPrice = document.getElementById("maxPrice").value;
       const inStockOnly = document.getElementById("stockOnly").checked;
+      const hideFakeDeals = document.getElementById("hideFakeDeals").checked;
       const sort = document.getElementById("sortFilter").value;
       const effectiveDomain = getEffectiveDomain();
 
@@ -2133,6 +2219,7 @@
         category,
         in_stock_only: String(inStockOnly),
         deals_only: String(state.tab === "deals"),
+        hide_fake_deals: String(hideFakeDeals),
         sort,
         page: String(state.page),
         page_size: "48",
@@ -2191,6 +2278,13 @@
         if (item.target_reached) badges.push(`<span class="badge badge-hit">Hedefe Ulaştı</span>`);
         if (!item.in_stock) badges.push(`<span class="badge badge-oos">${item.is_stale ? "Listeden Kalktı" : "Stokta Yok"}</span>`);
         if (item.drop_pct >= 5) badges.push(`<span class="badge badge-drop">-%${item.drop_pct.toFixed(1)}</span>`);
+        if (item.market_check && ["genuine", "market", "fake"].includes(item.market_check.status)) {
+          const mc = item.market_check;
+          const cls = mc.status === "genuine" ? "badge-genuine" : (mc.status === "fake" ? "badge-fake" : "badge-market");
+          const diffSign = mc.diff_vs_median_pct > 0 ? "+" : "";
+          const tip = `${mc.peer_label} (${mc.peer_count} eşdeğer) · Medyan: ${fmtPrice(mc.peer_median)} (${diffSign}%${mc.diff_vs_median_pct}) · En ucuz: ${fmtPrice(mc.peer_min)}`;
+          badges.push(`<span class="badge ${cls}" title="${esc(tip)}">${esc(mc.label)}</span>`);
+        }
         if (item.is_all_time_low) badges.push(`<span class="badge badge-atl">En Düşük</span>`);
 
         const specChips = [];
@@ -2411,7 +2505,54 @@
         : `<span class="ui-ico">${SVG_ICONS.bookmark}</span><span>İzleme Listesine Kaydet</span>`;
 
       renderChart(data.history, p.target_price, data.price_unchanged);
+      renderModalMarketBox(p.market_check, data.peer_alternatives || []);
       document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+    function renderModalMarketBox(mc, peers) {
+      const box = document.getElementById("mMarketBox");
+      if (!mc) {
+        box.style.display = "none";
+        box.innerHTML = "";
+        return;
+      }
+      box.style.display = "block";
+      const badgeCls = mc.status === "genuine"
+        ? "badge-genuine"
+        : (mc.status === "fake" ? "badge-fake" : "badge-market");
+      const diffSign = mc.diff_vs_median_pct > 0 ? "+" : "";
+      const diffText = mc.diff_vs_median_pct < 0
+        ? `medyandan <strong class="mono" style="color:var(--green-text)">%${Math.abs(mc.diff_vs_median_pct)} daha ucuz</strong>`
+        : (mc.diff_vs_median_pct > 0
+          ? `medyandan <strong class="mono" style="color:var(--red-text)">%${mc.diff_vs_median_pct} daha pahalı</strong>`
+          : `medyanla aynı fiyatta`);
+
+      const verdictPill = ["genuine", "market", "fake"].includes(mc.status)
+        ? `<span class="badge ${badgeCls}">${esc(mc.label)}</span>`
+        : `<span class="badge badge-market">${diffSign}%${mc.diff_vs_median_pct} medyan farkı</span>`;
+
+      const peerRows = peers.length
+        ? `<div class="peer-list">${peers.map(peer => `
+            <a class="peer-row" href="${esc(peer.url)}" target="_blank" rel="noopener noreferrer">
+              <div class="peer-row-left">
+                <span class="site-tag">${esc(peer.site)}</span>
+                <span class="peer-row-title" title="${esc(peer.title)}">${esc(peer.title)}</span>
+              </div>
+              <span class="peer-row-price">${fmtPrice(peer.current_price)}</span>
+            </a>
+          `).join("")}</div>`
+        : "";
+
+      box.innerHTML = `
+        <div class="market-box-head">
+          <span class="market-box-title">Piyasa Karşılaştırması · ${esc(mc.peer_label)}</span>
+          ${verdictPill}
+        </div>
+        <div class="market-summary">
+          Stoktaki <strong class="mono">${mc.peer_count}</strong> eşdeğer ürünün medyanı <strong class="mono">${fmtPrice(mc.peer_median)}</strong>, en ucuzu <strong class="mono">${fmtPrice(mc.peer_min)}</strong> — bu ürün ${diffText}.
+        </div>
+        ${peerRows}
+      `;
     }
 
     function renderChart(history, targetPrice, priceUnchanged) {

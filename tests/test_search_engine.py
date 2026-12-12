@@ -603,6 +603,58 @@ def test_pc_filter_blocks_chargers_enclosures_optical_lcd_led_kits() -> None:
     )
 
 
+def test_market_check_detects_genuine_market_and_fake_deals(tmp_path: Path) -> None:
+    now = datetime.now(timezone.utc)
+    t1 = (now - timedelta(days=5)).isoformat()
+    t2 = (now - timedelta(hours=1)).isoformat()
+
+    local_db = tmp_path / "local.db"
+    github_db = tmp_path / "github.db"
+    watchlist_db = tmp_path / "watchlist.db"
+
+    # 5 in-stock RTX 5060 Ti 16GB cards:
+    # Peers normal prices ~35k-38k, genuine deal at 29.999, fake deal at 59.999 (after -35% drop!)
+    _seed_db(
+        local_db,
+        products=[
+            ("vatanbilgisayar", "g1", "ASUS RTX 5060 Ti 16GB Dual", "https://vatan.com/g1", None, "Ekran Kartı", 36000.0, 1, "[]", t1, t2),
+            ("itopya", "g2", "MSI RTX 5060 Ti 16GB Ventus", "https://itopya.com/g2", None, "Ekran Kartı", 37000.0, 1, "[]", t1, t2),
+            ("sinerji", "g3", "Gigabyte RTX 5060 Ti 16GB Windforce", "https://sinerji.com/g3", None, "Ekran Kartı", 38000.0, 1, "[]", t1, t2),
+            ("tebilon", "g4", "Gainward RTX 5060 Ti 16GB Genuine Deal", "https://tebilon.com/g4", None, "Ekran Kartı", 29999.0, 1, "[]", t1, t2),
+            ("pckolik", "g5", "PNY RTX 5060 Ti 16GB Fake Deal", "https://pckolik.com/g5", None, "Ekran Kartı", 59999.0, 1, "[]", t1, t2),
+        ],
+        history=[
+            (1, 36000.0, 1, t2),
+            (2, 37000.0, 1, t2),
+            (3, 38000.0, 1, t2),
+            (4, 38000.0, 1, t1),
+            (4, 29999.0, 1, t2),
+            (5, 89999.0, 1, t1),
+            (5, 59999.0, 1, t2),
+        ],
+    )
+
+    eng = SearchEngine(local_db=local_db, github_db=github_db, watchlist_db=watchlist_db)
+    deals = eng.search(domain="pc", deals_only=True, sort="drop_desc")
+    by_id = {i["external_id"]: i for i in deals["items"]}
+    assert by_id["g4"]["market_check"]["status"] == "genuine"
+    assert by_id["g4"]["market_check"]["label"] == "Gerçek Fırsat"
+    assert by_id["g5"]["market_check"]["status"] == "fake"
+    assert by_id["g5"]["market_check"]["label"] == "Sahte İndirim"
+
+    # hide_fake_deals removes g5 while preserving g4
+    clean_deals = eng.search(domain="pc", deals_only=True, hide_fake_deals=True)
+    clean_ids = {i["external_id"] for i in clean_deals["items"]}
+    assert "g4" in clean_ids
+    assert "g5" not in clean_ids
+
+    # Modal history includes top 3 cheapest peer alternatives
+    hist = eng.get_price_history("pckolik", "g5")
+    assert hist is not None
+    assert len(hist["peer_alternatives"]) == 3
+    assert hist["peer_alternatives"][0]["current_price"] == 29999.0
+
+
 
 
 
