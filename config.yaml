@@ -672,8 +672,8 @@ sites:
     selectors:
       item: "article[data-test='mms-cofr-product-card']"
       title: "a[href*='/tr/product/']"
-      price: "[data-test='cofr-price'] span, .notranslate span"
-      old_price: "del, .strike"
+      price: "div.notranslate:not([data-test*='strike']) span:not([data-test*='label'])"
+      old_price: "[data-test*='strike-price'] span:not([data-test*='label'])"
       url: "a[href*='/tr/product/']"
       image: "picture img, img"
       stock: null
