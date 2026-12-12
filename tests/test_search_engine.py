@@ -540,6 +540,8 @@ def test_web_ui_has_no_emojis_and_meta_exposes_icons(tmp_path: Path) -> None:
     meta = routes["/api/meta"]()
     icons = meta.get("icons")
     assert isinstance(icons, dict)
+    from PIL import Image
+
     for slug in (
         "logo", "all", "gpu", "cpu", "motherboard", "ram", "ssd",
         "psu", "case", "prebuilt", "laptop", "jacket", "dress",
@@ -547,7 +549,11 @@ def test_web_ui_has_no_emojis_and_meta_exposes_icons(tmp_path: Path) -> None:
     ):
         assert slug in icons
         resp = routes["/static/icons/{filename}"](f"{slug}.png")
-        assert Path(resp.path).is_file()
+        icon_path = Path(resp.path)
+        assert icon_path.is_file()
+        with Image.open(icon_path) as im:
+            assert im.mode == "RGBA"
+            assert im.getpixel((0, 0))[3] == 0
 
     serve_icon = routes["/static/icons/{filename}"]
     with pytest.raises(HTTPException) as exc1:

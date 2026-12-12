@@ -96,33 +96,28 @@
       display: block;
     }
 
-    /* Custom Nano Banana 3 icon slot */
+    /* Custom Nano Banana 3 transparent RGBA icon slots */
     .custom-icon {
       display: block;
-      object-fit: cover;
-      border-radius: 6px;
+      object-fit: contain;
       flex-shrink: 0;
     }
     .custom-icon.ico-brand {
       width: 36px;
       height: 36px;
-      border-radius: 0;
-      object-fit: contain;
     }
     .custom-icon.ico-cat {
       width: 28px;
       height: 28px;
-      border-radius: 6px;
     }
     .custom-icon.ico-stage {
-      width: 88px;
-      height: 88px;
-      border-radius: 10px;
+      width: 92px;
+      height: 92px;
+      filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.5));
     }
     .custom-icon.ico-thumb {
       width: 44px;
       height: 44px;
-      border-radius: 7px;
     }
 
     /* Sticky Matte Topbar */
@@ -507,8 +502,9 @@
       border-color: var(--border-strong);
     }
     .cat-tile-ico.has-img {
-      border-color: rgba(255, 255, 255, 0.08);
-      background: #121215;
+      border: none;
+      background: transparent;
+      overflow: visible;
     }
     .cat-tile-ico svg {
       width: 15px;
