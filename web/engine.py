@@ -460,6 +460,13 @@ class SearchEngine:
                 raw_image_url = row["image_url"]
                 if raw_image_url and "/frontend/img/icon/" in str(raw_image_url).lower():
                     raw_image_url = None
+                elif site == "inventus" and raw_image_url and "loading.gif" in str(raw_image_url).lower():
+                    m_pid = re.search(r"[?&]PID=(\d+)", url, re.I)
+                    raw_image_url = (
+                        f"https://inventus.com.tr/images/products/v3/{m_pid.group(1)}_01.jpg"
+                        if m_pid
+                        else None
+                    )
 
                 item = IndexedProduct(
                     product_key=pkey,

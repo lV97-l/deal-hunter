@@ -25,7 +25,7 @@ class GenericHtmlScraper(BaseScraper):
         if img_el is None:
             return None
 
-        for attr in ("data-src", "data-original", "data-lazy-src", "src"):
+        for attr in ("data-src", "data-s", "data-original", "data-lazy-src", "src"):
             raw = img_el.get(attr)
             if isinstance(raw, list):
                 raw = raw[0] if raw else None
