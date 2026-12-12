@@ -13,8 +13,24 @@ from pydantic import BaseModel, Field
 from web.engine import SearchEngine
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+ICONS_DIR = STATIC_DIR / "icons"
+ALLOWED_ICON_EXTS = {".png", ".webp", ".svg"}
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
+
+
+def _discover_icons() -> dict[str, str]:
+    """Return {slug: '/static/icons/<file>?v=<mtime>'} for installed custom icons."""
+    if not ICONS_DIR.exists():
+        return {}
+    found: dict[str, str] = {}
+    for path in sorted(ICONS_DIR.iterdir()):
+        if path.is_file() and path.suffix.lower() in ALLOWED_ICON_EXTS:
+            # Prefer webp > png > svg if multiple exist for same slug
+            slug = path.stem.lower()
+            version = int(path.stat().st_mtime)
+            found[slug] = f"/static/icons/{path.name}?v={version}"
+    return found
 
 
 class WatchlistPayload(BaseModel):
@@ -51,9 +67,21 @@ def create_app(
             raise HTTPException(status_code=404, detail="index.html bulunamadı")
         return FileResponse(html_path)
 
+    @app.get("/static/icons/{filename}")
+    def serve_icon(filename: str):
+        safe_name = Path(filename).name
+        if safe_name != filename or Path(safe_name).suffix.lower() not in ALLOWED_ICON_EXTS:
+            raise HTTPException(status_code=404, detail="İkon bulunamadı")
+        icon_path = ICONS_DIR / safe_name
+        if not icon_path.is_file():
+            raise HTTPException(status_code=404, detail="İkon bulunamadı")
+        return FileResponse(icon_path, headers={"Cache-Control": "public, max-age=3600"})
+
     @app.get("/api/meta")
     def api_meta() -> dict[str, Any]:
-        return eng.get_meta()
+        meta = eng.get_meta()
+        meta["icons"] = _discover_icons()
+        return meta
 
     @app.get("/api/search")
     def api_search(
@@ -77,6 +105,8 @@ def create_app(
         ssd: str = Query(default=""),
         ddr: str = Query(default=""),
         socket: str = Query(default=""),
+        psu_watt: str = Query(default=""),
+        case_form: str = Query(default=""),
         brand: str = Query(default=""),
         refresh_rate: str = Query(default=""),
     ) -> dict[str, Any]:
@@ -90,6 +120,8 @@ def create_app(
             "ssd": ssd,
             "ddr": ddr,
             "socket": socket,
+            "psu_watt": psu_watt,
+            "case_form": case_form,
             "brand": brand,
             "refresh_rate": refresh_rate,
         }

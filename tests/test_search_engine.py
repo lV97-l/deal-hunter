@@ -515,5 +515,41 @@ def test_gamegaraj_image_selector_skips_badge_icon_and_vram_ignores_system_ram()
     assert specs["ram"] == "16 GB"
 
 
+def test_web_ui_has_no_emojis_and_meta_exposes_icons(tmp_path: Path) -> None:
+    import re
+    import pytest
+    from fastapi import HTTPException
+    from web.app import STATIC_DIR, create_app
+
+    html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    emoji_re = re.compile(
+        "["
+        "\U0001F300-\U0001FAFF"
+        "\u2600-\u27BF"
+        "]"
+    )
+    assert emoji_re.findall(html) == []
+
+    eng = SearchEngine(
+        local_db=tmp_path / "local.db",
+        github_db=tmp_path / "github.db",
+        watchlist_db=tmp_path / "watchlist.db",
+    )
+    app = create_app(engine=eng, enable_background_sync=False)
+    routes = {r.path: r.endpoint for r in app.routes if hasattr(r, "endpoint")}
+    meta = routes["/api/meta"]()
+    assert isinstance(meta.get("icons"), dict)
+
+    serve_icon = routes["/static/icons/{filename}"]
+    with pytest.raises(HTTPException) as exc1:
+        serve_icon("nonexistent.png")
+    assert exc1.value.status_code == 404
+
+    with pytest.raises(HTTPException) as exc2:
+        serve_icon("../index.html")
+    assert exc2.value.status_code == 404
+
+
+
 
 
