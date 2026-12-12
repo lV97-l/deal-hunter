@@ -408,8 +408,20 @@ def test_unwanted_pc_accessory_filter() -> None:
     assert is_unwanted_pc_accessory("AMD Wraith Spire RGB LED İşlemci Soğutucusu", "İşlemci") is True
     assert is_unwanted_pc_accessory("HP Travel 15.6'' Notebook Sırt Çantası", "Notebook") is True
     assert is_unwanted_pc_accessory("Lian Li VECTOR V100R Beyaz ATX Kasa", "Gaming Notebook") is True
+    assert is_unwanted_pc_accessory("Lexar NM610PRO 1TB Gen3x4 3300/2600MB/sn NVMe PCIe M.2 SSD", "Gaming Notebook") is True
+    assert is_unwanted_pc_accessory("Lexar THOR RGB 2nd Gen LD5U16G60C36BV-RGS 16GB (1x16GB) DDR5 6000MHz CL36 Ram", "Gaming Notebook") is True
+    assert is_unwanted_pc_accessory("ASUS PRIME B650M-R DDR5 Soket AM5 Anakart", "OEM Hazır Sistemler") is True
+    assert is_unwanted_pc_accessory("Corsair RM750e 750W 80+ Gold Güç Kaynağı", "OEM Hazır Sistemler") is True
+    assert is_unwanted_pc_accessory("ASUS TUF Gaming VG249Q3A 23.8 inç 180Hz Monitör", "Gaming Notebook") is True
+    # Category mismatch: standalone desktop CPU leaking into Laptop / OEM Hazır Sistemler
+    assert is_unwanted_pc_accessory("Intel Core Ultra 5 Processor 250KF Plus Arrow Lake 3.3 GHz 18 Çekirdek 30MB", "Gaming Notebook") is True
+    assert is_unwanted_pc_accessory("Intel Core Ultra 5 Processor 250KF Plus Arrow Lake 3.3 GHz 18 Çekirdek 30MB", "OEM Hazır Sistemler") is True
 
     # Real hardware must NOT be filtered out (even with bundled bag/cooler)
+    assert is_unwanted_pc_accessory("Intel Core Ultra 5 Processor 250KF Plus Arrow Lake 3.3 GHz 18 Çekirdek 30MB", "İşlemci") is False
+    assert is_unwanted_pc_accessory("AMD Ryzen 5 7500X3D TRAY-GIGABYTE GeForce RTX 5060 EAGLE OC ICE", "Hazır Sistemler") is False
+    assert is_unwanted_pc_accessory("MSI NB CYBORG 15 B13WFKG-490XTR I7-13620H 16GB DDR5 RTX5060 GDDR7 8GB", "Notebook") is False
+    assert is_unwanted_pc_accessory("XPS 13 Ci7-1165G7 2.80 GHz 8GB 512GB SSD 13.3\" Win10 Pro", "Notebook") is False
     assert is_unwanted_pc_accessory("GameRaider FLUX GR16 Core i9-14900HX RTX 5060 FreeDos Gaming Laptop – Çanta Hediyeli", "Notebook") is False
     assert is_unwanted_pc_accessory("AMD Ryzen 5 3400G + Wraith Spire 3.7GHz İşlemci", "İşlemci") is False
     assert is_unwanted_pc_accessory("ASUS Dual GeForce RTX 5060 OC 8GB", "Ekran Kartı") is False

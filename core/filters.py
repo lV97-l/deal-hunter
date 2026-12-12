@@ -34,10 +34,46 @@ _PERIPHERAL_RE = re.compile(
     re.I,
 )
 
+_NON_TARGET_COMPONENT_RE = re.compile(
+    r"(?:\bnvme\b|\bm\.?2\s*ssd\b|\bssd\b|\bharddisk\b|\bhdd\b|"
+    r"\b(?:ddr[45]|lpddr\d|udimm|sodimm)\b|\bcl\d{2}\b|\b\d+x\d+gb\b|"
+    r"\banakart\b|\bmotherboard\b|\bgüç\s*kaynağı\b|\bguc\s*kaynagi\b|"
+    r"\bpower\s*supply\b|\bpsu\b|\bmonitör\b|\bmonitor\b|"
+    r"\bgaming\s*\(oyuncu\)\s*ram\b|\bmasaüstü\s*ram\b|\bmasaustu\s*ram\b)",
+    re.I,
+)
+
 _CORE_PC_HARDWARE_RE = re.compile(
-    r"(?:\brtx\s*\d{3,4}\b|\brx\s*\d{3,4}\b|\bgt\s*\d{3,4}\b|\barc\s*[ab]\d{3}\b|"
-    r"\bryzen\b|\bathlon\b|\bxeon\b|\bcore\s*(?:i[3579]|ultra)\b|\bi[3579][\s\-]*\d{4,5}\b|"
-    r"\bfreedos\b|\boem\s*paket\b|\bsistem\s*tavsiyesi\b|\bhazır\s*sistem\b)",
+    r"(?:\brtx\s*\d{3,4}[a-z]*\b|\brx\s*\d{3,4}[a-z]*\b|\bgt\s*\d{3,4}[a-z]*\b|\bgtx\s*\d{3,4}[a-z]*\b|"
+    r"\br[79]\s*\d{3}x?\b|\barc\s*[abg]\d+\b|\bekran\s*kartı\b|\bekran\s*karti\b|"
+    r"\bryzen\b|\bathlon\b|\bxeon\b|\bcore\s*(?:i[3579]|ultra|\d)\b|\bc?i[3579][\s\-]*\d{4,5}[a-z0-9]*\b|"
+    r"\br[3579][\s\-]*\d{4}[a-z0-9]*\b|\bultra\s*[579]\b|\bintel\s*(?:n\d{3}|u[579])\b|"
+    r"\bceleron\b|\bpentium\b|\bnirvana\b|\bxps\b|\bwin(?:10|11)\b|"
+    r"\blaptop\b|\bnotebook\b|\bmacbook\b|\bthinkpad\b|\bideapad\b|\bvivobook\b|"
+    r"\bzenbook\b|\blatitude\b|\bgemibook\b|\bfreedos\b|\boem\s*paket\b|"
+    r"\bsistem\s*tavsiyesi\b|\bhazır\s*sistem\b|\bhazir\s*sistem\b|\bmsi\s*nb\b|\bmsi\s*claw\b)",
+    re.I,
+)
+
+_STANDALONE_CPU_SIGNAL_RE = re.compile(
+    r"(?:\bsoket\s*(?:am[45]|1700|1851|1200)\b|\blga\s*(?:1700|1851|1200)\b|"
+    r"\btray\s*(?:işlemci|islemci|kutusuz)?\b|\bbox\s*(?:işlemci|islemci)\b|"
+    r"\b(?:işlemci|islemci)\b.*\b(?:önbellek|onbellek|çekirdek|cekirdek)\b|"
+    r"\b(?:çekirdek|cekirdek)\b.*\b(?:önbellek|onbellek)\b|"
+    r"\barrow\s*lake\b|\braptor\s*lake\b)",
+    re.I,
+)
+
+_SYSTEM_OR_LAPTOP_SIGNAL_RE = re.compile(
+    r"(?:\blaptop\b|\bnotebook\b|\bmsi\s*nb\b|\bfreedos\b|\bw11\b|\bwindows\b|"
+    r"\boem\s*paket\b|\bhazır\s*sistem\b|\bhazir\s*sistem\b|\bsistem\s*tavsiyesi\b|"
+    r"\bssd\b|\bram\b|\bddr[45]\b|\blpddr\d\b|\b\d{2}(?:\.\d)?\s*(?:inç|inc|\")\b|"
+    r"\bfhd\b|\bqhd\b|\bwuxga\b|\|)",
+    re.I,
+)
+
+_STANDALONE_GPU_SIGNAL_RE = re.compile(
+    r"(?:\bekran\s*kartı\b|\bekran\s*karti\b)",
     re.I,
 )
 
@@ -46,13 +82,51 @@ def is_pc_category(category: str) -> bool:
     norm = _tr_lower(category)
     return any(
         k in norm
-        for k in ("ekran kart", "işlemci", "islemci", "notebook", "laptop", "hazır sistem", "hazir sistem", "oem")
+        for k in (
+            "ekran kart",
+            "işlemci",
+            "islemci",
+            "notebook",
+            "laptop",
+            "hazır sistem",
+            "hazir sistem",
+            "oem",
+            "masaüstü",
+            "masaustu",
+        )
     )
 
 
+def _category_mismatch(low_title: str, norm_category: str) -> bool:
+    """Reject standalone CPUs/GPUs that leak into Laptop/Prebuilt (or vice versa)."""
+    is_laptop_or_system = any(
+        k in norm_category
+        for k in ("notebook", "laptop", "hazır sistem", "hazir sistem", "oem", "masaüstü", "masaustu")
+    )
+    if is_laptop_or_system:
+        has_sys_or_laptop = bool(_SYSTEM_OR_LAPTOP_SIGNAL_RE.search(low_title))
+        if not has_sys_or_laptop:
+            has_discrete_gpu = bool(re.search(r"\b(?:rtx|rx|gtx|gt)\s*\d{3,4}\b", low_title))
+            if _STANDALONE_CPU_SIGNAL_RE.search(low_title) and not has_discrete_gpu:
+                return True
+            if _STANDALONE_GPU_SIGNAL_RE.search(low_title):
+                return True
+
+    if "işlemci" in norm_category or "islemci" in norm_category:
+        if _STANDALONE_GPU_SIGNAL_RE.search(low_title) and not _STANDALONE_CPU_SIGNAL_RE.search(low_title):
+            return True
+
+    if "ekran kart" in norm_category:
+        if _STANDALONE_CPU_SIGNAL_RE.search(low_title) and not _STANDALONE_GPU_SIGNAL_RE.search(low_title):
+            return True
+
+    return False
+
+
 def is_unwanted_pc_accessory(title: str, category: str = "") -> bool:
-    """Return True if a PC-category product is an unwanted peripheral/cable/accessory."""
-    if category and not is_pc_category(category):
+    """Return True if a PC-category product is an unwanted part/accessory or wrong category."""
+    norm_cat = _tr_lower(category) if category else ""
+    if norm_cat and not is_pc_category(norm_cat):
         return False
 
     low = _tr_lower(title or "")
@@ -71,6 +145,14 @@ def is_unwanted_pc_accessory(title: str, category: str = "") -> bool:
 
     # 3. Standalone peripherals / empty PC cases (keyboards, mice, headsets, ATX cases, cables)
     if _PERIPHERAL_RE.search(low) and not has_core_hw:
+        return True
+
+    # 4. Standalone non-target PC components (RAM, SSD/HDD, motherboards, PSUs, monitors)
+    if _NON_TARGET_COMPONENT_RE.search(low) and not has_core_hw:
+        return True
+
+    # 5. Category consistency (e.g., desktop CPU leaking into Gaming Notebook / OEM Hazır Sistemler)
+    if norm_cat and _category_mismatch(low, norm_cat):
         return True
 
     return False
