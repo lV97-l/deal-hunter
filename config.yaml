@@ -325,7 +325,7 @@ sites:
       price: "p.font-extrabold.text-gray-900"
       old_price: ".line-through"
       url: "a[title]"
-      image: "img"
+      image: "img.js-product-card-fold-image, img.js-product-card-lazy-image, img[data-src], img"
       stock: null
       out_of_stock_keywords:
         - "tükendi"

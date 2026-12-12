@@ -122,7 +122,7 @@ _BRAND_PATTERNS: list[tuple[re.Pattern[str], str]] = [
 ]
 
 _VRAM_AFTER_GPU_RE = re.compile(
-    r"(?:rtx|rx|arc|gt)\s*\d{3,4}(?:\s*(?:ti|xt|xtx|super|evo|oc|plus|max|dual|ventus|shadow|windforce|eagle|prime|tuf|rog|gaming|white|pro|v2|gddr\d))*\s*[-/]?\s*(4|6|8|10|12|16|20|24|32)\s*g(?:b)?\b",
+    r"(?:rtx|rx|arc|gt)\s*\d{3,4}(?:\s*(?:ti|xt|xtx|super|evo|oc|plus|max|dual|ventus|shadow|windforce|eagle|prime|tuf|rog|gaming|white|pro|v2|gddr\d))*\s*[-/]?\s*(4|6|8|10|12|16|20|24|32)\s*g(?:b)?\b(?!\s*(?:ram\b|ddr[45]\b|lpddr\d|sodimm\b))",
     re.I,
 )
 _ANY_VRAM_RE = re.compile(r"\b(4|6|8|10|12|16|20|24|32)\s*g(?:b)?\b", re.I)

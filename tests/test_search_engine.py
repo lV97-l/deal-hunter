@@ -416,4 +416,51 @@ def test_unwanted_pc_accessory_filter() -> None:
     assert is_unwanted_pc_accessory("Siyah Deri Ceket", "Ceket") is False
 
 
+def test_gamegaraj_image_selector_skips_badge_icon_and_vram_ignores_system_ram() -> None:
+    from core.models import CategoryConfig, SelectorsConfig, SiteConfig
+    from scrapers.generic_html import GenericHtmlScraper
+    from web.specs import extract_pc_specs
+
+    site_cfg = SiteConfig(
+        name="gamegaraj",
+        base_url="https://www.gamegaraj.com",
+        selectors=SelectorsConfig(
+            item="div[data-product-id]",
+            title="a[title]",
+            price="p.font-extrabold.text-gray-900",
+            url="a[title]",
+            image="img.js-product-card-fold-image, img.js-product-card-lazy-image, img[data-src], img",
+            id_attr="data-product-id",
+        ),
+        categories=[CategoryConfig(name="Gaming Laptop", url="https://www.gamegaraj.com/laptop/gaming-laptop/")],
+    )
+    html = """
+    <div data-product-id="9643">
+      <div class="absolute left-5 top-5 z-10">
+        <img src="https://gamegaraj.mncdn.com/Frontend/Img/icon/tekcekımozel.png?v=1" alt="tekcekımozel" />
+      </div>
+      <picture>
+        <img class="js-product-card-lazy-image"
+             src="https://gamegaraj.mncdn.com/Frontend/Img/preload-product.jpg"
+             data-src="https://gamegaraj.mncdn.com/mnresize/300/300/Products%2FLaptop%2Fslayer-sr7t.webp" />
+      </picture>
+      <a href="/urun/slayer-sr7t-5060" title="Game Garaj Slayer SR7T-5060 C8 AMD Ryzen 7 255 RTX5060 16GB RAM 500GB SSD 300Hz">
+        Game Garaj Slayer SR7T-5060 C8 AMD Ryzen 7 255 RTX5060 16GB RAM 500GB SSD 300Hz
+      </a>
+      <p class="font-extrabold text-gray-900">78.499 TL</p>
+    </div>
+    """
+    scraper = GenericHtmlScraper(site_cfg)
+    products = scraper.parse_html(html, site_cfg.categories[0])
+    assert len(products) == 1
+    assert "slayer-sr7t.webp" in (products[0].image_url or "")
+    assert "Frontend/Img/icon" not in (products[0].image_url or "")
+
+    specs = extract_pc_specs(products[0].title, products[0].url, "Gaming Laptop")
+    assert specs["gpu_model"] == "RTX 5060"
+    assert specs["vram"] == "8 GB"
+    assert specs["ram"] == "16 GB"
+
+
+
 
