@@ -1625,6 +1625,10 @@
       meta: null,
       icons: {},
       modalProduct: null,
+      modalHistory: null,
+      modalPriceUnchanged: false,
+      itemsByKey: new Map(),
+      watchBusy: new Set(),
       debounceTimer: null,
       specs: {},
       openGroups: new Set(FACET_META.filter(f => f.open).map(f => f.key)),
@@ -2053,16 +2057,10 @@
         return;
       }
 
+      state.itemsByKey.clear();
       grid.innerHTML = items.map(item => {
-        const payloadAttr = esc(JSON.stringify({
-          site: item.site,
-          external_id: item.external_id,
-          title: item.title,
-          url: item.url,
-          image_url: item.image_url,
-          watched: item.watched,
-          target_price: item.target_price,
-        }));
+        const pkey = `${item.site}::${item.external_id}`;
+        state.itemsByKey.set(pkey, item);
 
         const badges = [];
         if (item.target_reached) badges.push(`<span class="badge badge-hit">Hedefe Ulaştı</span>`);
@@ -2097,7 +2095,7 @@
         const hasDrop = item.drop_pct >= 5;
 
         return `
-          <article class="card ${item.target_reached ? "target-hit" : ""}">
+          <article class="card ${item.target_reached ? "target-hit" : ""}" data-pkey="${esc(pkey)}">
             <div class="card-img-wrap ${hasImg ? "" : "is-empty"}" onclick="openModal('${esc(item.site)}','${esc(item.external_id)}')">
               ${hasImg
                 ? `<img class="prod-photo" src="${esc(item.image_url)}" alt="${esc(item.title)}" loading="lazy" onerror="onCardImgError(this, '${catEsc}', false)" />`
@@ -2107,7 +2105,7 @@
                 class="star-btn ${item.watched ? "watched" : ""}"
                 title="${item.watched ? "İzleme listesinden çıkar" : "İzleme listesine ekle"}"
                 aria-label="${item.watched ? "İzleme listesinden çıkar" : "İzleme listesine ekle"}"
-                onclick="event.stopPropagation(); quickToggleWatch(${payloadAttr})"
+                onclick="event.stopPropagation(); quickToggleWatch('${esc(pkey)}')"
               ><span class="ui-ico">${item.watched ? SVG_ICONS.bookmarkFilled : SVG_ICONS.bookmark}</span></button>
             </div>
             <div class="card-body">
@@ -2167,30 +2165,90 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    async function quickToggleWatch(item) {
-      if (item.watched) {
-        await fetch(`/api/watchlist?site=${encodeURIComponent(item.site)}&external_id=${encodeURIComponent(item.external_id)}`, {
-          method: "DELETE",
-        });
-        showToast("İzleme listesinden çıkarıldı");
-      } else {
-        await fetch("/api/watchlist", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            site: item.site,
-            external_id: item.external_id,
-            title: item.title,
-            url: item.url,
-            image_url: item.image_url,
-            target_price: null,
-          }),
-        });
-        showToast("İzleme listesine eklendi");
+    function bumpWatchCounter(delta) {
+      if (!state.meta) return;
+      const next = Math.max(0, (state.meta.counts.watchlist || 0) + delta);
+      state.meta.counts.watchlist = next;
+      document.getElementById("cntWatch").textContent = next.toLocaleString("tr-TR");
+      if (state.tab === "watchlist") {
+        document.getElementById("resultSummary").innerHTML =
+          `İzleme listesinde <strong>${next}</strong> ürün var`;
       }
-      await loadMeta();
-      if (state.tab === "watchlist") loadWatchlist();
-      else runSearch();
+    }
+
+    function applyCardWatchState(pkey, watched, targetPrice = undefined) {
+      const item = state.itemsByKey.get(pkey);
+      if (item) {
+        item.watched = watched;
+        if (targetPrice !== undefined) item.target_price = targetPrice;
+      }
+
+      const card = document.querySelector(`article.card[data-pkey="${CSS.escape(pkey)}"]`);
+      if (!card) return;
+
+      if (state.tab === "watchlist" && !watched) {
+        card.remove();
+        state.itemsByKey.delete(pkey);
+        if (!document.querySelector("#grid article.card")) {
+          renderCards([], true);
+        }
+        return;
+      }
+
+      const btn = card.querySelector(".star-btn");
+      if (btn) {
+        btn.classList.toggle("watched", watched);
+        const label = watched ? "İzleme listesinden çıkar" : "İzleme listesine ekle";
+        btn.title = label;
+        btn.setAttribute("aria-label", label);
+        btn.innerHTML = `<span class="ui-ico">${watched ? SVG_ICONS.bookmarkFilled : SVG_ICONS.bookmark}</span>`;
+      }
+    }
+
+    async function quickToggleWatch(pkey) {
+      const item = state.itemsByKey.get(pkey);
+      if (!item || state.watchBusy.has(pkey)) return;
+      state.watchBusy.add(pkey);
+
+      const prevWatched = Boolean(item.watched);
+      const prevTarget = item.target_price;
+      const nextWatched = !prevWatched;
+
+      // Instant 0ms optimistic UI update — zero grid re-render
+      applyCardWatchState(pkey, nextWatched, nextWatched ? prevTarget : null);
+      bumpWatchCounter(nextWatched ? 1 : -1);
+      showToast(nextWatched ? "İzleme listesine eklendi" : "İzleme listesinden çıkarıldı");
+
+      try {
+        const res = prevWatched
+          ? await fetch(`/api/watchlist?site=${encodeURIComponent(item.site)}&external_id=${encodeURIComponent(item.external_id)}`, {
+              method: "DELETE",
+            })
+          : await fetch("/api/watchlist", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                site: item.site,
+                external_id: item.external_id,
+                title: item.title,
+                url: item.url,
+                image_url: item.image_url,
+                target_price: null,
+              }),
+            });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+      } catch {
+        // Revert optimistic update cleanly on failure
+        if (state.tab === "watchlist") {
+          await loadWatchlist();
+        } else {
+          applyCardWatchState(pkey, prevWatched, prevTarget);
+        }
+        bumpWatchCounter(nextWatched ? -1 : 1);
+        showToast("İşlem kaydedilemedi, tekrar dene");
+      } finally {
+        state.watchBusy.delete(pkey);
+      }
     }
 
     async function openModal(site, externalId) {
@@ -2202,6 +2260,8 @@
       const data = await res.json();
       const p = data.product;
       state.modalProduct = p;
+      state.modalHistory = data.history;
+      state.modalPriceUnchanged = data.price_unchanged;
 
       const thumb = document.getElementById("mThumb");
       thumb.classList.toggle("is-empty", !p.image_url);
@@ -2335,10 +2395,12 @@
     async function saveModalWatch() {
       const p = state.modalProduct;
       if (!p) return;
+      const pkey = `${p.site}::${p.external_id}`;
       const rawTarget = document.getElementById("mTargetPrice").value.trim();
       const targetPrice = rawTarget ? parseFloat(rawTarget) : null;
+      const wasWatched = Boolean(p.watched);
 
-      await fetch("/api/watchlist", {
+      const res = await fetch("/api/watchlist", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -2350,24 +2412,42 @@
           target_price: targetPrice,
         }),
       });
+      if (!res.ok) {
+        showToast("Kaydedilemedi");
+        return;
+      }
+
+      p.watched = true;
+      p.target_price = targetPrice;
+      if (!wasWatched) bumpWatchCounter(1);
+      applyCardWatchState(pkey, true, targetPrice);
+      document.getElementById("mRemoveWatchBtn").style.display = "inline-flex";
+      document.getElementById("mSaveWatchBtn").innerHTML =
+        `<span class="ui-ico">${SVG_ICONS.check}</span><span>Hedef Fiyatı Güncelle</span>`;
+      if (state.modalHistory) renderChart(state.modalHistory, targetPrice, state.modalPriceUnchanged);
       showToast(targetPrice ? `Hedef fiyat (${fmtPrice(targetPrice)}) kaydedildi` : "İzleme listesine eklendi");
-      await loadMeta();
-      if (state.tab === "watchlist") loadWatchlist();
-      else runSearch();
-      openModal(p.site, p.external_id);
     }
 
     async function removeModalWatch() {
       const p = state.modalProduct;
       if (!p) return;
-      await fetch(`/api/watchlist?site=${encodeURIComponent(p.site)}&external_id=${encodeURIComponent(p.external_id)}`, {
+      const pkey = `${p.site}::${p.external_id}`;
+      const wasWatched = Boolean(p.watched);
+
+      const res = await fetch(`/api/watchlist?site=${encodeURIComponent(p.site)}&external_id=${encodeURIComponent(p.external_id)}`, {
         method: "DELETE",
       });
+      if (!res.ok) {
+        showToast("Çıkarılamadı");
+        return;
+      }
+
+      p.watched = false;
+      p.target_price = null;
+      if (wasWatched) bumpWatchCounter(-1);
+      applyCardWatchState(pkey, false, null);
       showToast("İzleme listesinden çıkarıldı");
       closeModal();
-      await loadMeta();
-      if (state.tab === "watchlist") loadWatchlist();
-      else runSearch();
     }
 
     function closeModal() {

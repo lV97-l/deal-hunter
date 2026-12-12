@@ -280,9 +280,12 @@ class SearchEngine:
         self._load_config()
 
         self._index_lock = threading.RLock()
+        self._reload_lock = threading.Lock()
         self._products: list[IndexedProduct] = []
         self._by_key: dict[str, IndexedProduct] = {}
         self._mtimes: tuple[float, float] = (-1.0, -1.0)
+        self._last_reload_at: float = 0.0
+        self._min_reload_interval: float = 15.0
 
         self._sync_lock = threading.Lock()
         self._sync_stop = threading.Event()
@@ -372,10 +375,27 @@ class SearchEngine:
         if not force and mtimes == self._mtimes:
             return
 
-        with self._index_lock:
-            mtimes = self._current_mtimes()
-            if not force and mtimes == self._mtimes:
-                return
+        if force or self._last_reload_at == 0.0:
+            with self._reload_lock:
+                self._build_and_swap_index(self._current_mtimes())
+            return
+
+        if (time.monotonic() - self._last_reload_at) < self._min_reload_interval:
+            return
+
+        if not self._reload_lock.acquire(blocking=False):
+            return
+
+        def _bg_reload() -> None:
+            try:
+                self._build_and_swap_index(self._current_mtimes())
+            finally:
+                self._reload_lock.release()
+
+        threading.Thread(target=_bg_reload, name="IndexReload", daemon=True).start()
+
+    def _build_and_swap_index(self, mtimes: tuple[float, float]) -> None:
+        if True:
 
             raw_rows = self._read_db_products(self.local_db, "local") + self._read_db_products(
                 self.github_db, "github"
@@ -496,9 +516,11 @@ class SearchEngine:
                 indexed.append(item)
                 by_key[pkey] = item
 
-            self._products = indexed
-            self._by_key = by_key
-            self._mtimes = mtimes
+            with self._index_lock:
+                self._products = indexed
+                self._by_key = by_key
+                self._mtimes = mtimes
+                self._last_reload_at = time.monotonic()
 
     def sync_github_db(self) -> dict[str, Any]:
         """Fetch latest `origin/db-state:data/deal_hunter.db` atomically and reload index."""
