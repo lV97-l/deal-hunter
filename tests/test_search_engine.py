@@ -538,7 +538,16 @@ def test_web_ui_has_no_emojis_and_meta_exposes_icons(tmp_path: Path) -> None:
     app = create_app(engine=eng, enable_background_sync=False)
     routes = {r.path: r.endpoint for r in app.routes if hasattr(r, "endpoint")}
     meta = routes["/api/meta"]()
-    assert isinstance(meta.get("icons"), dict)
+    icons = meta.get("icons")
+    assert isinstance(icons, dict)
+    for slug in (
+        "logo", "all", "gpu", "cpu", "motherboard", "ram", "ssd",
+        "psu", "case", "prebuilt", "laptop", "jacket", "dress",
+        "knitwear", "coat", "pants",
+    ):
+        assert slug in icons
+        resp = routes["/static/icons/{filename}"](f"{slug}.png")
+        assert Path(resp.path).is_file()
 
     serve_icon = routes["/static/icons/{filename}"]
     with pytest.raises(HTTPException) as exc1:

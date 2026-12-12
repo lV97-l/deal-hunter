@@ -100,27 +100,28 @@
     .custom-icon {
       display: block;
       object-fit: cover;
-      border-radius: 5px;
+      border-radius: 6px;
       flex-shrink: 0;
     }
     .custom-icon.ico-brand {
-      width: 34px;
-      height: 34px;
-      border-radius: 8px;
+      width: 36px;
+      height: 36px;
+      border-radius: 0;
+      object-fit: contain;
     }
     .custom-icon.ico-cat {
-      width: 22px;
-      height: 22px;
-      border-radius: 5px;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
     }
     .custom-icon.ico-stage {
-      width: 64px;
-      height: 64px;
-      border-radius: 12px;
+      width: 88px;
+      height: 88px;
+      border-radius: 10px;
     }
     .custom-icon.ico-thumb {
-      width: 34px;
-      height: 34px;
+      width: 44px;
+      height: 44px;
       border-radius: 7px;
     }
 
@@ -154,8 +155,8 @@
     }
 
     .brand-icon {
-      width: 34px;
-      height: 34px;
+      width: 36px;
+      height: 36px;
       border-radius: 8px;
       background: var(--surface-2);
       border: 1px solid var(--border-strong);
@@ -166,8 +167,9 @@
       flex-shrink: 0;
     }
     .brand-icon.has-img {
-      border-color: var(--border);
-      background: #111114;
+      border-color: transparent;
+      background: transparent;
+      overflow: visible;
     }
 
     .brand-title {
@@ -467,9 +469,9 @@
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--muted-2);
-      padding: 6px 11px 6px 7px;
+      padding: 5px 12px 5px 5px;
       border-radius: 8px;
-      font-size: 0.79rem;
+      font-size: 0.8rem;
       font-weight: 500;
       cursor: pointer;
       display: inline-flex;
@@ -489,10 +491,10 @@
       font-weight: 600;
     }
     .cat-tile-ico {
-      width: 22px;
-      height: 22px;
-      border-radius: 5px;
-      background: var(--surface-2);
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: #121215;
       border: 1px solid var(--border);
       display: grid;
       place-items: center;
@@ -506,11 +508,11 @@
     }
     .cat-tile-ico.has-img {
       border-color: rgba(255, 255, 255, 0.08);
-      background: #0e0e11;
+      background: #121215;
     }
     .cat-tile-ico svg {
-      width: 13px;
-      height: 13px;
+      width: 15px;
+      height: 15px;
     }
 
     /* Filter Toolbar */
@@ -770,11 +772,7 @@
       border: 1px solid rgba(255, 255, 255, 0.06);
     }
     .card-img-wrap.is-empty {
-      background: #141417;
-      background-image:
-        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-      background-size: 18px 18px;
+      background: #121215;
       border-color: var(--border);
     }
     .card-img-wrap img.prod-photo {

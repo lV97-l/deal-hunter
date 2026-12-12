@@ -31,6 +31,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 DATA_DIR = REPO_ROOT / "data"
+TRAY_LOGO_PATH = REPO_ROOT / "web" / "static" / "icons" / "logo.png"
 LOG_FILE = DATA_DIR / "local_hybrid.log"
 MAX_LOG_BYTES = 5 * 1024 * 1024  # 5 MB
 MUTEX_NAME = "Local\\DealHunterLocalHybridRunner"
@@ -76,21 +77,34 @@ def _log(msg: str) -> None:
 
 
 def _create_tray_image(active: bool = True) -> "Image.Image":
-    """Draw a crisp 64x64 Deal Hunter badge icon for the Windows notification area."""
+    """Load the custom Deal Hunter logo as a crisp 64x64 RGBA system tray icon.
+
+    When `active` is False (restarting/backoff), the green indicator jewel in
+    the logo is recolored to warm amber while preserving its shading.
+    """
     size = 64
+    if TRAY_LOGO_PATH.is_file():
+        try:
+            img = Image.open(TRAY_LOGO_PATH).convert("RGBA")
+            if not active:
+                px = img.load()
+                w, h = img.size
+                for y in range(h):
+                    for x in range(w):
+                        r, g, b, a = px[x, y]
+                        if a > 128 and g > r + 28 and g > b + 20:
+                            px[x, y] = (min(255, g), int(g * 0.72), int(b * 0.25), a)
+            return img.resize((size, size), Image.Resampling.LANCZOS)
+        except Exception as exc:
+            _log(f"Failed to load custom tray logo, falling back to drawn icon: {exc}")
+
     img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
-
-    # Dark rounded background badge
-    bg = (16, 24, 39, 255)
-    accent = (34, 197, 94, 255) if active else (245, 158, 11, 255)
-    draw.rounded_rectangle([4, 4, 60, 60], radius=14, fill=bg, outline=accent, width=4)
-
-    # Crisp "%" symbol (two rings + diagonal slash)
-    draw.ellipse([16, 16, 28, 28], outline=(255, 255, 255, 255), width=4)
-    draw.ellipse([36, 36, 48, 48], outline=(255, 255, 255, 255), width=4)
-    draw.line([(46, 18), (18, 46)], fill=accent, width=5)
-
+    bg = (18, 18, 21, 255)
+    accent = (34, 197, 94, 255) if active else (234, 179, 8, 255)
+    draw.rounded_rectangle([4, 4, 60, 60], radius=14, fill=bg, outline=(180, 180, 188, 255), width=3)
+    draw.line([(16, 20), (28, 20), (28, 32), (40, 32), (40, 44), (48, 44)], fill=(244, 244, 245, 255), width=4)
+    draw.ellipse([44, 40, 52, 48], fill=accent)
     return img
 
 
@@ -148,7 +162,7 @@ class HybridSupervisor:
             self.restart_event.clear()
             _rotate_log_if_needed()
             start_time = time.monotonic()
-            self._update_tray("Aktif (9 yerel mağaza)", active=True)
+            self._update_tray("Aktif (Yerel + Web)", active=True)
 
             try:
                 with LOG_FILE.open("a", encoding="utf-8") as log_fh:
