@@ -13,6 +13,9 @@ def _tr_lower(text: str) -> str:
 
 _ALWAYS_UNWANTED_RE = re.compile(
     r"(?:riser\s*kablo|riser\s*cable|şarj\s*kablosu|sarj\s*kablosu|"
+    r"şarj\s*adaptör|sarj\s*adaptor|notebook\s*adaptör|notebook\s*adaptor|"
+    r"laptop\s*adaptör|laptop\s*adaptor|güç\s*adaptör|guc\s*adaptor|"
+    r"notebook\s*batarya|laptop\s*batarya|notebook\s*pil\b|laptop\s*pil\b|"
     r"type-c\s*to\s*type-c|usb\s*3\.?0.*(?:vga|hdmi)|harici\s*ekran\s*kart|"
     r"monitör\s*stand|monitor\s*stand|sırt\s*çantası|sirt\s*cantasi|"
     r"notebook\s*çantası|laptop\s*çantası|termal\s*macun|ekran\s*kartı\s*tutucu|"
@@ -20,7 +23,25 @@ _ALWAYS_UNWANTED_RE = re.compile(
     r"kesintisiz\s*güç|kesintisiz\s*guc|\bups\b|kasa\s*fanı|kasa\s*fani|"
     r"kasa\s*aksesuar|taşınabilir\s*güç\s*kaynağı|tasinabilir\s*guc\s*kaynagi|"
     r"taşınabilir\s*ssd|tasinabilir\s*ssd|harici\s*ssd|harici\s*disk|"
-    r"argb\s*sata\s*konnektör|fan\s*merkezi|fan\s*kontrolcü)",
+    r"argb\s*sata\s*konnektör|fan\s*merkezi|fan\s*kontrolcü|"
+    r"optik\s*okuyucu|optik\s*sürücü|optik\s*surucu|dvd\s*yazıcı|dvd\s*yazici|"
+    r"yayıncı\s*ekranı|yayinci\s*ekrani|temalı\s*lcd\s*ekran|temali\s*lcd\s*ekran|"
+    r"aydınlatma\s*kit|aydinlatma\s*kit)",
+    re.I,
+)
+
+_STANDALONE_LED_STRIP_RE = re.compile(
+    r"(?:led\s*şerit|led\s*serit|rgb\s*şerit|rgb\s*serit|şerit\s*led|serit\s*led)",
+    re.I,
+)
+
+_REAL_CASE_SIGNAL_RE = re.compile(
+    r"\b(?:kasa|kasası|kasasi|tower|chassis|atx|matx|micro-?atx|mini-?itx|itx)\b",
+    re.I,
+)
+
+_STANDALONE_ENCLOSURE_RE = re.compile(
+    r"(?:ssd\s*kutusu|disk\s*kutusu|hdd\s*kutusu|nvme\s*kutusu|ssd\s*enclosure)",
     re.I,
 )
 
@@ -154,8 +175,16 @@ def is_unwanted_pc_accessory(title: str, category: str = "") -> bool:
     if not low:
         return False
 
-    # 1. Unmistakable cables, riser cables, USB-to-VGA adapters, backpacks, stands, UPS, case fans, USB sticks
+    # 1. Unmistakable cables, chargers, optical drives, mini LCDs, lighting kits, UPS, case fans, USB sticks
     if _ALWAYS_UNWANTED_RE.search(low):
+        return True
+
+    # 1b. Standalone LED/RGB strips (preserve real PC cases that mention built-in LED strips)
+    if _STANDALONE_LED_STRIP_RE.search(low) and not _REAL_CASE_SIGNAL_RE.search(low):
+        return True
+
+    # 1c. Standalone empty SSD/disk enclosures (preserve real SSD/motherboard bundles containing '+' or 'bundle')
+    if _STANDALONE_ENCLOSURE_RE.search(low) and "+" not in low and "bundle" not in low:
         return True
 
     has_core_hw = bool(_CORE_PC_HARDWARE_RE.search(low))

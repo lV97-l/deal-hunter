@@ -565,6 +565,44 @@ def test_web_ui_has_no_emojis_and_meta_exposes_icons(tmp_path: Path) -> None:
     assert exc2.value.status_code == 404
 
 
+def test_pc_filter_blocks_chargers_enclosures_optical_lcd_led_kits() -> None:
+    from core.filters import is_unwanted_pc_accessory
+
+    # Must block
+    assert is_unwanted_pc_accessory(
+        "HP 741727-001 19.5V 45W 4.5mm. x 3mm. Orijinal Notebook Şarj Adaptörü", "Notebook"
+    )
+    assert is_unwanted_pc_accessory(
+        "ASUS Cobble USB3.2 Gen 2X1USB-C Gri SSD Kutusu-ESD-A1A", "SSD"
+    )
+    assert is_unwanted_pc_accessory(
+        "ASUS SDRW-08D2S-U Lite USB 2.0 Siyah Optik Okuyucu", "Kasa"
+    )
+    assert is_unwanted_pc_accessory(
+        'CORSAIR XENEON EDGE 14.5" Dokunmatik LCD Siyah Yayıncı Ekranı', "Kasa"
+    )
+    assert is_unwanted_pc_accessory(
+        "Thermalright Trofeo Vision 9.16 LCD BLACK Manyetik Type-C Temalı LCD Ekran", "Kasa"
+    )
+    assert is_unwanted_pc_accessory(
+        "HYTE LS10 qRGB 330mm Led Şerit 3’lü Paket (ACC-HYTE-LS10-B-3)", "Kasa"
+    )
+    assert is_unwanted_pc_accessory(
+        "ASUS TUF Gaming GT502 Horizon Series ARGB Siyah Aydınlatma Kit", "Kasa"
+    )
+
+    # Must preserve real hardware & real bundles
+    assert not is_unwanted_pc_accessory(
+        "GamePower Aura 4*120mm Siyah Fan A-RGB Şerit Led 650W 80+ Bronze Power Supply Gaming Kasa", "Kasa"
+    )
+    assert not is_unwanted_pc_accessory(
+        "Samsung 990 PRO 2TB NVMe SSD Disk + ProArt PA40SU NVMe USB4 SSD Kutusu Bundle", "SSD"
+    )
+    assert not is_unwanted_pc_accessory(
+        'Acer Aspire Lite Al15-32 N4500 FHD UMA 4GB Ram 128 SSD 15.6" W11H Notebook', "Laptop"
+    )
+
+
 
 
 
