@@ -32,6 +32,7 @@ sites:
     runner: "local"
     telegram_chat_id_env: "TELEGRAM_CHAT_ID"
     notify_back_in_stock: false
+    notify_new_special_deal: false
     type: "html"
     base_url: "https://www.vatanbilgisayar.com"
     use_playwright: false
@@ -100,6 +101,7 @@ sites:
     runner: "local"
     telegram_chat_id_env: "TELEGRAM_CHAT_ID"
     notify_back_in_stock: false
+    notify_new_special_deal: false
     type: "html"
     base_url: "https://www.itopya.com"
     use_playwright: false
@@ -168,6 +170,7 @@ sites:
     runner: "github"
     telegram_chat_id_env: "TELEGRAM_CHAT_ID"
     notify_back_in_stock: false
+    notify_new_special_deal: false
     type: "html"
     base_url: "https://www.gaming.gen.tr"
     use_playwright: false
@@ -236,6 +239,7 @@ sites:
     runner: "local"
     telegram_chat_id_env: "TELEGRAM_CHAT_ID"
     notify_back_in_stock: false
+    notify_new_special_deal: false
     type: "html"
     base_url: "https://www.incehesap.com"
     use_playwright: false
@@ -304,6 +308,7 @@ sites:
     runner: "local"
     telegram_chat_id_env: "TELEGRAM_CHAT_ID"
     notify_back_in_stock: false
+    notify_new_special_deal: false
     type: "html"
     base_url: "https://www.sinerji.gen.tr"
     use_playwright: false
@@ -368,6 +373,7 @@ sites:
     runner: "github"
     telegram_chat_id_env: "TELEGRAM_CHAT_ID"
     notify_back_in_stock: false
+    notify_new_special_deal: false
     type: "html"
     base_url: "https://www.tebilon.com"
     use_playwright: false
@@ -436,6 +442,7 @@ sites:
     runner: "github"
     telegram_chat_id_env: "TELEGRAM_CHAT_ID"
     notify_back_in_stock: false
+    notify_new_special_deal: false
     type: "html"
     base_url: "https://www.gamegaraj.com"
     use_playwright: false
@@ -501,6 +508,7 @@ sites:
     runner: "local"
     telegram_chat_id_env: "TELEGRAM_CHAT_ID"
     notify_back_in_stock: false
+    notify_new_special_deal: false
     type: "html"
     base_url: "https://www.teknobiyotik.com"
     use_playwright: false
@@ -549,6 +557,7 @@ sites:
     runner: "github"
     telegram_chat_id_env: "TELEGRAM_CHAT_ID"
     notify_back_in_stock: false
+    notify_new_special_deal: false
     type: "html"
     base_url: "https://pckolik.com.tr"
     use_playwright: false
@@ -605,6 +614,7 @@ sites:
     runner: "local"
     telegram_chat_id_env: "TELEGRAM_CHAT_ID"
     notify_back_in_stock: false
+    notify_new_special_deal: false
     type: "html"
     base_url: "https://www.teknosa.com"
     use_playwright: false
@@ -648,6 +658,7 @@ sites:
     runner: "local"
     telegram_chat_id_env: "TELEGRAM_CHAT_ID"
     notify_back_in_stock: false
+    notify_new_special_deal: false
     type: "html"
     base_url: "https://www.mediamarkt.com.tr"
     use_playwright: false
@@ -716,6 +727,7 @@ sites:
     runner: "github"
     telegram_chat_id_env: "TELEGRAM_CHAT_ID"
     notify_back_in_stock: false
+    notify_new_special_deal: false
     type: "html"
     base_url: "https://www.monsternotebook.com.tr"
     use_playwright: false
@@ -752,6 +764,7 @@ sites:
     runner: "github"
     telegram_chat_id_env: "TELEGRAM_CHAT_ID"
     notify_back_in_stock: false
+    notify_new_special_deal: false
     type: "html"
     base_url: "https://inventus.com.tr"
     use_playwright: false
@@ -812,6 +825,7 @@ sites:
     runner: "github"
     telegram_chat_id_env: "TELEGRAM_CHAT_ID"
     notify_back_in_stock: false
+    notify_new_special_deal: false
     type: "html"
     base_url: "https://www.vizyonbilgisayar.com"
     use_playwright: false
@@ -876,6 +890,7 @@ sites:
     runner: "github"
     telegram_chat_id_env: "TELEGRAM_CHAT_ID"
     notify_back_in_stock: false
+    notify_new_special_deal: false
     type: "html"
     base_url: "https://www.novabilgisayar.com"
     use_playwright: false

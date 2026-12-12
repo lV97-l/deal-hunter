@@ -92,6 +92,8 @@ async def test_new_special_deal_alert_turkish_keywords() -> None:
         assert ev_normal is None
 
         # New product with uppercase Turkish "WEB'E ÖZEL" badge -> NEW_SPECIAL_DEAL
+        special_site = _site_cfg()
+        special_site.notify_new_special_deal = True
         _, ev_special = await analyzer.evaluate(
             _scraped(
                 external_id="special-1",
@@ -101,7 +103,7 @@ async def test_new_special_deal_alert_turkish_keywords() -> None:
                 badges=["WEB'E ÖZEL"],
                 scraped_at=t0,
             ),
-            _site_cfg(),
+            special_site,
             _category_cfg(),
         )
         assert ev_special is not None

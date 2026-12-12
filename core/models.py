@@ -110,7 +110,7 @@ class SiteConfig(BaseModel):
     min_discount_percent: float | None = None
     max_discount_percent: float | None = None
     notify_back_in_stock: bool = False
-    notify_new_special_deal: bool = True
+    notify_new_special_deal: bool = False
     use_playwright: bool = False
     playwright_fallback: bool = True
     interval_seconds: int = 180
