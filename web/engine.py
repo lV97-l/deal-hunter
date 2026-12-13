@@ -86,9 +86,21 @@ def canonicalize_category(category: str, domain: str) -> str:
             return "Hazır Sistem"
         return category.strip()
     if domain == "fashion":
+        if "ayakkabi" in norm:
+            return "Ayakkabı"
+        if "canta" in norm:
+            return "Çanta"
+        if any(k in norm for k in ("tisort", "t-shirt", "bluz")) or re.search(r"\btop\b", norm):
+            return "Tişört & Bluz"
+        if "sweatshirt" in norm or "sweat" in norm or "hoodie" in norm:
+            return "Sweatshirt"
+        if "gomlek" in norm:
+            return "Gömlek"
+        if re.search(r"\bsort\b", norm) or "bermuda" in norm:
+            return "Şort"
         if "elbise" in norm or "etek" in norm:
             return "Elbise & Etek"
-        if any(k in norm for k in ("triko", "kazak", "hirka", "sweatshirt", "suveter")):
+        if any(k in norm for k in ("triko", "kazak", "hirka", "suveter")):
             return "Kazak & Triko"
         if any(k in norm for k in ("kaban", "mont", "dis giyim")):
             return "Mont & Kaban"
@@ -98,6 +110,26 @@ def canonicalize_category(category: str, domain: str) -> str:
             return "Pantolon & Jean"
         return category.strip()
     return category.strip()
+
+
+def detect_fashion_gender(raw_category: str, url: str, title: str, domain: str) -> str:
+    """Return 'women', 'men', or '' (non-fashion) for a product."""
+    if domain != "fashion":
+        return ""
+    cat_norm = normalize_text(raw_category)
+    if "erkek" in cat_norm:
+        return "men"
+    if "kadin" in cat_norm:
+        return "women"
+    url_low = (url or "").lower()
+    if any(tok in url_low for tok in ("/erkek", "-erkek", "erkek-")):
+        return "men"
+    if any(tok in url_low for tok in ("/kadin", "-kadin", "kadin-")):
+        return "women"
+    title_norm = normalize_text(title)
+    if "erkek " in title_norm or title_norm.endswith(" erkek"):
+        return "men"
+    return "women"
 
 
 def _parse_iso(ts: str | None) -> datetime | None:
@@ -130,6 +162,7 @@ class IndexedProduct:
     external_id: str
     domain: str  # "pc" | "fashion"
     category: str
+    gender: str  # "women" | "men" | ""
     title: str
     url: str
     image_url: str | None
@@ -157,6 +190,7 @@ class IndexedProduct:
             "external_id": self.external_id,
             "domain": self.domain,
             "category": self.category,
+            "gender": self.gender,
             "title": self.title,
             "url": self.url,
             "image_url": self.image_url,
@@ -476,10 +510,12 @@ class SearchEngine:
                 if domain == "pc" and (price < 100.0 or is_unwanted_pc_accessory(title, raw_category)):
                     continue
                 category = canonicalize_category(raw_category, domain)
+                gender = detect_fashion_gender(raw_category, url, title, domain)
                 url_path = urllib.parse.urlparse(url).path
                 specs = extract_pc_specs(title, url, raw_category) if domain == "pc" else {}
                 spec_tokens = " ".join(specs.values())
-                blob = normalize_text(f"{title} {url_path} {raw_category} {category} {site} {spec_tokens}")
+                gender_token = "erkek" if gender == "men" else ("kadin" if gender == "women" else "")
+                blob = normalize_text(f"{title} {url_path} {raw_category} {category} {gender_token} {site} {spec_tokens}")
 
                 raw_image_url = row["image_url"]
                 if raw_image_url and "/frontend/img/icon/" in str(raw_image_url).lower():
@@ -498,6 +534,7 @@ class SearchEngine:
                     external_id=ext_id,
                     domain=domain,
                     category=category,
+                    gender=gender,
                     title=title,
                     url=url,
                     image_url=raw_image_url,
@@ -668,6 +705,7 @@ class SearchEngine:
         domain: str = "all",
         site: str = "",
         category: str = "",
+        gender: str = "all",
         min_price: float | None = None,
         max_price: float | None = None,
         in_stock_only: bool = True,
@@ -699,6 +737,8 @@ class SearchEngine:
         base_matched: list[IndexedProduct] = []
         for p in pool:
             if domain in ("pc", "fashion") and p.domain != domain:
+                continue
+            if gender in ("women", "men") and p.domain == "fashion" and p.gender != gender:
                 continue
             if in_stock_only and not p.in_stock:
                 continue

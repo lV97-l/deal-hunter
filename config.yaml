@@ -946,7 +946,7 @@ sites:
         max_pages: 2
         page_param: "sayfa"
 
-  # --- WOMEN'S FASHION ("Deal Hunter Kıyafet" - 25% min discount) ---
+  # --- FASHION: KADIN & ERKEK ("Deal Hunter Kıyafet" - 25% min discount) ---
 
   # 10. Koton (GitHub Actions)
   - name: "koton"
@@ -974,20 +974,60 @@ sites:
       badge: ".product-campaign-label"
       id_attr: "data-pk"
     categories:
-      - name: "Elbise"
+      - name: "Kadın - Elbise"
         url: "https://www.koton.com/kadin-elbise/"
-        max_pages: 3
+        max_pages: 2
         page_param: "page"
-      - name: "Mont & Kaban"
+      - name: "Kadın - Mont & Kaban"
         url: "https://www.koton.com/kadin-mont/"
-        max_pages: 3
+        max_pages: 2
         page_param: "page"
-      - name: "Kazak & Süveter"
+      - name: "Kadın - Kazak & Süveter"
         url: "https://www.koton.com/kadin-kazak-suveter/"
-        max_pages: 3
+        max_pages: 2
+        page_param: "page"
+      - name: "Kadın - Tişört & Bluz"
+        url: "https://www.koton.com/kadin-tisort/"
+        max_pages: 2
+        page_param: "page"
+      - name: "Kadın - Gömlek"
+        url: "https://www.koton.com/kadin-gomlek/"
+        max_pages: 2
+        page_param: "page"
+      - name: "Kadın - Sweatshirt"
+        url: "https://www.koton.com/kadin-sweatshirt/"
+        max_pages: 2
+        page_param: "page"
+      - name: "Kadın - Şort"
+        url: "https://www.koton.com/kadin-sort/"
+        max_pages: 2
+        page_param: "page"
+      - name: "Kadın - Çanta"
+        url: "https://www.koton.com/kadin-canta/"
+        max_pages: 2
+        page_param: "page"
+      - name: "Erkek - Tişört"
+        url: "https://www.koton.com/erkek-tisort/"
+        max_pages: 2
+        page_param: "page"
+      - name: "Erkek - Gömlek"
+        url: "https://www.koton.com/erkek-gomlek/"
+        max_pages: 2
+        page_param: "page"
+      - name: "Erkek - Sweatshirt"
+        url: "https://www.koton.com/erkek-sweatshirt/"
+        max_pages: 2
+        page_param: "page"
+      - name: "Erkek - Pantolon"
+        url: "https://www.koton.com/erkek-pantolon/"
+        max_pages: 2
+        page_param: "page"
+      - name: "Erkek - Mont & Kaban"
+        url: "https://www.koton.com/erkek-mont/"
+        max_pages: 2
         page_param: "page"
 
-  # 11. DeFacto Kadın (GitHub Actions)
+  # 11. DeFacto (GitHub Actions)
   - name: "defacto"
     enabled: true
     runner: "github"
@@ -1013,20 +1053,68 @@ sites:
       badge: ".product-card__badge"
       id_attr: "data-variantid"
     categories:
-      - name: "Elbise"
+      - name: "Kadın - Elbise"
         url: "https://www.defacto.com.tr/kadin-elbise"
-        max_pages: 3
+        max_pages: 2
         page_param: "page"
-      - name: "Dış Giyim"
+      - name: "Kadın - Dış Giyim"
         url: "https://www.defacto.com.tr/kadin-dis-giyim"
-        max_pages: 3
+        max_pages: 2
         page_param: "page"
-      - name: "Pantolon"
+      - name: "Kadın - Pantolon"
         url: "https://www.defacto.com.tr/kadin-pantolon"
-        max_pages: 3
+        max_pages: 2
+        page_param: "page"
+      - name: "Kadın - Tişört"
+        url: "https://www.defacto.com.tr/kadin-tisort"
+        max_pages: 2
+        page_param: "page"
+      - name: "Kadın - Gömlek"
+        url: "https://www.defacto.com.tr/kadin-gomlek"
+        max_pages: 2
+        page_param: "page"
+      - name: "Kadın - Sweatshirt"
+        url: "https://www.defacto.com.tr/kadin-sweatshirt"
+        max_pages: 2
+        page_param: "page"
+      - name: "Kadın - Şort"
+        url: "https://www.defacto.com.tr/kadin-sort"
+        max_pages: 2
+        page_param: "page"
+      - name: "Kadın - Ayakkabı"
+        url: "https://www.defacto.com.tr/kadin-ayakkabi"
+        max_pages: 2
+        page_param: "page"
+      - name: "Kadın - Çanta"
+        url: "https://www.defacto.com.tr/kadin-canta"
+        max_pages: 2
+        page_param: "page"
+      - name: "Erkek - Tişört"
+        url: "https://www.defacto.com.tr/erkek-tisort"
+        max_pages: 2
+        page_param: "page"
+      - name: "Erkek - Gömlek"
+        url: "https://www.defacto.com.tr/erkek-gomlek"
+        max_pages: 2
+        page_param: "page"
+      - name: "Erkek - Sweatshirt"
+        url: "https://www.defacto.com.tr/erkek-sweatshirt"
+        max_pages: 2
+        page_param: "page"
+      - name: "Erkek - Pantolon"
+        url: "https://www.defacto.com.tr/erkek-pantolon"
+        max_pages: 2
+        page_param: "page"
+      - name: "Erkek - Dış Giyim"
+        url: "https://www.defacto.com.tr/erkek-dis-giyim"
+        max_pages: 2
+        page_param: "page"
+      - name: "Erkek - Ayakkabı"
+        url: "https://www.defacto.com.tr/erkek-ayakkabi"
+        max_pages: 2
         page_param: "page"
 
-  # 12. İpekyol (GitHub Actions)
+  # 12. İpekyol (GitHub Actions - Kadın)
   - name: "ipekyol"
     enabled: true
     runner: "github"
@@ -1052,24 +1140,48 @@ sites:
       badge: "[data-test-id='product_discount_rate']"
       id_attr: null
     categories:
-      - name: "Elbise"
+      - name: "Kadın - Elbise"
         url: "https://www.ipekyol.com.tr/giyim/elbise-modelleri"
         max_pages: 2
         page_param: "page"
-      - name: "Ceket & Blazer"
+      - name: "Kadın - Ceket & Blazer"
         url: "https://www.ipekyol.com.tr/giyim/tum-ceket-modelleri"
         max_pages: 2
         page_param: "page"
-      - name: "Pantolon"
+      - name: "Kadın - Pantolon"
         url: "https://www.ipekyol.com.tr/giyim/pantolon-modelleri"
         max_pages: 2
         page_param: "page"
-      - name: "Kazak & Triko"
+      - name: "Kadın - Kazak & Triko"
         url: "https://www.ipekyol.com.tr/giyim/triko-modelleri"
         max_pages: 1
         page_param: null
+      - name: "Kadın - Tişört"
+        url: "https://www.ipekyol.com.tr/giyim/tisort-modelleri"
+        max_pages: 2
+        page_param: "page"
+      - name: "Kadın - Bluz"
+        url: "https://www.ipekyol.com.tr/giyim/bluz-modelleri"
+        max_pages: 2
+        page_param: "page"
+      - name: "Kadın - Gömlek"
+        url: "https://www.ipekyol.com.tr/giyim/gomlek-modelleri"
+        max_pages: 2
+        page_param: "page"
+      - name: "Kadın - Sweatshirt"
+        url: "https://www.ipekyol.com.tr/giyim/sweatshirt-modelleri"
+        max_pages: 2
+        page_param: "page"
+      - name: "Kadın - Ayakkabı"
+        url: "https://www.ipekyol.com.tr/ayakkabi-modelleri"
+        max_pages: 2
+        page_param: "page"
+      - name: "Kadın - Çanta"
+        url: "https://www.ipekyol.com.tr/aksesuar/canta-cuzdan-modelleri"
+        max_pages: 2
+        page_param: "page"
 
-  # 13. Beymen Club Kadın (GitHub Actions)
+  # 13. Beymen Club (GitHub Actions)
   - name: "beymenclub"
     enabled: true
     runner: "github"
@@ -1095,20 +1207,68 @@ sites:
       badge: ".m-productCard__campaignDesc"
       id_attr: null
     categories:
-      - name: "Ceket"
+      - name: "Kadın - Ceket"
         url: "https://www.beymenclub.com/tr/kadin-giyim-ceket-30133"
         max_pages: 2
         page_param: "sayfa"
-      - name: "Triko & Kazak"
+      - name: "Kadın - Triko & Kazak"
         url: "https://www.beymenclub.com/tr/kadin-giyim-triko-30141"
         max_pages: 2
         page_param: "sayfa"
-      - name: "Mont"
+      - name: "Kadın - Mont"
         url: "https://www.beymenclub.com/tr/kadin-giyim-dis-giyim-mont-30268"
         max_pages: 2
         page_param: "sayfa"
+      - name: "Kadın - Tişört & Sweatshirt"
+        url: "https://www.beymenclub.com/tr/kadin-giyim-t-shirt-sweat-shirt-30291"
+        max_pages: 2
+        page_param: "sayfa"
+      - name: "Kadın - Gömlek & Bluz"
+        url: "https://www.beymenclub.com/tr/kadin-giyim-gomlek-bluz-30137"
+        max_pages: 2
+        page_param: "sayfa"
+      - name: "Kadın - Ayakkabı"
+        url: "https://www.beymenclub.com/tr/kadin-ayakkabi-30073"
+        max_pages: 2
+        page_param: "sayfa"
+      - name: "Kadın - Çanta"
+        url: "https://www.beymenclub.com/tr/kadin-canta-30074"
+        max_pages: 2
+        page_param: "sayfa"
+      - name: "Erkek - Ceket"
+        url: "https://www.beymenclub.com/tr/erkek-giyim-ceket-30174"
+        max_pages: 2
+        page_param: "sayfa"
+      - name: "Erkek - Mont"
+        url: "https://www.beymenclub.com/tr/erkek-giyim-dis-giyim-mont-30267"
+        max_pages: 2
+        page_param: "sayfa"
+      - name: "Erkek - Triko"
+        url: "https://www.beymenclub.com/tr/erkek-giyim-triko-30181"
+        max_pages: 2
+        page_param: "sayfa"
+      - name: "Erkek - Tişört & Sweatshirt"
+        url: "https://www.beymenclub.com/tr/erkek-giyim-t-shirt-sweat-shirt-30434"
+        max_pages: 2
+        page_param: "sayfa"
+      - name: "Erkek - Gömlek"
+        url: "https://www.beymenclub.com/tr/erkek-giyim-gomlek-30175"
+        max_pages: 2
+        page_param: "sayfa"
+      - name: "Erkek - Pantolon"
+        url: "https://www.beymenclub.com/tr/erkek-giyim-pantolon-sort-pantolon-30454"
+        max_pages: 2
+        page_param: "sayfa"
+      - name: "Erkek - Ayakkabı"
+        url: "https://www.beymenclub.com/tr/erkek-ayakkabi-30079"
+        max_pages: 2
+        page_param: "sayfa"
+      - name: "Erkek - Çanta"
+        url: "https://www.beymenclub.com/tr/erkek-canta-30078"
+        max_pages: 2
+        page_param: "sayfa"
 
-  # 14. LC Waikiki Kadın (Local Hybrid - Cloudflare)
+  # 14. LC Waikiki (Local Hybrid - Cloudflare)
   - name: "lcw"
     enabled: true
     runner: "local"
@@ -1133,20 +1293,68 @@ sites:
       image: "img.product-image-swipable__image"
       id_attr: "data-optionid"
     categories:
-      - name: "Elbise & Etek İndirim"
+      - name: "Kadın - Elbise & Etek"
         url: "https://www.lcw.com/kampanyalar/elbise-ve-etek-modellerinde-indirim-kadin"
         max_pages: 2
         page_param: "sayfa"
-      - name: "Dış Giyim İndirim"
+      - name: "Kadın - Dış Giyim"
         url: "https://www.lcw.com/kampanyalar/dis-giyim-modellerinde-indirim-kadin"
         max_pages: 2
         page_param: "sayfa"
-      - name: "Triko İndirim"
+      - name: "Kadın - Triko"
         url: "https://www.lcw.com/kampanyalar/triko-modellerinde-indirim-kadin"
         max_pages: 2
         page_param: "sayfa"
+      - name: "Kadın - Tişört"
+        url: "https://www.lcw.com/kadin-tisort-t-348"
+        max_pages: 2
+        page_param: "sayfa"
+      - name: "Kadın - Gömlek"
+        url: "https://www.lcw.com/kadin-gomlek-t-176"
+        max_pages: 2
+        page_param: "sayfa"
+      - name: "Kadın - Sweatshirt"
+        url: "https://www.lcw.com/kadin-sweatshirt-t-303"
+        max_pages: 2
+        page_param: "sayfa"
+      - name: "Kadın - Şort"
+        url: "https://www.lcw.com/kadin-sort-t-319"
+        max_pages: 2
+        page_param: "sayfa"
+      - name: "Kadın - Çanta"
+        url: "https://www.lcw.com/kadin-canta-t-126"
+        max_pages: 2
+        page_param: "sayfa"
+      - name: "Erkek - Tişört"
+        url: "https://www.lcw.com/erkek-tisort-t-345"
+        max_pages: 2
+        page_param: "sayfa"
+      - name: "Erkek - Gömlek"
+        url: "https://www.lcw.com/erkek-gomlek-t-158"
+        max_pages: 2
+        page_param: "sayfa"
+      - name: "Erkek - Sweatshirt"
+        url: "https://www.lcw.com/erkek-sweatshirt-t-300"
+        max_pages: 2
+        page_param: "sayfa"
+      - name: "Erkek - Pantolon"
+        url: "https://www.lcw.com/erkek-pantolon-t-260"
+        max_pages: 2
+        page_param: "sayfa"
+      - name: "Erkek - Dış Giyim"
+        url: "https://www.lcw.com/erkek-dis-giyim-t-1005"
+        max_pages: 2
+        page_param: "sayfa"
+      - name: "Erkek - Şort"
+        url: "https://www.lcw.com/erkek-sort-t-316"
+        max_pages: 2
+        page_param: "sayfa"
+      - name: "Erkek - Çanta"
+        url: "https://www.lcw.com/erkek-canta-t-114"
+        max_pages: 2
+        page_param: "sayfa"
 
-  # 15. Dilvin (Local Hybrid - Cloudflare)
+  # 15. Dilvin (Local Hybrid - Cloudflare - Kadın)
   - name: "dilvin"
     enabled: true
     runner: "local"
@@ -1171,20 +1379,40 @@ sites:
       image: "img.img-responsive"
       id_attr: "data-prdid"
     categories:
-      - name: "Elbise"
+      - name: "Kadın - Elbise"
         url: "https://www.dilvin.com.tr/kadin-elbise-modelleri"
         max_pages: 2
         page_param: "rpg"
-      - name: "Kazak"
+      - name: "Kadın - Kazak"
         url: "https://www.dilvin.com.tr/kadin-kazak"
         max_pages: 2
         page_param: "rpg"
-      - name: "Ceket"
+      - name: "Kadın - Ceket"
         url: "https://www.dilvin.com.tr/kadin-ceket-modelleri"
         max_pages: 2
         page_param: "rpg"
+      - name: "Kadın - Tişört"
+        url: "https://www.dilvin.com.tr/kadin-tisort-modelleri"
+        max_pages: 2
+        page_param: "rpg"
+      - name: "Kadın - Gömlek"
+        url: "https://www.dilvin.com.tr/kadin-gomlek-modelleri"
+        max_pages: 2
+        page_param: "rpg"
+      - name: "Kadın - Sweatshirt"
+        url: "https://www.dilvin.com.tr/kadin-sweatshirt-modelleri"
+        max_pages: 2
+        page_param: "rpg"
+      - name: "Kadın - Şort"
+        url: "https://www.dilvin.com.tr/sort-modelleri"
+        max_pages: 2
+        page_param: "rpg"
+      - name: "Kadın - Çanta"
+        url: "https://www.dilvin.com.tr/canta-modelleri"
+        max_pages: 2
+        page_param: "rpg"
 
-  # 16. Mavi Kadın (Local Hybrid - Cloudflare)
+  # 16. Mavi (Local Hybrid - Cloudflare)
   - name: "mavi"
     enabled: true
     runner: "local"
@@ -1210,20 +1438,60 @@ sites:
       badge: ".product-list-card-info-top-badge"
       id_attr: null
     categories:
-      - name: "Jean"
+      - name: "Kadın - Jean"
         url: "https://www.mavi.com/kadin/jean/c/1"
-        max_pages: 3
+        max_pages: 2
         page_param: "page"
-      - name: "Triko"
+      - name: "Kadın - Triko"
         url: "https://www.mavi.com/kadin/triko/c/1"
-        max_pages: 3
+        max_pages: 2
         page_param: "page"
-      - name: "Pantolon"
+      - name: "Kadın - Pantolon"
         url: "https://www.mavi.com/kadin/pantolon/c/1"
-        max_pages: 3
+        max_pages: 2
+        page_param: "page"
+      - name: "Kadın - Tişört"
+        url: "https://www.mavi.com/kadin/tisort/c/1"
+        max_pages: 2
+        page_param: "page"
+      - name: "Kadın - Gömlek"
+        url: "https://www.mavi.com/kadin/gomlek/c/1"
+        max_pages: 2
+        page_param: "page"
+      - name: "Kadın - Sweatshirt"
+        url: "https://www.mavi.com/kadin/sweatshirt/c/1"
+        max_pages: 2
+        page_param: "page"
+      - name: "Kadın - Çanta"
+        url: "https://www.mavi.com/kadin/canta/c/1"
+        max_pages: 2
+        page_param: "page"
+      - name: "Erkek - Jean"
+        url: "https://www.mavi.com/erkek/jean/c/2"
+        max_pages: 2
+        page_param: "page"
+      - name: "Erkek - Pantolon"
+        url: "https://www.mavi.com/erkek/pantolon/c/2"
+        max_pages: 2
+        page_param: "page"
+      - name: "Erkek - Tişört"
+        url: "https://www.mavi.com/erkek/tisort/c/2"
+        max_pages: 2
+        page_param: "page"
+      - name: "Erkek - Gömlek"
+        url: "https://www.mavi.com/erkek/gomlek/c/2"
+        max_pages: 2
+        page_param: "page"
+      - name: "Erkek - Sweatshirt"
+        url: "https://www.mavi.com/erkek/sweatshirt/c/2"
+        max_pages: 2
+        page_param: "page"
+      - name: "Erkek - Ceket"
+        url: "https://www.mavi.com/erkek/ceket/c/2"
+        max_pages: 2
         page_param: "page"
 
-  # 17. Twist (Local Hybrid - Cloudflare)
+  # 17. Twist (Local Hybrid - Cloudflare - Kadın)
   - name: "twist"
     enabled: true
     runner: "local"
@@ -1249,20 +1517,40 @@ sites:
       badge: "[data-test-id='product_discount_rate']"
       id_attr: null
     categories:
-      - name: "Elbise"
+      - name: "Kadın - Elbise"
         url: "https://www.twist.com.tr/elbise-modelleri"
         max_pages: 2
         page_param: "page"
-      - name: "Ceket"
+      - name: "Kadın - Ceket"
         url: "https://www.twist.com.tr/kadin-ceket-modelleri"
         max_pages: 2
         page_param: "page"
-      - name: "Triko & Kazak"
+      - name: "Kadın - Triko & Kazak"
         url: "https://www.twist.com.tr/kadin-triko-kazak"
         max_pages: 2
         page_param: "page"
+      - name: "Kadın - Bluz"
+        url: "https://www.twist.com.tr/bluz-modelleri"
+        max_pages: 2
+        page_param: "page"
+      - name: "Kadın - Gömlek"
+        url: "https://www.twist.com.tr/kadin-gomlek-modelleri"
+        max_pages: 2
+        page_param: "page"
+      - name: "Kadın - Sweatshirt"
+        url: "https://www.twist.com.tr/kadin-sweatshirt-modelleri"
+        max_pages: 2
+        page_param: "page"
+      - name: "Kadın - Ayakkabı"
+        url: "https://www.twist.com.tr/ayakkabi"
+        max_pages: 2
+        page_param: "page"
+      - name: "Kadın - Çanta"
+        url: "https://www.twist.com.tr/aksesuar/kadin-canta-modelleri"
+        max_pages: 2
+        page_param: "page"
 
-  # 18. Zara Kadın (Inditex JSON API - GitHub Actions)
+  # 18. Zara (Inditex JSON API - GitHub Actions)
   - name: "zara"
     enabled: true
     runner: "github"
@@ -1280,16 +1568,44 @@ sites:
       Accept: "application/json"
       Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8"
     categories:
-      - name: "Elbise"
+      - name: "Kadın - Elbise"
         url: "https://www.zara.com/tr/tr/category/2490344/products?ajax=true"
-      - name: "Ceket"
+      - name: "Kadın - Ceket"
         url: "https://www.zara.com/tr/tr/category/2417770/products?ajax=true"
-      - name: "Kaban & Mont"
+      - name: "Kadın - Kaban & Mont"
         url: "https://www.zara.com/tr/tr/category/2419031/products?ajax=true"
-      - name: "Kazak & Hırka"
+      - name: "Kadın - Kazak & Hırka"
         url: "https://www.zara.com/tr/tr/category/2419846/products?ajax=true"
+      - name: "Kadın - Top & Bluz"
+        url: "https://www.zara.com/tr/tr/category/2637229/products?ajax=true"
+      - name: "Kadın - Gömlek"
+        url: "https://www.zara.com/tr/tr/category/2420368/products?ajax=true"
+      - name: "Kadın - Sweatshirt"
+        url: "https://www.zara.com/tr/tr/category/2419181/products?ajax=true"
+      - name: "Kadın - Şort"
+        url: "https://www.zara.com/tr/tr/category/2798951/products?ajax=true"
+      - name: "Kadın - Ayakkabı"
+        url: "https://www.zara.com/tr/tr/category/2419159/products?ajax=true"
+      - name: "Kadın - Çanta"
+        url: "https://www.zara.com/tr/tr/category/2417678/products?ajax=true"
+      - name: "Erkek - Tişört"
+        url: "https://www.zara.com/tr/tr/category/2578528/products?ajax=true"
+      - name: "Erkek - Gömlek"
+        url: "https://www.zara.com/tr/tr/category/2431993/products?ajax=true"
+      - name: "Erkek - Sweatshirt"
+        url: "https://www.zara.com/tr/tr/category/2732450/products?ajax=true"
+      - name: "Erkek - Kazak"
+        url: "https://www.zara.com/tr/tr/category/2432264/products?ajax=true"
+      - name: "Erkek - Pantolon"
+        url: "https://www.zara.com/tr/tr/category/2432095/products?ajax=true"
+      - name: "Erkek - Ceket & Mont"
+        url: "https://www.zara.com/tr/tr/category/2537410/products?ajax=true"
+      - name: "Erkek - Şort"
+        url: "https://www.zara.com/tr/tr/category/2716356/products?ajax=true"
+      - name: "Erkek - Ayakkabı"
+        url: "https://www.zara.com/tr/tr/category/2626196/products?ajax=true"
 
-  # 19. Bershka Kadın (Inditex JSON API - GitHub Actions)
+  # 19. Bershka (Inditex JSON API - GitHub Actions)
   - name: "bershka"
     enabled: true
     runner: "github"
@@ -1307,14 +1623,38 @@ sites:
       Accept: "application/json"
       Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8"
     categories:
-      - name: "Ceket"
+      - name: "Kadın - Ceket"
         url: "https://www.bershka.com/itxrest/3/catalog/store/44109521/40259537/category/1010193212/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
-      - name: "Kazak & Sweatshirt"
-        url: "https://www.bershka.com/itxrest/3/catalog/store/44109521/40259537/category/1010874653/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
-      - name: "Pantolon & Jean"
+      - name: "Kadın - Kazak & Hırka"
+        url: "https://www.bershka.com/itxrest/3/catalog/store/44109521/40259537/category/1010193223/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Kadın - Pantolon & Jean"
         url: "https://www.bershka.com/itxrest/3/catalog/store/44109521/40259537/category/1010874652/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Kadın - Tişört"
+        url: "https://www.bershka.com/itxrest/3/catalog/store/44109521/40259537/category/1010193217/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Kadın - Gömlek"
+        url: "https://www.bershka.com/itxrest/3/catalog/store/44109521/40259537/category/1010193221/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Kadın - Sweatshirt"
+        url: "https://www.bershka.com/itxrest/3/catalog/store/44109521/40259537/category/1010193222/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Kadın - Şort"
+        url: "https://www.bershka.com/itxrest/3/catalog/store/44109521/40259537/category/1010194517/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Kadın - Ayakkabı"
+        url: "https://www.bershka.com/itxrest/3/catalog/store/44109521/40259537/category/1010193192/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Kadın - Çanta"
+        url: "https://www.bershka.com/itxrest/3/catalog/store/44109521/40259537/category/1010618258/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Erkek - Tişört"
+        url: "https://www.bershka.com/itxrest/3/catalog/store/44109521/40259537/category/1010193239/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Erkek - Gömlek"
+        url: "https://www.bershka.com/itxrest/3/catalog/store/44109521/40259537/category/1010835088/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Erkek - Sweatshirt"
+        url: "https://www.bershka.com/itxrest/3/catalog/store/44109521/40259537/category/1010193244/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Erkek - Pantolon"
+        url: "https://www.bershka.com/itxrest/3/catalog/store/44109521/40259537/category/1010193241/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Erkek - Ceket & Mont"
+        url: "https://www.bershka.com/itxrest/3/catalog/store/44109521/40259537/category/1010193546/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Erkek - Ayakkabı"
+        url: "https://www.bershka.com/itxrest/3/catalog/store/44109521/40259537/category/1010834568/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
 
-  # 20. Pull&Bear Kadın (Inditex JSON API - GitHub Actions)
+  # 20. Pull&Bear (Inditex JSON API - GitHub Actions)
   - name: "pullandbear"
     enabled: true
     runner: "github"
@@ -1332,16 +1672,38 @@ sites:
       Accept: "application/json"
       Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8"
     categories:
-      - name: "Kabanlar"
+      - name: "Kadın - Kabanlar"
         url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030441309/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
-      - name: "Elbise & Etek"
+      - name: "Kadın - Elbise & Etek"
         url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030626970/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
-      - name: "Pantolon & Kot"
+      - name: "Kadın - Pantolon & Kot"
         url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030626971/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
-      - name: "Ceket & Mont"
+      - name: "Kadın - Ceket & Mont"
         url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030626476/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Kadın - Tişört"
+        url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030204631/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Kadın - Gömlek"
+        url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030204645/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Kadın - Sweatshirt"
+        url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030204660/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Kadın - Şort"
+        url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030463024/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Kadın - Ayakkabı"
+        url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030204579/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Kadın - Çanta"
+        url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030207021/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Erkek - Tişört"
+        url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030204791/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Erkek - Gömlek"
+        url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030204766/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Erkek - Sweatshirt"
+        url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030204822/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Erkek - Pantolon"
+        url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030204719/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Erkek - Ceket & Mont"
+        url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030204837/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
 
-  # 21. Stradivarius Kadın (Inditex JSON API - GitHub Actions)
+  # 21. Stradivarius (Inditex JSON API - GitHub Actions - Kadın)
   - name: "stradivarius"
     enabled: true
     runner: "github"
@@ -1359,14 +1721,24 @@ sites:
       Accept: "application/json"
       Accept-Language: "tr-TR,tr;q=0.9,en-US;q=0.8"
     categories:
-      - name: "Ceket"
+      - name: "Kadın - Ceket"
         url: "https://www.stradivarius.com/itxrest/3/catalog/store/54009571/50331084/category/1020629923/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
-      - name: "Kaban"
+      - name: "Kadın - Kaban"
         url: "https://www.stradivarius.com/itxrest/3/catalog/store/54009571/50331084/category/1020712756/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
-      - name: "Kazak & Hırka"
+      - name: "Kadın - Kazak & Hırka"
         url: "https://www.stradivarius.com/itxrest/3/catalog/store/54009571/50331084/category/1020645422/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
-      - name: "Şişme Mont"
+      - name: "Kadın - Şişme Mont"
         url: "https://www.stradivarius.com/itxrest/3/catalog/store/54009571/50331084/category/1020257517/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Kadın - Tişört"
+        url: "https://www.stradivarius.com/itxrest/3/catalog/store/54009571/50331084/category/1476112/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Kadın - Gömlek & Bluz"
+        url: "https://www.stradivarius.com/itxrest/3/catalog/store/54009571/50331084/category/1390575/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Kadın - Şort"
+        url: "https://www.stradivarius.com/itxrest/3/catalog/store/54009571/50331084/category/1020377541/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Kadın - Ayakkabı"
+        url: "https://www.stradivarius.com/itxrest/3/catalog/store/54009571/50331084/category/1390568/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Kadın - Çanta"
+        url: "https://www.stradivarius.com/itxrest/3/catalog/store/54009571/50331084/category/1020448458/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
 
   # Example disabled JSON API site template demonstrating ApiScraper usage
   - name: "example_api_store"

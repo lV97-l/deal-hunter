@@ -763,6 +763,47 @@ def test_special_edition_protected_from_fake_and_median_inflation(tmp_path: Path
     assert "s1" not in atl_ids
 
 
+def test_fashion_new_categories_and_gender_filter(tmp_path: Path) -> None:
+    from web.engine import canonicalize_category, detect_fashion_gender
+
+    assert canonicalize_category("Kadın - Tişört & Bluz", "fashion") == "Tişört & Bluz"
+    assert canonicalize_category("Erkek - Gömlek", "fashion") == "Gömlek"
+    assert canonicalize_category("Erkek - Sweatshirt", "fashion") == "Sweatshirt"
+    assert canonicalize_category("Kadın - Şort", "fashion") == "Şort"
+    assert canonicalize_category("Erkek - Ayakkabı", "fashion") == "Ayakkabı"
+    assert canonicalize_category("Kadın - Çanta", "fashion") == "Çanta"
+
+    assert detect_fashion_gender("Erkek - Tişört", "https://koton.com/p/1", "Basic Tişört", "fashion") == "men"
+    assert detect_fashion_gender("Kadın - Gömlek", "https://koton.com/p/2", "Oversize Gömlek", "fashion") == "women"
+    assert detect_fashion_gender("Pantolon", "https://mavi.com/erkek/pantolon/p/3", "Slim Pantolon", "fashion") == "men"
+    assert detect_fashion_gender("Elbise", "https://zara.com/p/4", "Midi Elbise", "fashion") == "women"
+
+    now = datetime.now(timezone.utc).isoformat()
+    local_db = tmp_path / "local.db"
+    github_db = tmp_path / "github.db"
+    watchlist_db = tmp_path / "watchlist.db"
+    _seed_db(
+        local_db,
+        products=[
+            ("koton", "f1", "Oversize Pamuk Tişört", "https://www.koton.com/kadin-tisort/1", None, "Kadın - Tişört & Bluz", 499.0, 1, "[]", now, now),
+            ("koton", "f2", "Slim Fit Erkek Tişört", "https://www.koton.com/erkek-tisort/2", None, "Erkek - Tişört", 449.0, 1, "[]", now, now),
+            ("defacto", "f3", "Spor Ayakkabı", "https://www.defacto.com.tr/erkek-ayakkabi/3", None, "Erkek - Ayakkabı", 1299.0, 1, "[]", now, now),
+        ],
+        history=[(1, 499.0, 1, now), (2, 449.0, 1, now), (3, 1299.0, 1, now)],
+    )
+    eng = SearchEngine(local_db=local_db, github_db=github_db, watchlist_db=watchlist_db)
+
+    all_f = eng.search(domain="fashion")
+    assert all_f["total"] == 3
+    men_f = eng.search(domain="fashion", gender="men")
+    assert {i["external_id"] for i in men_f["items"]} == {"f2", "f3"}
+    women_f = eng.search(domain="fashion", gender="women")
+    assert [i["external_id"] for i in women_f["items"]] == ["f1"]
+    tshirts = eng.search(domain="fashion", category="Tişört & Bluz")
+    assert {i["external_id"] for i in tshirts["items"]} == {"f1", "f2"}
+
+
+
 
 
 

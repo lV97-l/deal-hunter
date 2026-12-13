@@ -635,6 +635,35 @@
     }
     .qtoggle.on.tone-amber .qt-dot { background: var(--amber); }
 
+    .gender-seg {
+      display: none;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+      gap: 2px;
+    }
+    .gender-seg.show { display: inline-flex; }
+    .gender-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted-2);
+      padding: 4px 9px;
+      border-radius: 5px;
+      font-size: 0.76rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    }
+    .gender-btn:hover { color: var(--text); }
+    .gender-btn.active {
+      background: var(--surface-3);
+      border-color: rgba(255, 255, 255, 0.28);
+      color: var(--text);
+      font-weight: 600;
+    }
+
     .field {
       display: flex;
       flex-direction: column;
@@ -1629,6 +1658,12 @@
 
     <!-- Compact Single-Row Filter Toolbar (Category lives exclusively in the ribbon above) -->
     <section class="controls" id="controlsBar">
+      <div class="gender-seg" id="genderSeg" role="group" aria-label="Cinsiyet Filtresi">
+        <button class="gender-btn active" data-gender="all" onclick="setGenderFilter('all')">Tümü</button>
+        <button class="gender-btn" data-gender="women" onclick="setGenderFilter('women')">Kadın</button>
+        <button class="gender-btn" data-gender="men" onclick="setGenderFilter('men')">Erkek</button>
+      </div>
+
       <select class="ctrl-select" id="siteFilter" aria-label="Mağaza" onchange="onFilterChange()">
         <option value="">Tüm Mağazalar</option>
       </select>
@@ -1842,6 +1877,12 @@
       "Kazak & Triko": "knitwear",
       "Mont & Kaban": "coat",
       "Pantolon & Jean": "pants",
+      "Tişört & Bluz": "tshirt",
+      "Gömlek": "shirt",
+      "Sweatshirt": "sweatshirt",
+      "Şort": "shorts",
+      "Ayakkabı": "shoes",
+      "Çanta": "bag",
     };
 
     /* 1.5px stroke monochrome SVG icons for UI controls & clean fallback before Nano Banana assets load */
@@ -1862,6 +1903,12 @@
       knitwear: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8l4 4-2.5 3-1.5-1.5V20H8V9.5L6.5 11 4 8l4-4Z"/></svg>`,
       coat: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l4 5v13h-5v-9H9v9H4V8l4-5Z"/><path d="M12 3v9"/></svg>`,
       pants: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l1 18h-4.5L12 10 9.5 21H5L6 3Z"/></svg>`,
+      tshirt: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 4h7l4.5 3.5-2.2 3.2-2.3-1.4V20h-7V9.3L6.2 10.7 4 7.5 8.5 4Z"/><path d="M9.5 4a2.5 2.5 0 0 0 5 0"/></svg>`,
+      shirt: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8l4 4-2.4 3-1.6-1.2V20H8V9.8L6.4 11 4 8l4-4Z"/><path d="M12 4v16M9.5 4 12 7l2.5-3"/></svg>`,
+      sweatshirt: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 5.5 5 8l-2 7 3.2 1 1.3-4.5V20h9v-8.5l1.3 4.5 3.2-1-2-7-3.5-2.5"/><path d="M9 5.5a3 3 0 0 1 6 0c0 1.4-1.3 2.5-3 2.5s-3-1.1-3-2.5Z"/></svg>`,
+      shorts: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14l1.5 13H14l-2-5-2 5H3.5L5 5Z"/><line x1="5" y1="8.5" x2="19" y2="8.5"/></svg>`,
+      shoes: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16.5V11l4.5 1.5L11 9l4 3.5c2.2.8 4.8 1.2 6 2.5v2.5H3v-1Z"/><line x1="3" y1="15.5" x2="21" y2="15.5"/></svg>`,
+      bag: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M8.5 8V6.5a3.5 3.5 0 0 1 7 0V8"/></svg>`,
       chart: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15h4v-5h4v3h4"/></svg>`,
       external: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>`,
       bookmark: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>`,
@@ -1880,6 +1927,7 @@
       tab: "pc",
       dealsDomain: "all",
       category: "",
+      gender: "all",
       page: 1,
       view: localStorage.getItem("dh_view") === "list" ? "list" : "grid",
       meta: null,
@@ -1940,6 +1988,12 @@
       if (c.includes("kazak") || c.includes("triko")) return "knitwear";
       if (c.includes("mont") || c.includes("kaban")) return "coat";
       if (c.includes("pantolon") || c.includes("jean")) return "pants";
+      if (c.includes("tişört") || c.includes("tisort") || c.includes("bluz")) return "tshirt";
+      if (c.includes("gömlek") || c.includes("gomlek")) return "shirt";
+      if (c.includes("sweatshirt")) return "sweatshirt";
+      if (c.includes("şort") || c.includes("sort")) return "shorts";
+      if (c.includes("ayakkabı") || c.includes("ayakkabi")) return "shoes";
+      if (c.includes("çanta") || c.includes("canta")) return "bag";
       return "image";
     }
 
@@ -2076,6 +2130,14 @@
         if (wrap) wrap.style.display = showPcDealControls ? "inline-flex" : "none";
         if (!showPcDealControls && inp) inp.checked = false;
       }
+
+      const showGender = effDom === "fashion";
+      const gSeg = document.getElementById("genderSeg");
+      if (gSeg) gSeg.classList.toggle("show", showGender);
+      if (!showGender && state.gender !== "all") {
+        state.gender = "all";
+        document.querySelectorAll(".gender-btn").forEach(b => b.classList.toggle("active", b.dataset.gender === "all"));
+      }
       syncQuickToggleUI();
 
       if (!showSidebar) {
@@ -2093,12 +2155,31 @@
       });
     }
 
+    function setGenderFilter(g) {
+      state.gender = g;
+      document.querySelectorAll(".gender-btn").forEach(b => b.classList.toggle("active", b.dataset.gender === g));
+      onFilterChange();
+    }
+
+    function getOrderedFashionCategories() {
+      const order = [
+        "Tişört & Bluz", "Gömlek", "Sweatshirt", "Kazak & Triko",
+        "Ceket & Blazer", "Mont & Kaban", "Pantolon & Jean", "Şort",
+        "Elbise & Etek", "Ayakkabı", "Çanta",
+      ];
+      const cats = state.meta?.categories?.fashion || [];
+      return [...cats].sort((a, b) => {
+        const ia = order.indexOf(a), ib = order.indexOf(b);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      });
+    }
+
     function getActiveCategories() {
       if (!state.meta) return [];
       const dom = getEffectiveDomain();
       if (dom === "pc") return getOrderedPcCategories();
-      if (dom === "fashion") return [...(state.meta.categories.fashion || [])].sort();
-      return [...getOrderedPcCategories(), ...[...(state.meta.categories.fashion || [])].sort()];
+      if (dom === "fashion") return getOrderedFashionCategories();
+      return [...getOrderedPcCategories(), ...getOrderedFashionCategories()];
     }
 
     function getSelectedRealCategory() {
@@ -2328,6 +2409,8 @@
       document.getElementById("sortFilter").value = state.tab === "deals" ? "drop_desc" : "price_asc";
       state.dealsDomain = "all";
       state.category = "";
+      state.gender = "all";
+      document.querySelectorAll(".gender-btn").forEach(b => b.classList.toggle("active", b.dataset.gender === "all"));
       state.specs = {};
       state.page = 1;
       syncSidebarVisibility();
@@ -2368,6 +2451,7 @@
         domain: effectiveDomain,
         site,
         category,
+        gender: effectiveDomain === "fashion" ? state.gender : "all",
         in_stock_only: String(inStockOnly),
         deals_only: String(state.tab === "deals"),
         hide_fake_deals: String(hideFakeDeals),
@@ -2484,6 +2568,10 @@
 
         const hasImg = Boolean(item.image_url);
         const catEsc = esc(item.category || "");
+        const genderPrefix = item.domain === "fashion" && item.gender
+          ? (item.gender === "men" ? "Erkek · " : "Kadın · ")
+          : "";
+        const catDisplay = esc(genderPrefix + (item.category || ""));
         const hasDrop = item.drop_pct >= 5;
 
         return `
@@ -2504,7 +2592,7 @@
               <div class="list-main">
                 <div class="meta-tags">
                   <span class="site-tag">${esc(item.site)}</span>
-                  <span class="cat-tag" title="${catEsc}">${catEsc}</span>
+                  <span class="cat-tag" title="${catDisplay}">${catDisplay}</span>
                 </div>
                 <div class="card-title" onclick="openModal('${esc(item.site)}','${esc(item.external_id)}')">
                   ${esc(item.title)}
