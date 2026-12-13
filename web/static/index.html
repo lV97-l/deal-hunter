@@ -1291,6 +1291,61 @@
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
+    .chart-stage {
+      position: relative;
+      user-select: none;
+      touch-action: none;
+    }
+    .chart-stage svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      cursor: crosshair;
+    }
+    .chart-tooltip {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      opacity: 0;
+      background: #111114;
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      padding: 8px 10px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+      z-index: 6;
+      min-width: 154px;
+      transition: opacity 0.08s ease;
+    }
+    .chart-tooltip.visible { opacity: 1; }
+    .chart-tt-date {
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      color: var(--muted-2);
+      margin-bottom: 3px;
+    }
+    .chart-tt-price {
+      font-family: var(--font-mono);
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+    .chart-tt-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 5px;
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      font-weight: 600;
+    }
+    .chart-tt-delta.down { color: var(--green-text); }
+    .chart-tt-delta.up   { color: var(--red-text); }
+    .chart-tt-stock.in   { color: var(--muted-2); }
+    .chart-tt-stock.out  { color: var(--red-text); }
 
     .watch-form {
       background: var(--bg);
@@ -2675,22 +2730,151 @@
 
       container.innerHTML = `
         ${unchangedNote}
-        <svg viewBox="0 0 ${w} ${h}" style="width:100%; height:auto; display:block;">
-          <defs>
-            <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#22c55e" stop-opacity="0.18" />
-              <stop offset="100%" stop-color="#22c55e" stop-opacity="0.0" />
-            </linearGradient>
-          </defs>
-          ${gridLines}
-          ${areaPts ? `<polygon points="${areaPts}" fill="url(#areaGrad)" />` : ""}
-          ${history.length > 1 ? `<polyline fill="none" stroke="#4ade80" stroke-width="2.2" stroke-linejoin="round" points="${pts}" />` : ""}
-          ${targetLine}
-          ${dots}
-          <text x="${padL}" y="${h - 7}" fill="#71717a" font-family="JetBrains Mono, monospace" font-size="10.5">${esc(firstLabel)}</text>
-          <text x="${w - padR}" y="${h - 7}" text-anchor="end" fill="#71717a" font-family="JetBrains Mono, monospace" font-size="10.5">${esc(lastLabel)}</text>
-        </svg>
+        <div class="chart-stage">
+          <svg viewBox="0 0 ${w} ${h}">
+            <defs>
+              <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#22c55e" stop-opacity="0.18" />
+                <stop offset="100%" stop-color="#22c55e" stop-opacity="0.0" />
+              </linearGradient>
+            </defs>
+            ${gridLines}
+            ${areaPts ? `<polygon points="${areaPts}" fill="url(#areaGrad)" />` : ""}
+            ${history.length > 1 ? `<polyline fill="none" stroke="#4ade80" stroke-width="2.2" stroke-linejoin="round" points="${pts}" />` : ""}
+            ${targetLine}
+            ${dots}
+            <g class="chart-hover-layer" style="display:none; pointer-events:none;">
+              <line class="chart-vline" x1="0" y1="${padT}" x2="0" y2="${h - padB}" stroke="rgba(228,228,231,0.45)" stroke-width="1" stroke-dasharray="3 3" />
+              <line class="chart-hline" x1="${padL}" y1="0" x2="${w - padR}" y2="0" stroke="rgba(228,228,231,0.18)" stroke-width="1" stroke-dasharray="2 3" />
+              <circle class="chart-halo" cx="0" cy="0" r="8" fill="rgba(74,222,128,0.18)" />
+              <circle class="chart-dot" cx="0" cy="0" r="4.2" fill="#4ade80" stroke="#09090b" stroke-width="1.8" />
+            </g>
+            <text x="${padL}" y="${h - 7}" fill="#71717a" font-family="JetBrains Mono, monospace" font-size="10.5">${esc(firstLabel)}</text>
+            <text x="${w - padR}" y="${h - 7}" text-anchor="end" fill="#71717a" font-family="JetBrains Mono, monospace" font-size="10.5">${esc(lastLabel)}</text>
+          </svg>
+          <div class="chart-tooltip"></div>
+        </div>
       `;
+
+      const stage = container.querySelector(".chart-stage");
+      const svg = stage.querySelector("svg");
+      const hoverLayer = svg.querySelector(".chart-hover-layer");
+      const vline = svg.querySelector(".chart-vline");
+      const hline = svg.querySelector(".chart-hline");
+      const halo = svg.querySelector(".chart-halo");
+      const activeDot = svg.querySelector(".chart-dot");
+      const tooltip = stage.querySelector(".chart-tooltip");
+
+      const xs = history.map((_, i) => xFor(i));
+      const fmtFullDate = ms => {
+        if (!ms) return "";
+        const d = new Date(ms);
+        return d.toLocaleString("tr-TR", {
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+      };
+
+      const updateHover = e => {
+        const rect = svg.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const svgX = ((e.clientX - rect.left) / rect.width) * w;
+        const cx = Math.max(padL, Math.min(w - padR, svgX));
+
+        let idx = 0;
+        let displayMs = times[0];
+        let snappedX = cx;
+
+        if (history.length === 1 || maxT <= minT) {
+          idx = 0;
+          displayMs = times[0];
+          snappedX = xs[0];
+        } else {
+          const tNorm = (cx - padL) / (w - padL - padR);
+          const hoverMs = minT + tNorm * (maxT - minT);
+
+          // Step-chart active index: last recorded point at or before hoverMs
+          for (let i = 0; i < times.length; i++) {
+            if (times[i] <= hoverMs) idx = i;
+            else break;
+          }
+          displayMs = hoverMs;
+
+          // If hovering right on a recorded dot (within 7 SVG units), snap timestamp to that dot
+          let nearestIdx = idx;
+          let nearestDist = Math.abs(cx - xs[idx]);
+          if (idx + 1 < xs.length && Math.abs(cx - xs[idx + 1]) < nearestDist) {
+            nearestIdx = idx + 1;
+            nearestDist = Math.abs(cx - xs[idx + 1]);
+          }
+          if (nearestDist <= 7) {
+            idx = nearestIdx;
+            displayMs = times[nearestIdx];
+            snappedX = xs[nearestIdx];
+          }
+        }
+
+        const pt = history[idx];
+        const cy = yFor(pt.price);
+
+        vline.setAttribute("x1", snappedX.toFixed(1));
+        vline.setAttribute("x2", snappedX.toFixed(1));
+        hline.setAttribute("y1", cy.toFixed(1));
+        hline.setAttribute("y2", cy.toFixed(1));
+        halo.setAttribute("cx", snappedX.toFixed(1));
+        halo.setAttribute("cy", cy.toFixed(1));
+        activeDot.setAttribute("cx", snappedX.toFixed(1));
+        activeDot.setAttribute("cy", cy.toFixed(1));
+        hoverLayer.style.display = "";
+
+        // Compare with most recent different previous price (if any)
+        let prevDiffPrice = null;
+        for (let j = idx - 1; j >= 0; j--) {
+          if (history[j].price !== pt.price) {
+            prevDiffPrice = history[j].price;
+            break;
+          }
+        }
+
+        let deltaHtml = "";
+        if (prevDiffPrice && prevDiffPrice > 0) {
+          const pct = ((pt.price - prevDiffPrice) / prevDiffPrice) * 100;
+          const sign = pct > 0 ? "+" : "";
+          const cls = pct < 0 ? "down" : "up";
+          deltaHtml = `<span class="chart-tt-delta ${cls}">${sign}%${pct.toFixed(1)}</span>`;
+        }
+
+        const stockHtml = pt.in_stock === false
+          ? `<span class="chart-tt-stock out">Stokta Yok</span>`
+          : `<span class="chart-tt-stock in">Stokta</span>`;
+
+        tooltip.innerHTML = `
+          <div class="chart-tt-date">${esc(fmtFullDate(displayMs) || fmtTime(pt.recorded_at))}</div>
+          <div class="chart-tt-price">${fmtPrice(pt.price)}</div>
+          <div class="chart-tt-meta">${deltaHtml}${stockHtml}</div>
+        `;
+        tooltip.classList.add("visible");
+
+        const pxX = (snappedX / w) * rect.width;
+        const pxY = (cy / h) * rect.height;
+        const ttW = tooltip.offsetWidth || 160;
+        const ttH = tooltip.offsetHeight || 64;
+        const flipLeft = pxX + ttW + 16 > rect.width;
+        const left = flipLeft ? Math.max(4, pxX - ttW - 12) : Math.min(rect.width - ttW - 4, pxX + 12);
+        const top = Math.max(4, Math.min(rect.height - ttH - 4, pxY - ttH / 2));
+        tooltip.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+      };
+
+      const clearHover = () => {
+        hoverLayer.style.display = "none";
+        tooltip.classList.remove("visible");
+      };
+
+      svg.addEventListener("pointermove", updateHover);
+      svg.addEventListener("pointerleave", clearHover);
     }
 
     async function saveModalWatch() {
