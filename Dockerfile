@@ -17,6 +17,7 @@ RUN pip install --no-cache-dir --upgrade pip \
 
 COPY config.yaml /app/config.yaml
 COPY core/__init__.py /app/core/__init__.py
+COPY core/models.py /app/core/models.py
 COPY core/filters.py /app/core/filters.py
 COPY web /app/web
 
