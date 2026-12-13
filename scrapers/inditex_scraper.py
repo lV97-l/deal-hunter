@@ -66,14 +66,7 @@ class InditexScraper(BaseScraper):
                         continue
                     seen_ids.add(ext_id)
 
-                    image_url: str | None = None
-                    colors = (comp.get("detail") or {}).get("colors") or []
-                    if colors and isinstance(colors, list):
-                        xmedia = colors[0].get("xmedia") or []
-                        if xmedia and isinstance(xmedia, list):
-                            raw_img = xmedia[0].get("url")
-                            if isinstance(raw_img, str) and raw_img:
-                                image_url = raw_img.replace("{width}", "750")
+                    image_url = self._extract_zara_image(comp)
 
                     availability = str(comp.get("availability") or "in_stock").lower()
                     in_stock = availability not in ("out_of_stock", "sold_out", "coming_soon")
@@ -149,22 +142,7 @@ class InditexScraper(BaseScraper):
 
         ext_id = str(item.get("id") or generate_external_id(url, title)).strip()
 
-        image_url: str | None = None
-        xmedia = detail.get("xmedia") or []
-        if xmedia and isinstance(xmedia, list):
-            for xm in xmedia:
-                if not isinstance(xm, dict):
-                    continue
-                for xitem in xm.get("xmediaItems") or []:
-                    medias = xitem.get("medias") or [] if isinstance(xitem, dict) else []
-                    for media in medias:
-                        if isinstance(media, dict) and media.get("url"):
-                            image_url = str(media["url"])
-                            break
-                    if image_url:
-                        break
-                if image_url:
-                    break
+        image_url = self._extract_itxrest_image(detail)
 
         badges: list[str] = []
         if max_old_price and max_old_price > min_price:
@@ -182,6 +160,71 @@ class InditexScraper(BaseScraper):
             category=category.name,
             badges=badges,
         )
+
+    _INDITEX_CDN_HOSTS = {
+        "zara": "https://static.zara.net/",
+        "bershka": "https://static.bershka.net/",
+        "pullandbear": "https://static.pullandbear.net/",
+        "stradivarius": "https://static.e-stradivarius.net/",
+    }
+
+    def _normalize_inditex_image(self, raw_url: Any, media_type: Any = None) -> str | None:
+        if not isinstance(raw_url, str):
+            return None
+        url = raw_url.strip()
+        if not url:
+            return None
+        mtype = str(media_type or "").strip().lower()
+        low = url.lower().split("?", 1)[0]
+        if mtype == "video" or low.endswith((".m3u8", ".mp4", ".webm", ".mov")):
+            return None
+        url = url.replace("{width}", "750")
+        if url.startswith("//"):
+            url = f"https:{url}"
+        elif not url.startswith(("http://", "https://")):
+            cdn = self._INDITEX_CDN_HOSTS.get(self.site_config.name.lower())
+            if cdn:
+                url = f"{cdn}{url.lstrip('/')}"
+            else:
+                url = urljoin(f"{self.site_config.base_url.rstrip('/')}/", url.lstrip("/"))
+        return url
+
+    def _extract_zara_image(self, comp: dict[str, Any]) -> str | None:
+        # 1. Scan all colors and all xmedia entries, preferring static images over videos
+        colors = (comp.get("detail") or {}).get("colors") or []
+        if isinstance(colors, list):
+            for color in colors:
+                if not isinstance(color, dict):
+                    continue
+                for xm in color.get("xmedia") or []:
+                    if not isinstance(xm, dict):
+                        continue
+                    norm = self._normalize_inditex_image(xm.get("url"), xm.get("type"))
+                    if norm:
+                        return norm
+        # 2. Fallback: top-level xmedia on component if present
+        for xm in comp.get("xmedia") or []:
+            if isinstance(xm, dict):
+                norm = self._normalize_inditex_image(xm.get("url"), xm.get("type"))
+                if norm:
+                    return norm
+        return None
+
+    def _extract_itxrest_image(self, detail: dict[str, Any]) -> str | None:
+        xmedia = detail.get("xmedia") or []
+        if isinstance(xmedia, list):
+            for xm in xmedia:
+                if not isinstance(xm, dict):
+                    continue
+                for xitem in xm.get("xmediaItems") or []:
+                    medias = xitem.get("medias") or [] if isinstance(xitem, dict) else []
+                    for media in medias:
+                        if not isinstance(media, dict):
+                            continue
+                        norm = self._normalize_inditex_image(media.get("url"), media.get("type"))
+                        if norm:
+                            return norm
+        return None
 
     def _build_products_array_url(self, category_url: str, product_ids: list[Any]) -> str | None:
         m = _ITXREST_CATEGORY_RE.match(category_url)

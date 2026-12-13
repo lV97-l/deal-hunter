@@ -1290,7 +1290,7 @@ sites:
       price: ".current-price"
       old_price: ".old-price"
       url: "a.link__element"
-      image: "img.product-image-swipable__image"
+      image: "img.product-image-swipable__image, img.product-image__listing-hero-img, img"
       id_attr: "data-optionid"
     categories:
       - name: "Kadın - Elbise & Etek"

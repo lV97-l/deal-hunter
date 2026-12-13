@@ -521,15 +521,29 @@ class SearchEngine:
                 blob = normalize_text(f"{title} {url_path} {raw_category} {category} {gender_token} {site} {spec_tokens}")
 
                 raw_image_url = row["image_url"]
-                if raw_image_url and "/frontend/img/icon/" in str(raw_image_url).lower():
-                    raw_image_url = None
-                elif site == "inventus" and raw_image_url and "loading.gif" in str(raw_image_url).lower():
-                    m_pid = re.search(r"[?&]PID=(\d+)", url, re.I)
-                    raw_image_url = (
-                        f"https://inventus.com.tr/images/products/v3/{m_pid.group(1)}_01.jpg"
-                        if m_pid
-                        else None
-                    )
+                if raw_image_url:
+                    img_s = str(raw_image_url).strip()
+                    img_low = img_s.lower().split("?", 1)[0]
+                    if "/frontend/img/icon/" in img_s.lower() or img_low.endswith((".m3u8", ".mp4", ".webm", ".mov")):
+                        raw_image_url = None
+                    elif site == "inventus" and "loading.gif" in img_s.lower():
+                        m_pid = re.search(r"[?&]PID=(\d+)", url, re.I)
+                        raw_image_url = (
+                            f"https://inventus.com.tr/images/products/v3/{m_pid.group(1)}_01.jpg"
+                            if m_pid
+                            else None
+                        )
+                    elif img_s.startswith("//"):
+                        raw_image_url = f"https:{img_s}"
+                    elif not img_s.startswith(("http://", "https://")):
+                        cdn_map = {
+                            "bershka": "https://static.bershka.net/",
+                            "zara": "https://static.zara.net/",
+                            "pullandbear": "https://static.pullandbear.net/",
+                            "stradivarius": "https://static.e-stradivarius.net/",
+                        }
+                        cdn_base = cdn_map.get(site)
+                        raw_image_url = f"{cdn_base}{img_s.lstrip('/')}" if cdn_base else None
 
                 item = IndexedProduct(
                     product_key=pkey,
