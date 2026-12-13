@@ -153,3 +153,34 @@ def test_itxrest_skips_color_swatches() -> None:
         ]
     }
     assert pb._extract_itxrest_image(detail_pb).endswith("07755355807-C.jpg?ts=1")
+
+    detail_banner = {
+        "xmedia": [
+            {
+                "xmediaItems": [
+                    {
+                        "medias": [
+                            {"url": "https://static.bershka.net/assets/public/x/01021152250-e/01021152250-e.jpg?ts=1"},
+                            {"url": "https://static.bershka.net/assets/public/x/01021152250-a3o/01021152250-a3o.jpg?ts=1"},
+                        ]
+                    }
+                ]
+            }
+        ]
+    }
+    assert bershka._extract_itxrest_image(detail_banner).endswith("01021152250-a3o.jpg?ts=1")
+
+    detail_banner_only = {
+        "xmedia": [
+            {
+                "xmediaItems": [
+                    {
+                        "medias": [
+                            {"url": "https://static.bershka.net/assets/public/x/01021152250-e/01021152250-e.jpg?ts=1"},
+                        ]
+                    }
+                ]
+            }
+        ]
+    }
+    assert bershka._extract_itxrest_image(detail_banner_only).endswith("01021152250-e.jpg?ts=1")

@@ -171,6 +171,10 @@ class InditexScraper(BaseScraper):
         r"(?:-r\.(?:jpe?g|png|webp)$|/color_[^/]+\.(?:jpe?g|png|webp)$)",
         re.IGNORECASE,
     )
+    _LANDSCAPE_BANNER_RE = re.compile(
+        r"(?:-e|-h1?|-ult1)\.(?:jpe?g|png|webp)$",
+        re.IGNORECASE,
+    )
 
     def _is_inditex_swatch(self, clean_low_url: str, extra_info: Any = None) -> bool:
         if self._SWATCH_URL_RE.search(clean_low_url):
@@ -180,6 +184,9 @@ class InditexScraper(BaseScraper):
             if orig in ("r", "r1") or orig.startswith("color_"):
                 return True
         return False
+
+    def _is_landscape_banner(self, url: str) -> bool:
+        return bool(self._LANDSCAPE_BANNER_RE.search(url.lower().split("?", 1)[0]))
 
     def _normalize_inditex_image(
         self,
@@ -210,7 +217,8 @@ class InditexScraper(BaseScraper):
         return url
 
     def _extract_zara_image(self, comp: dict[str, Any]) -> str | None:
-        # 1. Scan all colors and all xmedia entries, preferring static images over videos
+        # 1. Scan all colors and all xmedia entries, preferring portrait static images over videos/landscape banners
+        fallback: str | None = None
         colors = (comp.get("detail") or {}).get("colors") or []
         if isinstance(colors, list):
             for color in colors:
@@ -221,16 +229,23 @@ class InditexScraper(BaseScraper):
                         continue
                     norm = self._normalize_inditex_image(xm.get("url"), xm.get("type"), xm.get("extraInfo"))
                     if norm:
-                        return norm
+                        if not self._is_landscape_banner(norm):
+                            return norm
+                        if fallback is None:
+                            fallback = norm
         # 2. Fallback: top-level xmedia on component if present
         for xm in comp.get("xmedia") or []:
             if isinstance(xm, dict):
                 norm = self._normalize_inditex_image(xm.get("url"), xm.get("type"), xm.get("extraInfo"))
                 if norm:
-                    return norm
-        return None
+                    if not self._is_landscape_banner(norm):
+                        return norm
+                    if fallback is None:
+                        fallback = norm
+        return fallback
 
     def _extract_itxrest_image(self, detail: dict[str, Any]) -> str | None:
+        fallback: str | None = None
         xmedia = detail.get("xmedia") or []
         if isinstance(xmedia, list):
             for xm in xmedia:
@@ -247,8 +262,11 @@ class InditexScraper(BaseScraper):
                             media.get("extraInfo"),
                         )
                         if norm:
-                            return norm
-        return None
+                            if not self._is_landscape_banner(norm):
+                                return norm
+                            if fallback is None:
+                                fallback = norm
+        return fallback
 
     def _build_products_array_url(self, category_url: str, product_ids: list[Any]) -> str | None:
         m = _ITXREST_CATEGORY_RE.match(category_url)

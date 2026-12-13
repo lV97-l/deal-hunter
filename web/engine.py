@@ -300,6 +300,10 @@ _INDITEX_SWATCH_RE = re.compile(
     r"(?:-r\.(?:jpe?g|png|webp)$|/color_[^/]+\.(?:jpe?g|png|webp)$)",
     re.IGNORECASE,
 )
+_INDITEX_BANNER_RE = re.compile(
+    r"(?:-e|-h1?|-ult1)\.(?:jpe?g|png|webp)$",
+    re.IGNORECASE,
+)
 
 
 def _is_bad_product_image(image_url: Any) -> bool:
@@ -314,6 +318,16 @@ def _is_bad_product_image(image_url: Any) -> bool:
     if _INDITEX_SWATCH_RE.search(low):
         return True
     return False
+
+
+def _image_quality_rank(image_url: Any) -> int:
+    """0 = bad/missing/swatch, 1 = landscape editorial banner, 2 = clean product photo."""
+    if _is_bad_product_image(image_url):
+        return 0
+    low = str(image_url).strip().lower().split("?", 1)[0]
+    if _INDITEX_BANNER_RE.search(low):
+        return 1
+    return 2
 
 
 class SearchEngine:
@@ -469,15 +483,11 @@ class SearchEngine:
                 if existing is None:
                     dedup[key] = row
                 elif str(row.get("last_seen_at") or "") > str(existing.get("last_seen_at") or ""):
-                    if _is_bad_product_image(row.get("image_url")) and not _is_bad_product_image(
-                        existing.get("image_url")
-                    ):
+                    if _image_quality_rank(existing.get("image_url")) > _image_quality_rank(row.get("image_url")):
                         row["image_url"] = existing.get("image_url")
                     dedup[key] = row
                 else:
-                    if _is_bad_product_image(existing.get("image_url")) and not _is_bad_product_image(
-                        row.get("image_url")
-                    ):
+                    if _image_quality_rank(row.get("image_url")) > _image_quality_rank(existing.get("image_url")):
                         existing["image_url"] = row.get("image_url")
 
             # Determine each site's latest scan timestamp to detect disappeared/stale listings (>24h)
