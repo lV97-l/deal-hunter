@@ -853,7 +853,7 @@
     /* Product Grid */
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(256px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(236px, 1fr));
       gap: 14px;
     }
 
@@ -864,7 +864,7 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      transition: border-color 0.15s ease, background 0.15s ease;
+      transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
       position: relative;
     }
     .card:hover {
@@ -875,32 +875,46 @@
       border-color: var(--green-border);
     }
 
-    /* Structured Studio Photo Stage */
+    /* Full-Bleed Adaptive Photo Stage (Zero Frame Gap) */
     .card-img-wrap {
-      margin: 8px 8px 0;
-      height: 178px;
-      border-radius: 6px;
-      background: #f4f4f5;
+      margin: 0;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 0;
+      background: #ffffff;
       display: flex;
       align-items: center;
       justify-content: center;
       position: relative;
       cursor: pointer;
       overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-bottom: 1px solid var(--border);
+    }
+    .card.is-pc .card-img-wrap {
+      padding: 10px;
+    }
+    .card.is-fashion .card-img-wrap {
+      aspect-ratio: 3 / 4;
+      background: #16161a;
+      padding: 0;
     }
     .card-img-wrap.is-empty {
       background: #121215;
-      border-color: var(--border);
+      padding: 0;
     }
     .card-img-wrap img.prod-photo {
-      max-width: 88%;
-      max-height: 88%;
+      width: 100%;
+      height: 100%;
       object-fit: contain;
-      transition: transform 0.2s ease;
+      display: block;
+      transition: transform 0.24s ease;
+    }
+    .card.is-fashion .card-img-wrap img.prod-photo {
+      object-fit: cover;
+      object-position: center 15%;
     }
     .card:hover .card-img-wrap img.prod-photo {
-      transform: scale(1.025);
+      transform: scale(1.03);
     }
 
     .img-placeholder {
@@ -1054,14 +1068,16 @@
 
     .star-btn {
       position: absolute;
-      top: 7px;
-      right: 7px;
+      top: 8px;
+      right: 8px;
       width: 30px;
       height: 30px;
-      border-radius: 6px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      background: rgba(9, 9, 11, 0.78);
-      color: #d4d4d8;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(9, 9, 11, 0.72);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      color: #e4e4e7;
       cursor: pointer;
       display: grid;
       place-items: center;
@@ -1221,12 +1237,20 @@
       padding: 9px 12px;
       gap: 14px;
     }
-    .grid.list-view .card-img-wrap {
+    .grid.list-view .card-img-wrap,
+    .grid.list-view .card.is-pc .card-img-wrap,
+    .grid.list-view .card.is-fashion .card-img-wrap {
       margin: 0;
+      padding: 4px;
+      aspect-ratio: auto;
       width: 88px;
-      height: 76px;
+      height: 88px;
       flex: 0 0 88px;
       border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .grid.list-view .card.is-fashion .card-img-wrap {
+      padding: 0;
     }
     .grid.list-view .card-img-wrap .badge-stack { display: none; }
     .grid.list-view .card-img-wrap .star-btn {
@@ -1539,6 +1563,58 @@
       .grid.list-view .card-img-wrap { width: 100%; height: 148px; flex: none; }
       .grid.list-view .price-block { align-items: flex-start; min-width: auto; }
       .grid.list-view .card-actions { width: 100%; }
+    }
+
+    @media (max-width: 640px) {
+      .topbar-inner {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: 8px 10px;
+        padding: 8px 12px;
+      }
+      .brand { gap: 8px; min-width: 0; }
+      .brand-icon { width: 32px; height: 32px; }
+      .brand-title { font-size: 0.9rem; }
+      .brand small { font-size: 0.66rem; }
+      .search-shell {
+        grid-column: 1 / -1;
+        order: 3;
+        max-width: none;
+      }
+      .search-shell input { padding: 7px 34px 7px 34px; font-size: 0.83rem; }
+      .kbd-hint { display: none; }
+      .sync-box { gap: 6px; margin-left: 0; }
+      .sync-pill { padding: 4px 7px; font-size: 0.66rem; }
+      .btn-sync { padding: 5px 8px; font-size: 0.7rem; }
+      .btn-sync span:last-child { display: none; }
+
+      .container { padding: 10px 10px 44px; }
+      .grid:not(.list-view) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
+      }
+      .grid:not(.list-view) .card { border-radius: 9px; }
+      .grid:not(.list-view) .card.is-pc .card-img-wrap { padding: 6px; }
+      .grid:not(.list-view) .card-body { padding: 8px 9px 9px; gap: 6px; }
+      .grid:not(.list-view) .meta-tags { gap: 4px; }
+      .grid:not(.list-view) .site-tag { font-size: 0.58rem; padding: 1px 5px; }
+      .grid:not(.list-view) .cat-tag { font-size: 0.62rem; }
+      .grid:not(.list-view) .card-title { font-size: 0.76rem; line-height: 1.32; min-height: 2.6em; }
+      .grid:not(.list-view) .status-strip .badge { font-size: 0.58rem; padding: 1px 5px; }
+      .grid:not(.list-view) .price-block {
+        padding-top: 6px;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1px;
+      }
+      .grid:not(.list-view) .price { font-size: 0.98rem; }
+      .grid:not(.list-view) .price-sub { font-size: 0.64rem; }
+      .grid:not(.list-view) .card-actions { gap: 5px; }
+      .grid:not(.list-view) .card-btn { padding: 6px 6px; font-size: 0.7rem; gap: 4px; }
+      .grid:not(.list-view) .star-btn { top: 6px; right: 6px; width: 26px; height: 26px; }
+      .grid:not(.list-view) .badge-stack { top: 6px; left: 6px; }
+      .grid:not(.list-view) .badge { font-size: 0.6rem; padding: 2px 5px; }
     }
 
     /* Minimal Matte Password Gate */
@@ -2752,7 +2828,7 @@
         const hasDrop = item.drop_pct >= 5;
 
         return `
-          <article class="card ${item.target_reached ? "target-hit" : ""}" data-pkey="${esc(pkey)}">
+          <article class="card ${item.domain === "fashion" ? "is-fashion" : "is-pc"} ${item.target_reached ? "target-hit" : ""}" data-pkey="${esc(pkey)}">
             <div class="card-img-wrap ${hasImg ? "" : "is-empty"}" onclick="openModal('${esc(item.site)}','${esc(item.external_id)}')">
               ${hasImg
                 ? `<img class="prod-photo" src="${esc(item.image_url)}" alt="${esc(item.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="onCardImgError(this, '${catEsc}', false)" />`
