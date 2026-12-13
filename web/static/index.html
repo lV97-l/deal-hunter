@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
   <title>Deal Hunter — Fiyat &amp; Fırsat İndeksi</title>
   <link id="faviconLink" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111114' stroke='%232e2e34' stroke-width='1.5'/%3E%3Cpath d='M7 11h6v5h5v5h7' fill='none' stroke='%23fafafa' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='25' cy='21' r='2.2' fill='%2322c55e'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -2749,7 +2750,7 @@
           <article class="card ${item.target_reached ? "target-hit" : ""}" data-pkey="${esc(pkey)}">
             <div class="card-img-wrap ${hasImg ? "" : "is-empty"}" onclick="openModal('${esc(item.site)}','${esc(item.external_id)}')">
               ${hasImg
-                ? `<img class="prod-photo" src="${esc(item.image_url)}" alt="${esc(item.title)}" loading="lazy" onerror="onCardImgError(this, '${catEsc}', false)" />`
+                ? `<img class="prod-photo" src="${esc(item.image_url)}" alt="${esc(item.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="onCardImgError(this, '${catEsc}', false)" />`
                 : placeholderHtml(item.category, "Görsel Yok", "ico-stage")}
               <div class="badge-stack">${photoBadges.join("")}</div>
               <button
@@ -2939,7 +2940,7 @@
       const thumb = document.getElementById("mThumb");
       thumb.classList.toggle("is-empty", !p.image_url);
       thumb.innerHTML = p.image_url
-        ? `<img class="prod-photo" src="${esc(p.image_url)}" alt="${esc(p.title)}" onerror="onCardImgError(this, '${esc(p.category || "")}', true)" />`
+        ? `<img class="prod-photo" src="${esc(p.image_url)}" alt="${esc(p.title)}" referrerpolicy="no-referrer" onerror="onCardImgError(this, '${esc(p.category || "")}', true)" />`
         : placeholderHtml(p.category, "", "ico-thumb");
 
       document.getElementById("mSite").textContent = p.site;
