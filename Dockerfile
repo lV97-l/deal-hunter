@@ -3,7 +3,7 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     HOST=0.0.0.0 \
-    PORT=7860 \
+    PORT=10000 \
     CLOUD_MODE=1 \
     CLOUD_SYNC_MODE=1 \
     GITHUB_REPO=lV97-l/deal-hunter
@@ -23,6 +23,6 @@ COPY web /app/web
 RUN mkdir -p /app/data && chown -R user:user /app
 
 USER user
-EXPOSE 7860
+EXPOSE 10000
 
 CMD ["python", "-m", "web.app"]

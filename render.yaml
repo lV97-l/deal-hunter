@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: deal-hunter
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    autoDeploy: true
+    healthCheckPath: /api/health
+    envVars:
+      - key: CLOUD_MODE
+        value: "1"
+      - key: CLOUD_SYNC_MODE
+        value: "1"
+      - key: GITHUB_REPO
+        value: "lV97-l/deal-hunter"
+      - key: APP_PASSWORD
+        sync: false
