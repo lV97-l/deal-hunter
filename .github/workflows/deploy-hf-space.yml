@@ -1,0 +1,45 @@
+name: Deploy Web to Hugging Face Space
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'web/**'
+      - 'core/filters.py'
+      - 'config.yaml'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'requirements-web.txt'
+      - 'hf_space/README.md'
+      - '.github/workflows/deploy-hf-space.yml'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Sync to Hugging Face Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE_REPO: ${{ secrets.HF_SPACE_REPO }}
+        run: |
+          if [ -z "$HF_TOKEN" ] || [ -z "$HF_SPACE_REPO" ]; then
+            echo "HF_TOKEN veya HF_SPACE_REPO secret tanımlı değil; deploy atlandı."
+            exit 0
+          fi
+          rm -rf /tmp/hf-space
+          mkdir -p /tmp/hf-space/core
+          cp Dockerfile .dockerignore requirements-web.txt config.yaml /tmp/hf-space/
+          cp hf_space/README.md /tmp/hf-space/README.md
+          cp core/__init__.py core/filters.py /tmp/hf-space/core/
+          cp -r web /tmp/hf-space/web
+          cd /tmp/hf-space
+          git init -b main
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -m "deploy: sync Deal Hunter web from GitHub"
+          git push --force "https://user:${HF_TOKEN}@huggingface.co/spaces/${HF_SPACE_REPO}" main

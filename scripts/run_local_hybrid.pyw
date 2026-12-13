@@ -275,6 +275,43 @@ class SearchServerThread:
             self._server.should_exit = True
 
 
+class LocalDbCloudPublisher:
+    """Periodically pushes compressed `deal_hunter_local.db` to `db-state-local` for the cloud site."""
+
+    def __init__(self, interval_seconds: int = 900) -> None:
+        self.interval_seconds = interval_seconds
+        self.stop_event = threading.Event()
+        self._thread: threading.Thread | None = None
+        self._last_mtime: float = 0.0
+
+    def start(self) -> None:
+        self._thread = threading.Thread(target=self._loop, name="LocalDbCloudPublisher", daemon=True)
+        self._thread.start()
+
+    def stop(self) -> None:
+        self.stop_event.set()
+
+    def _loop(self) -> None:
+        from scripts.sync_local_db import LOCAL_DB, push_local_db_snapshot
+
+        # Wait briefly on startup so initial local scrape / server boot isn't contended
+        if self.stop_event.wait(30):
+            return
+        while not self.stop_event.is_set():
+            try:
+                if LOCAL_DB.exists():
+                    mtime = LOCAL_DB.stat().st_mtime
+                    if mtime != self._last_mtime:
+                        ok, msg = push_local_db_snapshot()
+                        if ok:
+                            self._last_mtime = mtime
+                        _log(f"[cloud-sync] {msg}")
+            except Exception as exc:
+                _log(f"[cloud-sync] Hata: {exc}")
+            if self.stop_event.wait(self.interval_seconds):
+                break
+
+
 def main() -> int:
     os.chdir(REPO_ROOT)
     DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -298,11 +335,14 @@ def main() -> int:
     supervisor = HybridSupervisor(cmd)
     search_server = SearchServerThread()
     search_server.start()
+    cloud_publisher = LocalDbCloudPublisher()
+    cloud_publisher.start()
 
     if not HAS_TRAY:
         try:
             supervisor.run_loop()
         finally:
+            cloud_publisher.stop()
             search_server.stop()
         return 0
 
@@ -334,6 +374,7 @@ def main() -> int:
         icon.run()
     finally:
         supervisor.request_stop()
+        cloud_publisher.stop()
         search_server.stop()
 
     return 0

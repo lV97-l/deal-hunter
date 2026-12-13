@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+import hashlib
+import hmac
+import os
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi import FastAPI, HTTPException, Query, Request, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from web.engine import SearchEngine
@@ -17,6 +20,46 @@ ICONS_DIR = STATIC_DIR / "icons"
 ALLOWED_ICON_EXTS = {".png", ".webp", ".svg"}
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
+AUTH_COOKIE_NAME = "dh_session"
+AUTH_COOKIE_MAX_AGE = 30 * 24 * 3600  # 30 days
+
+
+def _make_auth_token(password: str) -> str:
+    return hmac.new(
+        password.encode("utf-8"),
+        b"deal-hunter-session-v1",
+        hashlib.sha256,
+    ).hexdigest()
+
+
+def _is_authenticated(request: Request, expected_token: str | None) -> bool:
+    if not expected_token:
+        return True
+    cookie = request.cookies.get(AUTH_COOKIE_NAME, "")
+    return bool(cookie) and hmac.compare_digest(cookie, expected_token)
+
+
+def _is_cloud_mode() -> bool:
+    return os.environ.get("CLOUD_MODE", "").strip().lower() in {"1", "true", "yes"}
+
+
+class LoginPayload(BaseModel):
+    password: str = ""
+
+
+class WatchlistLookupEntry(BaseModel):
+    product_key: str | None = None
+    site: str
+    external_id: str
+    title: str = ""
+    url: str = ""
+    image_url: str | None = None
+    target_price: float | None = Field(default=None, ge=0)
+    added_at: str = ""
+
+
+class WatchlistLookupPayload(BaseModel):
+    items: list[WatchlistLookupEntry] = Field(default_factory=list)
 
 
 def _discover_icons() -> dict[str, str]:
@@ -45,8 +88,17 @@ class WatchlistPayload(BaseModel):
 def create_app(
     engine: SearchEngine | None = None,
     enable_background_sync: bool = True,
+    app_password: str | None = None,
+    cloud_mode: bool | None = None,
 ) -> FastAPI:
     eng = engine or SearchEngine()
+    raw_pw = (
+        app_password
+        if app_password is not None
+        else os.environ.get("APP_PASSWORD", "")
+    ).strip()
+    expected_token = _make_auth_token(raw_pw) if raw_pw else None
+    is_cloud = _is_cloud_mode() if cloud_mode is None else bool(cloud_mode)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -59,6 +111,59 @@ def create_app(
 
     app = FastAPI(title="Deal Hunter Arama Motoru", lifespan=lifespan)
     app.state.engine = eng
+
+    @app.middleware("http")
+    async def auth_middleware(request: Request, call_next):
+        if expected_token:
+            path = request.url.path
+            if (
+                path.startswith("/api/")
+                and not path.startswith("/api/auth/")
+                and path != "/api/health"
+            ):
+                if not _is_authenticated(request, expected_token):
+                    return JSONResponse(
+                        status_code=401,
+                        content={"detail": "Giriş gerekli", "auth_required": True},
+                    )
+        return await call_next(request)
+
+    @app.get("/api/health")
+    def api_health() -> dict[str, Any]:
+        return {"ok": True}
+
+    @app.get("/api/auth/status")
+    def api_auth_status(request: Request) -> dict[str, Any]:
+        return {
+            "auth_required": bool(expected_token),
+            "authenticated": _is_authenticated(request, expected_token),
+        }
+
+    @app.post("/api/auth/login")
+    def api_auth_login(payload: LoginPayload, request: Request, response: Response) -> dict[str, Any]:
+        if not expected_token:
+            return {"ok": True, "authenticated": True}
+        if not hmac.compare_digest(payload.password.strip(), raw_pw):
+            raise HTTPException(status_code=401, detail="Şifre hatalı")
+        is_https = (
+            request.url.scheme == "https"
+            or request.headers.get("x-forwarded-proto", "").lower() == "https"
+        )
+        response.set_cookie(
+            key=AUTH_COOKIE_NAME,
+            value=expected_token,
+            max_age=AUTH_COOKIE_MAX_AGE,
+            httponly=True,
+            samesite="lax",
+            secure=is_https,
+            path="/",
+        )
+        return {"ok": True, "authenticated": True}
+
+    @app.post("/api/auth/logout")
+    def api_auth_logout(response: Response) -> dict[str, Any]:
+        response.delete_cookie(key=AUTH_COOKIE_NAME, path="/")
+        return {"ok": True}
 
     @app.get("/", response_class=HTMLResponse)
     def index():
@@ -81,6 +186,8 @@ def create_app(
     def api_meta() -> dict[str, Any]:
         meta = eng.get_meta()
         meta["icons"] = _discover_icons()
+        meta["watchlist_mode"] = "localstorage" if is_cloud else "server"
+        meta["auth_required"] = bool(expected_token)
         return meta
 
     @app.get("/api/search")
@@ -168,6 +275,12 @@ def create_app(
         items = eng.get_watchlist_enriched()
         return {"items": items, "total": len(items)}
 
+    @app.post("/api/watchlist/lookup")
+    def api_watchlist_lookup(payload: WatchlistLookupPayload) -> dict[str, Any]:
+        raw_entries = [entry.model_dump() for entry in payload.items]
+        items = eng.enrich_watchlist_entries(raw_entries)
+        return {"items": items, "total": len(items)}
+
     @app.post("/api/watchlist")
     def api_watchlist_upsert(payload: WatchlistPayload) -> dict[str, Any]:
         pkey = f"{payload.site.lower()}::{payload.external_id}"
@@ -198,11 +311,13 @@ def create_app(
     return app
 
 
-def run_server(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> None:
+def run_server(host: str | None = None, port: int | None = None) -> None:
     import uvicorn
 
+    bind_host = host or os.environ.get("HOST") or DEFAULT_HOST
+    bind_port = int(port or os.environ.get("PORT") or DEFAULT_PORT)
     app = create_app(enable_background_sync=True)
-    uvicorn.run(app, host=host, port=port, log_config=None, access_log=False)
+    uvicorn.run(app, host=bind_host, port=bind_port, log_config=None, access_log=False)
 
 
 if __name__ == "__main__":

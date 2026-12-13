@@ -1534,9 +1534,105 @@
       .grid.list-view .price-block { align-items: flex-start; min-width: auto; }
       .grid.list-view .card-actions { width: 100%; }
     }
+
+    /* Minimal Matte Password Gate */
+    .auth-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: #09090b;
+    }
+    .auth-gate.open { display: flex; }
+    .auth-card {
+      width: 100%;
+      max-width: 360px;
+      background: #111114;
+      border: 1px solid #27272a;
+      border-radius: 14px;
+      padding: 28px 24px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .auth-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .auth-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: #18181b;
+      border: 1px solid #27272a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex: none;
+    }
+    .auth-logo img { width: 28px; height: 28px; object-fit: contain; }
+    .auth-title { font-size: 16px; font-weight: 600; color: #f4f4f5; letter-spacing: -0.01em; }
+    .auth-sub { font-size: 12.5px; color: #a1a1aa; margin-top: 2px; }
+    .auth-form { display: flex; flex-direction: column; gap: 10px; }
+    .auth-input {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid #27272a;
+      background: #09090b;
+      color: #f4f4f5;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 140ms ease;
+    }
+    .auth-input:focus { border-color: #52525b; }
+    .auth-btn {
+      height: 40px;
+      border-radius: 8px;
+      border: 1px solid #27272a;
+      background: #f4f4f5;
+      color: #09090b;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 140ms ease;
+    }
+    .auth-btn:hover { opacity: 0.9; }
+    .auth-btn:disabled { opacity: 0.5; cursor: default; }
+    .auth-err {
+      font-size: 12.5px;
+      color: #f87171;
+      min-height: 16px;
+    }
   </style>
 </head>
 <body>
+  <!-- Password Gate (shown only when APP_PASSWORD is enabled) -->
+  <div class="auth-gate" id="authGate" aria-modal="true" role="dialog">
+    <div class="auth-card">
+      <div class="auth-head">
+        <div class="auth-logo">
+          <img src="/static/icons/logo.png" alt="Deal Hunter" onerror="this.style.display='none'" />
+        </div>
+        <div>
+          <div class="auth-title">Deal Hunter</div>
+          <div class="auth-sub">Devam etmek için erişim şifresini gir</div>
+        </div>
+      </div>
+      <form class="auth-form" id="authForm" onsubmit="submitAuthLogin(event)">
+        <input class="auth-input" id="authPasswordInput" type="password" placeholder="Şifre" autocomplete="current-password" required />
+        <button class="auth-btn" id="authSubmitBtn" type="submit">Giriş Yap</button>
+        <div class="auth-err" id="authError"></div>
+      </form>
+    </div>
+  </div>
+
   <!-- Sticky Matte Topbar -->
   <header class="topbar">
     <div class="topbar-inner">
@@ -2050,8 +2146,53 @@
       document.getElementById("grid").classList.toggle("list-view", mode === "list");
     }
 
+    const LOCAL_WATCHLIST_KEY = "dh_watchlist_v1";
+
+    function isLocalWatchlistMode() {
+      return state.meta?.watchlist_mode === "localstorage";
+    }
+
+    function getLocalWatchlistMap() {
+      try {
+        const raw = localStorage.getItem(LOCAL_WATCHLIST_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return parsed && typeof parsed === "object" ? parsed : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveLocalWatchlistMap(map) {
+      try {
+        localStorage.setItem(LOCAL_WATCHLIST_KEY, JSON.stringify(map));
+      } catch {
+        /* ignore quota errors */
+      }
+    }
+
+    function applyLocalWatchOverlay(item) {
+      if (!isLocalWatchlistMode() || !item) return item;
+      const pkey = `${item.site}::${item.external_id}`;
+      const saved = getLocalWatchlistMap()[pkey];
+      if (saved) {
+        const tp = saved.target_price != null && saved.target_price !== "" ? Number(saved.target_price) : null;
+        item.watched = true;
+        item.target_price = tp;
+        item.target_reached = tp != null && item.current_price > 0 && item.current_price <= tp;
+      } else {
+        item.watched = false;
+        item.target_price = null;
+        item.target_reached = false;
+      }
+      return item;
+    }
+
     async function loadMeta() {
       const res = await fetch("/api/meta");
+      if (res.status === 401) {
+        showAuthGate();
+        return;
+      }
       const meta = await res.json();
       state.meta = meta;
       state.icons = meta.icons || {};
@@ -2060,14 +2201,20 @@
       document.getElementById("cntPc").textContent = meta.counts.pc.toLocaleString("tr-TR");
       document.getElementById("cntFashion").textContent = meta.counts.fashion.toLocaleString("tr-TR");
       document.getElementById("cntDeals").textContent = meta.counts.deals.toLocaleString("tr-TR");
-      document.getElementById("cntWatch").textContent = meta.counts.watchlist.toLocaleString("tr-TR");
 
-      const hitEl = document.getElementById("cntHit");
-      if (meta.counts.watchlist_reached > 0) {
-        hitEl.style.display = "inline-block";
-        hitEl.textContent = `${meta.counts.watchlist_reached} Hedef`;
+      if (meta.watchlist_mode === "localstorage") {
+        const localCount = Object.keys(getLocalWatchlistMap()).length;
+        document.getElementById("cntWatch").textContent = localCount.toLocaleString("tr-TR");
+        document.getElementById("cntHit").style.display = "none";
       } else {
-        hitEl.style.display = "none";
+        document.getElementById("cntWatch").textContent = meta.counts.watchlist.toLocaleString("tr-TR");
+        const hitEl = document.getElementById("cntHit");
+        if (meta.counts.watchlist_reached > 0) {
+          hitEl.style.display = "inline-block";
+          hitEl.textContent = `${meta.counts.watchlist_reached} Hedef`;
+        } else {
+          hitEl.style.display = "none";
+        }
       }
 
       const siteCount = new Set([...(meta.sites.pc || []), ...(meta.sites.fashion || [])]).size;
@@ -2485,8 +2632,31 @@
     }
 
     async function loadWatchlist() {
-      const res = await fetch("/api/watchlist");
-      const data = await res.json();
+      let data;
+      if (isLocalWatchlistMode()) {
+        const entries = Object.values(getLocalWatchlistMap());
+        if (!entries.length) {
+          data = { items: [], total: 0 };
+        } else {
+          const res = await fetch("/api/watchlist/lookup", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ items: entries }),
+          });
+          data = await res.json();
+        }
+        const reachedCount = (data.items || []).filter(i => i.target_reached).length;
+        const hitEl = document.getElementById("cntHit");
+        if (reachedCount > 0) {
+          hitEl.style.display = "inline-block";
+          hitEl.textContent = `${reachedCount} Hedef`;
+        } else {
+          hitEl.style.display = "none";
+        }
+      } else {
+        const res = await fetch("/api/watchlist");
+        data = await res.json();
+      }
       document.getElementById("resultSummary").innerHTML =
         `İzleme listesinde <strong>${data.total}</strong> ürün var`;
       document.getElementById("pageInfo").textContent = "";
@@ -2514,6 +2684,7 @@
 
       state.itemsByKey.clear();
       grid.innerHTML = items.map(item => {
+        applyLocalWatchOverlay(item);
         const pkey = `${item.site}::${item.external_id}`;
         state.itemsByKey.set(pkey, item);
 
@@ -2700,6 +2871,27 @@
       bumpWatchCounter(nextWatched ? 1 : -1);
       showToast(nextWatched ? "İzleme listesine eklendi" : "İzleme listesinden çıkarıldı");
 
+      if (isLocalWatchlistMode()) {
+        const map = getLocalWatchlistMap();
+        if (nextWatched) {
+          map[pkey] = {
+            product_key: pkey,
+            site: item.site,
+            external_id: item.external_id,
+            title: item.title,
+            url: item.url,
+            image_url: item.image_url,
+            target_price: null,
+            added_at: new Date().toISOString(),
+          };
+        } else {
+          delete map[pkey];
+        }
+        saveLocalWatchlistMap(map);
+        state.watchBusy.delete(pkey);
+        return;
+      }
+
       try {
         const res = prevWatched
           ? await fetch(`/api/watchlist?site=${encodeURIComponent(item.site)}&external_id=${encodeURIComponent(item.external_id)}`, {
@@ -2739,7 +2931,7 @@
         return;
       }
       const data = await res.json();
-      const p = data.product;
+      const p = applyLocalWatchOverlay(data.product);
       state.modalProduct = p;
       state.modalHistory = data.history;
       state.modalPriceUnchanged = data.price_unchanged;
@@ -3082,21 +3274,36 @@
       const targetPrice = rawTarget ? parseFloat(rawTarget) : null;
       const wasWatched = Boolean(p.watched);
 
-      const res = await fetch("/api/watchlist", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      if (isLocalWatchlistMode()) {
+        const map = getLocalWatchlistMap();
+        map[pkey] = {
+          product_key: pkey,
           site: p.site,
           external_id: p.external_id,
           title: p.title,
           url: p.url,
           image_url: p.image_url,
           target_price: targetPrice,
-        }),
-      });
-      if (!res.ok) {
-        showToast("Kaydedilemedi");
-        return;
+          added_at: map[pkey]?.added_at || new Date().toISOString(),
+        };
+        saveLocalWatchlistMap(map);
+      } else {
+        const res = await fetch("/api/watchlist", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            site: p.site,
+            external_id: p.external_id,
+            title: p.title,
+            url: p.url,
+            image_url: p.image_url,
+            target_price: targetPrice,
+          }),
+        });
+        if (!res.ok) {
+          showToast("Kaydedilemedi");
+          return;
+        }
       }
 
       p.watched = true;
@@ -3116,12 +3323,18 @@
       const pkey = `${p.site}::${p.external_id}`;
       const wasWatched = Boolean(p.watched);
 
-      const res = await fetch(`/api/watchlist?site=${encodeURIComponent(p.site)}&external_id=${encodeURIComponent(p.external_id)}`, {
-        method: "DELETE",
-      });
-      if (!res.ok) {
-        showToast("Çıkarılamadı");
-        return;
+      if (isLocalWatchlistMode()) {
+        const map = getLocalWatchlistMap();
+        delete map[pkey];
+        saveLocalWatchlistMap(map);
+      } else {
+        const res = await fetch(`/api/watchlist?site=${encodeURIComponent(p.site)}&external_id=${encodeURIComponent(p.external_id)}`, {
+          method: "DELETE",
+        });
+        if (!res.ok) {
+          showToast("Çıkarılamadı");
+          return;
+        }
       }
 
       p.watched = false;
@@ -3185,11 +3398,70 @@
       }
     });
 
-    (async () => {
+    function showAuthGate() {
+      const gate = document.getElementById("authGate");
+      gate.classList.add("open");
+      setTimeout(() => document.getElementById("authPasswordInput")?.focus(), 40);
+    }
+
+    function hideAuthGate() {
+      document.getElementById("authGate").classList.remove("open");
+    }
+
+    async function submitAuthLogin(e) {
+      e.preventDefault();
+      const inp = document.getElementById("authPasswordInput");
+      const btn = document.getElementById("authSubmitBtn");
+      const err = document.getElementById("authError");
+      err.textContent = "";
+      btn.disabled = true;
+      btn.textContent = "Kontrol ediliyor...";
+      try {
+        const res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: inp.value }),
+        });
+        if (!res.ok) {
+          err.textContent = "Şifre hatalı, tekrar dene.";
+          inp.select();
+          return;
+        }
+        inp.value = "";
+        hideAuthGate();
+        await bootApp();
+      } catch {
+        err.textContent = "Sunucuya bağlanılamadı.";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Giriş Yap";
+      }
+    }
+
+    let appBooted = false;
+    async function bootApp() {
+      if (appBooted) return;
+      appBooted = true;
       setViewMode(state.view);
       await loadMeta();
       await runSearch();
       setInterval(loadMeta, 60000);
+    }
+
+    (async () => {
+      try {
+        const res = await fetch("/api/auth/status");
+        if (res.ok) {
+          const auth = await res.json();
+          if (auth.auth_required && !auth.authenticated) {
+            showAuthGate();
+            return;
+          }
+        }
+      } catch {
+        /* fallback to direct boot */
+      }
+      await bootApp();
     })();
   </script>
 </body>

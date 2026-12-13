@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gzip
 import json
 import os
 import re
@@ -11,7 +12,9 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.error
 import urllib.parse
+import urllib.request
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -568,8 +571,58 @@ class SearchEngine:
                 self._mtimes = mtimes
                 self._last_reload_at = time.monotonic()
 
+    def _download_raw_bytes(self, url: str, timeout: int = 45) -> bytes:
+        req = urllib.request.Request(
+            url,
+            headers={"User-Agent": "DealHunter-CloudSync/1.0", "Cache-Control": "no-cache"},
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.read()
+
+    def _sync_cloud_http(self) -> None:
+        """Download latest GitHub + Local SQLite snapshots directly from GitHub raw branches."""
+        repo = os.environ.get("GITHUB_REPO", "lV97-l/deal-hunter").strip() or "lV97-l/deal-hunter"
+        gh_branch = os.environ.get("GITHUB_DB_BRANCH", "db-state").strip() or "db-state"
+        local_branch = os.environ.get("LOCAL_DB_BRANCH", "db-state-local").strip() or "db-state-local"
+
+        gh_url = f"https://raw.githubusercontent.com/{repo}/{gh_branch}/data/deal_hunter.db"
+        local_url = f"https://raw.githubusercontent.com/{repo}/{local_branch}/data/deal_hunter_local.db.gz"
+
+        errors: list[str] = []
+        updated_any = False
+
+        try:
+            gh_bytes = self._download_raw_bytes(gh_url)
+            if gh_bytes and gh_bytes.startswith(b"SQLite format 3"):
+                self.github_db.parent.mkdir(parents=True, exist_ok=True)
+                tmp_gh = self.github_db.with_suffix(".db.tmp")
+                tmp_gh.write_bytes(gh_bytes)
+                os.replace(tmp_gh, self.github_db)
+                updated_any = True
+        except Exception as exc:
+            errors.append(f"github_db: {exc}")
+
+        try:
+            gz_bytes = self._download_raw_bytes(local_url)
+            if gz_bytes:
+                raw_local = gzip.decompress(gz_bytes)
+                if raw_local.startswith(b"SQLite format 3"):
+                    self.local_db.parent.mkdir(parents=True, exist_ok=True)
+                    tmp_loc = self.local_db.with_suffix(".db.tmp")
+                    tmp_loc.write_bytes(raw_local)
+                    os.replace(tmp_loc, self.local_db)
+                    updated_any = True
+        except urllib.error.HTTPError as exc:
+            if exc.code != 404:
+                errors.append(f"local_db: HTTP {exc.code}")
+        except Exception as exc:
+            errors.append(f"local_db: {exc}")
+
+        if not updated_any and errors:
+            raise RuntimeError("; ".join(errors))
+
     def sync_github_db(self) -> dict[str, Any]:
-        """Fetch latest `origin/db-state:data/deal_hunter.db` atomically and reload index."""
+        """Fetch latest DB snapshots atomically (HTTP in cloud mode, git fetch locally) and reload index."""
         if not self._sync_lock.acquire(blocking=False):
             return {
                 "ok": False,
@@ -578,37 +631,45 @@ class SearchEngine:
             }
         self.sync_in_progress = True
         try:
-            git_exe = _find_git_exe()
-            if not git_exe:
-                raise RuntimeError("git.exe bulunamadı")
+            cloud_sync = os.environ.get("CLOUD_SYNC_MODE", "").strip().lower() in {
+                "1",
+                "true",
+                "yes",
+            }
+            if cloud_sync:
+                self._sync_cloud_http()
+            else:
+                git_exe = _find_git_exe()
+                if not git_exe:
+                    raise RuntimeError("git.exe bulunamadı")
 
-            flags = CREATE_NO_WINDOW if sys.platform == "win32" else 0
-            fetch_res = subprocess.run(
-                [git_exe, "fetch", "origin", "db-state"],
-                cwd=str(self.repo_root),
-                capture_output=True,
-                timeout=45,
-                creationflags=flags,
-            )
-            if fetch_res.returncode != 0:
-                err = fetch_res.stderr.decode("utf-8", errors="ignore").strip()
-                raise RuntimeError(f"git fetch hatası: {err or fetch_res.returncode}")
+                flags = CREATE_NO_WINDOW if sys.platform == "win32" else 0
+                fetch_res = subprocess.run(
+                    [git_exe, "fetch", "origin", "db-state"],
+                    cwd=str(self.repo_root),
+                    capture_output=True,
+                    timeout=45,
+                    creationflags=flags,
+                )
+                if fetch_res.returncode != 0:
+                    err = fetch_res.stderr.decode("utf-8", errors="ignore").strip()
+                    raise RuntimeError(f"git fetch hatası: {err or fetch_res.returncode}")
 
-            show_res = subprocess.run(
-                [git_exe, "show", "origin/db-state:data/deal_hunter.db"],
-                cwd=str(self.repo_root),
-                capture_output=True,
-                timeout=45,
-                creationflags=flags,
-            )
-            if show_res.returncode != 0 or not show_res.stdout:
-                err = show_res.stderr.decode("utf-8", errors="ignore").strip()
-                raise RuntimeError(f"git show hatası: {err or show_res.returncode}")
+                show_res = subprocess.run(
+                    [git_exe, "show", "origin/db-state:data/deal_hunter.db"],
+                    cwd=str(self.repo_root),
+                    capture_output=True,
+                    timeout=45,
+                    creationflags=flags,
+                )
+                if show_res.returncode != 0 or not show_res.stdout:
+                    err = show_res.stderr.decode("utf-8", errors="ignore").strip()
+                    raise RuntimeError(f"git show hatası: {err or show_res.returncode}")
 
-            self.github_db.parent.mkdir(parents=True, exist_ok=True)
-            tmp_path = self.github_db.with_suffix(".db.tmp")
-            tmp_path.write_bytes(show_res.stdout)
-            os.replace(tmp_path, self.github_db)
+                self.github_db.parent.mkdir(parents=True, exist_ok=True)
+                tmp_path = self.github_db.with_suffix(".db.tmp")
+                tmp_path.write_bytes(show_res.stdout)
+                os.replace(tmp_path, self.github_db)
 
             self.last_sync_at = datetime.now(timezone.utc).isoformat()
             self.last_sync_status = "ok"
@@ -925,33 +986,44 @@ class SearchEngine:
         }
 
     def get_watchlist_enriched(self) -> list[dict[str, Any]]:
-        self.reload_if_changed()
         wl = self.watchlist.get_all()
+        return self.enrich_watchlist_entries(list(wl.values()))
+
+    def enrich_watchlist_entries(self, entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        self.reload_if_changed()
         with self._index_lock:
             by_key = dict(self._by_key)
 
         items: list[dict[str, Any]] = []
-        for pkey, w in wl.items():
+        for w in entries:
+            site = str(w.get("site") or "").strip().lower()
+            ext_id = str(w.get("external_id") or "").strip()
+            pkey = str(w.get("product_key") or (f"{site}::{ext_id}" if site and ext_id else "")).strip()
+            if not pkey:
+                continue
             prod = by_key.get(pkey)
-            tp = float(w["target_price"]) if w.get("target_price") is not None else None
+            raw_tp = w.get("target_price")
+            tp = float(raw_tp) if raw_tp is not None and raw_tp != "" else None
+            added_at = str(w.get("added_at") or "")
             if prod is not None:
                 entry = prod.to_dict(watched=True, target_price=tp)
-                entry["added_at"] = w["added_at"]
+                entry["added_at"] = added_at
             else:
                 entry = {
                     "product_key": pkey,
-                    "site": w["site"],
-                    "external_id": w["external_id"],
-                    "domain": self._domain_for_site(w["site"]),
+                    "site": site,
+                    "external_id": ext_id,
+                    "domain": self._domain_for_site(site),
                     "category": "",
-                    "title": w["title"],
-                    "url": w["url"],
+                    "gender": "",
+                    "title": str(w.get("title") or ""),
+                    "url": str(w.get("url") or ""),
                     "image_url": w.get("image_url"),
                     "current_price": 0.0,
                     "in_stock": False,
                     "badges": [],
-                    "first_seen_at": w["added_at"],
-                    "last_seen_at": w["added_at"],
+                    "first_seen_at": added_at,
+                    "last_seen_at": added_at,
                     "low_30d": None,
                     "all_time_low": None,
                     "high_30d": None,
@@ -961,7 +1033,7 @@ class SearchEngine:
                     "watched": True,
                     "target_price": tp,
                     "target_reached": False,
-                    "added_at": w["added_at"],
+                    "added_at": added_at,
                 }
             items.append(entry)
 

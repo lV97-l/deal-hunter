@@ -803,6 +803,131 @@ def test_fashion_new_categories_and_gender_filter(tmp_path: Path) -> None:
     assert {i["external_id"] for i in tshirts["items"]} == {"f1", "f2"}
 
 
+def test_cloud_auth_and_localstorage_watchlist(tmp_path: Path) -> None:
+    import asyncio
+    import json
+    from web.app import create_app
+
+    now = datetime.now(timezone.utc).isoformat()
+    local_db = tmp_path / "local.db"
+    github_db = tmp_path / "github.db"
+    watchlist_db = tmp_path / "watchlist.db"
+    _seed_db(
+        local_db,
+        products=[
+            ("itopya", "gpu1", "ASUS RTX 5060 8GB", "https://www.itopya.com/gpu1", None, "Ekran Kartı", 18500.0, 1, "[]", now, now),
+        ],
+        history=[(1, 18500.0, 1, now)],
+    )
+    eng = SearchEngine(local_db=local_db, github_db=github_db, watchlist_db=watchlist_db)
+    app = create_app(
+        engine=eng,
+        enable_background_sync=False,
+        app_password="gizli-sifre",
+        cloud_mode=True,
+    )
+
+    async def call_asgi(method: str, path: str, body: dict | None = None, cookie: str = ""):
+        raw_body = json.dumps(body).encode("utf-8") if body is not None else b""
+        headers = [(b"host", b"testserver")]
+        if body is not None:
+            headers.append((b"content-type", b"application/json"))
+        if cookie:
+            headers.append((b"cookie", cookie.encode("utf-8")))
+        scope = {
+            "type": "http",
+            "asgi": {"version": "3.0"},
+            "http_version": "1.1",
+            "method": method,
+            "scheme": "http",
+            "path": path,
+            "raw_path": path.encode("utf-8"),
+            "query_string": b"",
+            "headers": headers,
+        }
+        sent = False
+        status = 0
+        resp_headers: list[tuple[bytes, bytes]] = []
+        chunks: list[bytes] = []
+
+        async def receive():
+            nonlocal sent
+            if not sent:
+                sent = True
+                return {"type": "http.request", "body": raw_body, "more_body": False}
+            return {"type": "http.disconnect"}
+
+        async def send(message):
+            nonlocal status
+            if message["type"] == "http.response.start":
+                status = message["status"]
+                resp_headers.extend(message.get("headers", []))
+            elif message["type"] == "http.response.body":
+                chunks.append(message.get("body", b""))
+
+        await app(scope, receive, send)
+        set_cookies = [v.decode("utf-8") for k, v in resp_headers if k.lower() == b"set-cookie"]
+        return status, json.loads(b"".join(chunks).decode("utf-8")), set_cookies
+
+    def req(method: str, path: str, body: dict | None = None, cookie: str = ""):
+        return asyncio.run(call_asgi(method, path, body, cookie))
+
+    # Health & auth status are always reachable
+    st_code, _, _ = req("GET", "/api/health")
+    assert st_code == 200
+    st_code, auth_st, _ = req("GET", "/api/auth/status")
+    assert st_code == 200 and auth_st == {"auth_required": True, "authenticated": False}
+
+    # Protected APIs reject unauthenticated requests
+    assert req("GET", "/api/meta")[0] == 401
+    assert req("GET", "/api/search")[0] == 401
+
+    # Wrong password fails
+    assert req("POST", "/api/auth/login", {"password": "yanlis"})[0] == 401
+
+    # Correct password sets session cookie and unlocks APIs
+    st_code, _, set_cookies = req("POST", "/api/auth/login", {"password": "gizli-sifre"})
+    assert st_code == 200 and set_cookies
+    session_cookie = set_cookies[0].split(";", 1)[0]
+
+    assert req("GET", "/api/auth/status", cookie=session_cookie)[1]["authenticated"] is True
+
+    st_code, meta, _ = req("GET", "/api/meta", cookie=session_cookie)
+    assert st_code == 200
+    assert meta["watchlist_mode"] == "localstorage"
+    assert meta["auth_required"] is True
+
+    # Cloud localStorage watchlist lookup enriches live DB price & target_reached
+    st_code, lookup, _ = req(
+        "POST",
+        "/api/watchlist/lookup",
+        {
+            "items": [
+                {
+                    "site": "itopya",
+                    "external_id": "gpu1",
+                    "title": "ASUS RTX 5060 8GB",
+                    "url": "https://www.itopya.com/gpu1",
+                    "target_price": 19000.0,
+                    "added_at": now,
+                }
+            ]
+        },
+        cookie=session_cookie,
+    )
+    assert st_code == 200
+    items = lookup["items"]
+    assert len(items) == 1
+    assert items[0]["current_price"] == 18500.0
+    assert items[0]["target_reached"] is True
+
+    # Logout clears cookie
+    st_code, _, out_cookies = req("POST", "/api/auth/logout", cookie=session_cookie)
+    assert st_code == 200 and any("Max-Age=0" in c or "dh_session=" in c for c in out_cookies)
+
+
+
+
 
 
 

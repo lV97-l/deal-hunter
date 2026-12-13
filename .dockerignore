@@ -1,0 +1,12 @@
+.git
+.venv
+.env
+__pycache__
+*.pyc
+data/*.db
+data/*.db-*
+data/*.log*
+tests
+scripts
+scrapers
+.github
