@@ -1568,15 +1568,16 @@
     @media (max-width: 640px) {
       .topbar-inner {
         display: grid;
-        grid-template-columns: 1fr auto;
+        grid-template-columns: minmax(0, 1fr) auto;
         align-items: center;
-        gap: 8px 10px;
+        gap: 8px 8px;
         padding: 8px 12px;
       }
       .brand { gap: 8px; min-width: 0; }
+      .brand > div { min-width: 0; }
       .brand-icon { width: 32px; height: 32px; }
-      .brand-title { font-size: 0.9rem; }
-      .brand small { font-size: 0.66rem; }
+      .brand-title { font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .brand small { font-size: 0.65rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .search-shell {
         grid-column: 1 / -1;
         order: 3;
@@ -1584,22 +1585,22 @@
       }
       .search-shell input { padding: 7px 34px 7px 34px; font-size: 0.83rem; }
       .kbd-hint { display: none; }
-      .sync-box { gap: 6px; margin-left: 0; }
-      .sync-pill { padding: 4px 7px; font-size: 0.66rem; }
-      .btn-sync { padding: 5px 8px; font-size: 0.7rem; }
-      .btn-sync span:last-child { display: none; }
+      .sync-box { gap: 6px; margin-left: 0; flex-shrink: 0; }
+      .sync-pill { padding: 4px 7px; font-size: 0.64rem; white-space: nowrap; }
+      #syncBtn { width: 30px; height: 30px; padding: 0; justify-content: center; flex-shrink: 0; }
+      #syncBtn span:last-child { display: none; }
 
       .container { padding: 10px 10px 44px; }
       .grid:not(.list-view) {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 9px;
       }
-      .grid:not(.list-view) .card { border-radius: 9px; }
+      .grid:not(.list-view) .card { border-radius: 9px; min-width: 0; }
       .grid:not(.list-view) .card.is-pc .card-img-wrap { padding: 6px; }
-      .grid:not(.list-view) .card-body { padding: 8px 9px 9px; gap: 6px; }
-      .grid:not(.list-view) .meta-tags { gap: 4px; }
-      .grid:not(.list-view) .site-tag { font-size: 0.58rem; padding: 1px 5px; }
-      .grid:not(.list-view) .cat-tag { font-size: 0.62rem; }
+      .grid:not(.list-view) .card-body { padding: 8px 9px 9px; gap: 6px; min-width: 0; }
+      .grid:not(.list-view) .meta-tags { gap: 4px; min-width: 0; }
+      .grid:not(.list-view) .site-tag { font-size: 0.57rem; padding: 1px 5px; max-width: 62%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .grid:not(.list-view) .cat-tag { font-size: 0.61rem; }
       .grid:not(.list-view) .card-title { font-size: 0.76rem; line-height: 1.32; min-height: 2.6em; }
       .grid:not(.list-view) .status-strip .badge { font-size: 0.58rem; padding: 1px 5px; }
       .grid:not(.list-view) .price-block {
@@ -1609,9 +1610,26 @@
         gap: 1px;
       }
       .grid:not(.list-view) .price { font-size: 0.98rem; }
-      .grid:not(.list-view) .price-sub { font-size: 0.64rem; }
+      .grid:not(.list-view) .low-hint { font-size: 0.64rem; }
       .grid:not(.list-view) .card-actions { gap: 5px; }
-      .grid:not(.list-view) .card-btn { padding: 6px 6px; font-size: 0.7rem; gap: 4px; }
+      .grid:not(.list-view) .card-actions .btn {
+        min-width: 0;
+        padding: 6px 6px;
+        font-size: 0.72rem;
+        gap: 4px;
+      }
+      .grid:not(.list-view) .card-actions button.btn {
+        flex: 0 0 34px;
+        width: 34px;
+        padding: 6px 0;
+      }
+      .grid:not(.list-view) .card-actions button.btn span:last-child {
+        display: none;
+      }
+      .grid:not(.list-view) .card-actions a.btn-primary {
+        flex: 1;
+        white-space: nowrap;
+      }
       .grid:not(.list-view) .star-btn { top: 6px; right: 6px; width: 26px; height: 26px; }
       .grid:not(.list-view) .badge-stack { top: 6px; left: 6px; }
       .grid:not(.list-view) .badge { font-size: 0.6rem; padding: 2px 5px; }
