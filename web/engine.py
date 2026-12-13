@@ -93,7 +93,7 @@ def canonicalize_category(category: str, domain: str) -> str:
             return "Ayakkabı"
         if "canta" in norm:
             return "Çanta"
-        if any(k in norm for k in ("tisort", "t-shirt", "bluz")) or re.search(r"\btop\b", norm):
+        if any(k in norm for k in ("tisort", "t-shirt", "bluz", "polo")) or re.search(r"\btop\b", norm):
             return "Tişört & Bluz"
         if "sweatshirt" in norm or "sweat" in norm or "hoodie" in norm:
             return "Sweatshirt"

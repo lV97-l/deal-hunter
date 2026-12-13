@@ -1026,6 +1026,10 @@ sites:
         url: "https://www.koton.com/erkek-mont/"
         max_pages: 2
         page_param: "page"
+      - name: "Erkek - Polo"
+        url: "https://www.koton.com/erkek-polo-yaka-tisort/"
+        max_pages: 2
+        page_param: "page"
 
   # 11. DeFacto (GitHub Actions)
   - name: "defacto"
@@ -1111,6 +1115,18 @@ sites:
         page_param: "page"
       - name: "Erkek - Ayakkabı"
         url: "https://www.defacto.com.tr/erkek-ayakkabi"
+        max_pages: 2
+        page_param: "page"
+      - name: "Erkek - Jean"
+        url: "https://www.defacto.com.tr/erkek-jean-pantolon"
+        max_pages: 2
+        page_param: "page"
+      - name: "Erkek - Kazak"
+        url: "https://www.defacto.com.tr/erkek-kazak"
+        max_pages: 2
+        page_param: "page"
+      - name: "Erkek - Şort"
+        url: "https://www.defacto.com.tr/erkek-sort"
         max_pages: 2
         page_param: "page"
 
@@ -1589,7 +1605,9 @@ sites:
       - name: "Kadın - Çanta"
         url: "https://www.zara.com/tr/tr/category/2417678/products?ajax=true"
       - name: "Erkek - Tişört"
-        url: "https://www.zara.com/tr/tr/category/2578528/products?ajax=true"
+        url: "https://www.zara.com/tr/tr/category/2432042/products?ajax=true"
+      - name: "Erkek - Polo"
+        url: "https://www.zara.com/tr/tr/category/2432049/products?ajax=true"
       - name: "Erkek - Gömlek"
         url: "https://www.zara.com/tr/tr/category/2431993/products?ajax=true"
       - name: "Erkek - Sweatshirt"
@@ -1604,6 +1622,10 @@ sites:
         url: "https://www.zara.com/tr/tr/category/2716356/products?ajax=true"
       - name: "Erkek - Ayakkabı"
         url: "https://www.zara.com/tr/tr/category/2626196/products?ajax=true"
+      - name: "Erkek - Jean"
+        url: "https://www.zara.com/tr/tr/category/2432131/products?ajax=true"
+      - name: "Erkek - Çanta"
+        url: "https://www.zara.com/tr/tr/category/2436405/products?ajax=true"
 
   # 19. Bershka (Inditex JSON API - GitHub Actions)
   - name: "bershka"
@@ -1653,6 +1675,14 @@ sites:
         url: "https://www.bershka.com/itxrest/3/catalog/store/44109521/40259537/category/1010193546/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
       - name: "Erkek - Ayakkabı"
         url: "https://www.bershka.com/itxrest/3/catalog/store/44109521/40259537/category/1010834568/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Erkek - Jean"
+        url: "https://www.bershka.com/itxrest/3/catalog/store/44109521/40259537/category/1010193238/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Erkek - Kazak & Triko"
+        url: "https://www.bershka.com/itxrest/3/catalog/store/44109521/40259537/category/1010193243/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Erkek - Şort"
+        url: "https://www.bershka.com/itxrest/3/catalog/store/44109521/40259537/category/1010193242/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Erkek - Çanta"
+        url: "https://www.bershka.com/itxrest/3/catalog/store/44109521/40259537/category/1010206018/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
 
   # 20. Pull&Bear (Inditex JSON API - GitHub Actions)
   - name: "pullandbear"
@@ -1693,15 +1723,25 @@ sites:
       - name: "Kadın - Çanta"
         url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030207021/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
       - name: "Erkek - Tişört"
-        url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030204791/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+        url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030204792/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
       - name: "Erkek - Gömlek"
-        url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030204766/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+        url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030204767/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
       - name: "Erkek - Sweatshirt"
-        url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030204822/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+        url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030204823/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
       - name: "Erkek - Pantolon"
-        url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030204719/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+        url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030204721/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
       - name: "Erkek - Ceket & Mont"
-        url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030204837/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+        url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030204838/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Erkek - Jean"
+        url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030204731/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Erkek - Kazak & Triko"
+        url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030204757/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Erkek - Şort"
+        url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030204713/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Erkek - Ayakkabı"
+        url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030207045/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
+      - name: "Erkek - Çanta"
+        url: "https://www.pullandbear.com/itxrest/3/catalog/store/25009521/20309457/category/1030465398/product?languageId=-43&typeCatalog=1&showProducts=true&appId=1"
 
   # 21. Stradivarius (Inditex JSON API - GitHub Actions - Kadın)
   - name: "stradivarius"
