@@ -450,12 +450,11 @@
     /* Category Ribbon (Single Authoritative Category Selector) */
     .cat-ribbon {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 6px;
-      overflow-x: auto;
       padding: 2px 0 9px;
       margin-bottom: 2px;
-      scrollbar-width: none;
     }
     .cat-ribbon::-webkit-scrollbar { display: none; }
     .cat-ribbon:empty { display: none; }
@@ -1519,6 +1518,12 @@
     @media (max-width: 980px) {
       .topbar-inner { padding: 10px 14px; }
       .container { padding: 14px 14px 44px; }
+      .cat-ribbon {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+      }
       .workspace { flex-direction: column; }
       .sidebar {
         width: 100%;
