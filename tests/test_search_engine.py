@@ -926,6 +926,74 @@ def test_cloud_auth_and_localstorage_watchlist(tmp_path: Path) -> None:
     assert st_code == 200 and any("Max-Age=0" in c or "dh_session=" in c for c in out_cookies)
 
 
+def test_smart_image_merge_rejects_swatches(tmp_path: Path) -> None:
+    older = (datetime.now(timezone.utc) - timedelta(minutes=5)).isoformat()
+    newer = datetime.now(timezone.utc).isoformat()
+    local_db = tmp_path / "local.db"
+    github_db = tmp_path / "github.db"
+    watchlist_db = tmp_path / "watchlist.db"
+
+    _seed_db(
+        local_db,
+        products=[
+            (
+                "bershka",
+                "b1",
+                "Regular fit kısa kollu t-shirt",
+                "https://www.bershka.com/tr/tshirt-1.html",
+                "https://static.bershka.net/assets/public/x/04740589047-a4o/04740589047-a4o.jpg?ts=1",
+                "Erkek - Tişört",
+                590.0,
+                1,
+                "[]",
+                older,
+                older,
+            ),
+        ],
+        history=[(1, 590.0, 1, older)],
+    )
+    _seed_db(
+        github_db,
+        products=[
+            (
+                "bershka",
+                "b1",
+                "Regular fit kısa kollu t-shirt",
+                "https://www.bershka.com/tr/tshirt-1.html",
+                "https://static.bershka.net/assets/public/x/04740589047-r/04740589047-r.jpg?ts=2",
+                "Erkek - Tişört",
+                590.0,
+                1,
+                "[]",
+                older,
+                newer,
+            ),
+            (
+                "pullandbear",
+                "p1",
+                "Kruvaze kaşe kaban",
+                "https://www.pullandbear.com/tr/kaban-1.html",
+                "https://static.pullandbear.net/assets/public/x/COLOR_401/COLOR_401.jpg?ts=2",
+                "Kadın - Kabanlar",
+                1990.0,
+                1,
+                "[]",
+                newer,
+                newer,
+            ),
+        ],
+        history=[(1, 590.0, 1, newer), (2, 1990.0, 1, newer)],
+    )
+
+    eng = SearchEngine(local_db=local_db, github_db=github_db, watchlist_db=watchlist_db)
+    res = eng.search(domain="fashion")
+    by_ext = {i["external_id"]: i for i in res["items"]}
+    # Newer github row had swatch -r.jpg; older local row's real -a4o.jpg MUST win
+    assert by_ext["b1"]["image_url"].endswith("04740589047-a4o.jpg?ts=1")
+    # Swatch-only product must not render an 18x18 COLOR_ square
+    assert by_ext["p1"]["image_url"] is None
+
+
 
 
 

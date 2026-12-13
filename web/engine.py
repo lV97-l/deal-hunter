@@ -296,6 +296,26 @@ class WatchlistStore:
             return cur.rowcount > 0
 
 
+_INDITEX_SWATCH_RE = re.compile(
+    r"(?:-r\.(?:jpe?g|png|webp)$|/color_[^/]+\.(?:jpe?g|png|webp)$)",
+    re.IGNORECASE,
+)
+
+
+def _is_bad_product_image(image_url: Any) -> bool:
+    if not image_url:
+        return True
+    s = str(image_url).strip()
+    if not s:
+        return True
+    low = s.lower().split("?", 1)[0]
+    if "/frontend/img/icon/" in s.lower() or low.endswith((".m3u8", ".mp4", ".webm", ".mov")):
+        return True
+    if _INDITEX_SWATCH_RE.search(low):
+        return True
+    return False
+
+
 class SearchEngine:
     """Unified in-memory search index across local + GitHub Deal Hunter SQLite databases."""
 
@@ -446,10 +466,19 @@ class SearchEngine:
             for row in raw_rows:
                 key = (str(row["site"]).lower(), str(row["url"]))
                 existing = dedup.get(key)
-                if existing is None or str(row.get("last_seen_at") or "") > str(
-                    existing.get("last_seen_at") or ""
-                ):
+                if existing is None:
                     dedup[key] = row
+                elif str(row.get("last_seen_at") or "") > str(existing.get("last_seen_at") or ""):
+                    if _is_bad_product_image(row.get("image_url")) and not _is_bad_product_image(
+                        existing.get("image_url")
+                    ):
+                        row["image_url"] = existing.get("image_url")
+                    dedup[key] = row
+                else:
+                    if _is_bad_product_image(existing.get("image_url")) and not _is_bad_product_image(
+                        row.get("image_url")
+                    ):
+                        existing["image_url"] = row.get("image_url")
 
             # Determine each site's latest scan timestamp to detect disappeared/stale listings (>24h)
             site_latest_seen: dict[str, datetime] = {}
@@ -523,8 +552,7 @@ class SearchEngine:
                 raw_image_url = row["image_url"]
                 if raw_image_url:
                     img_s = str(raw_image_url).strip()
-                    img_low = img_s.lower().split("?", 1)[0]
-                    if "/frontend/img/icon/" in img_s.lower() or img_low.endswith((".m3u8", ".mp4", ".webm", ".mov")):
+                    if _is_bad_product_image(img_s):
                         raw_image_url = None
                     elif site == "inventus" and "loading.gif" in img_s.lower():
                         m_pid = re.search(r"[?&]PID=(\d+)", url, re.I)
@@ -599,8 +627,9 @@ class SearchEngine:
         gh_branch = os.environ.get("GITHUB_DB_BRANCH", "db-state").strip() or "db-state"
         local_branch = os.environ.get("LOCAL_DB_BRANCH", "db-state-local").strip() or "db-state-local"
 
-        gh_url = f"https://raw.githubusercontent.com/{repo}/{gh_branch}/data/deal_hunter.db"
-        local_url = f"https://raw.githubusercontent.com/{repo}/{local_branch}/data/deal_hunter_local.db.gz"
+        bust = int(time.time())
+        gh_url = f"https://raw.githubusercontent.com/{repo}/{gh_branch}/data/deal_hunter.db?t={bust}"
+        local_url = f"https://raw.githubusercontent.com/{repo}/{local_branch}/data/deal_hunter_local.db.gz?t={bust}"
 
         errors: list[str] = []
         updated_any = False
