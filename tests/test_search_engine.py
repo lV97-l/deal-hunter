@@ -688,8 +688,12 @@ def test_special_edition_protected_from_fake_and_median_inflation(tmp_path: Path
             ("pckolik", "s4", "PNY RTX 5090 32GB Fake Deal", "https://pckolik.com/s4", None, "Ekran Kartı", 720000.0, 1, "[]", t1, t2),
             # Collector/anniversary edition at 800k (-7.3% drop) -> must be 'special', NOT 'fake'
             ("itopya", "sp1", "ASUS ROG ASTRAL 20.Yıl Özel Sürüm GeForce RTX 5090 32GB OC", "https://itopya.com/sp1", None, "Ekran Kartı", 799999.0, 1, "[]", t1, t2),
-            # Special edition that IS genuinely cheaper than standard median -> must still be 'genuine'
+            # Special edition that IS genuinely cheaper than standard median -> must still be 'genuine' + is_special
             ("gaminggentr", "sp2", "MSI GeForce RTX 5090 32GB SUPRIM LIQUID SOC", "https://gaming.gen.tr/sp2", None, "Ekran Kartı", 540000.0, 1, "[]", t1, t2),
+            # Undiscounted Edition 20 -> still gets is_special=True so card renders 'Özel Seri'
+            ("vatanbilgisayar", "sp3", "ASUS ROG ASTRAL GeForce RTX 5090 EDITION 20 32GB", "https://vatan.com/sp3", None, "Ekran Kartı", 957619.0, 1, "[]", t1, t2),
+            # Special edition with 0 peers -> still gets market_check with status='special'
+            ("vatanbilgisayar", "sp4", "ASUS ROG THOR 3000W TITANIUM III EDITION 20 PSU", "https://vatan.com/sp4", None, "PSU", 69499.0, 1, "[]", t1, t2),
         ],
         history=[
             (1, 600000.0, 1, t2),
@@ -701,10 +705,24 @@ def test_special_edition_protected_from_fake_and_median_inflation(tmp_path: Path
             (5, 799999.0, 1, t2),
             (6, 650000.0, 1, t1),
             (6, 540000.0, 1, t2),
+            (7, 957619.0, 1, t2),
+            (8, 69499.0, 1, t2),
         ],
     )
 
     eng = SearchEngine(local_db=local_db, github_db=github_db, watchlist_db=watchlist_db)
+    all_pc = eng.search(domain="pc", page_size=50)
+    all_by_id = {i["external_id"]: i for i in all_pc["items"]}
+
+    # Undiscounted Edition 20 still carries is_special=True ('Özel Sürüm')
+    assert all_by_id["sp3"]["market_check"]["is_special"] is True
+    assert all_by_id["sp3"]["market_check"]["special_reason"] == "Özel Sürüm"
+
+    # Zero-peer special edition still gets market_check with status='special'
+    assert all_by_id["sp4"]["market_check"]["status"] == "special"
+    assert all_by_id["sp4"]["market_check"]["is_special"] is True
+    assert all_by_id["sp4"]["market_check"]["peer_count"] == 0
+
     deals = eng.search(domain="pc", deals_only=True, sort="drop_desc")
     by_id = {i["external_id"]: i for i in deals["items"]}
 

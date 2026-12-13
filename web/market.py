@@ -32,6 +32,7 @@ _SPECIAL_EDITION_RULES: tuple[tuple[str, re.Pattern[str], frozenset[str] | None]
             r"(?:özel\s*sürüm|ozel\s*surum|özel\s*seri|ozel\s*seri|"
             r"special\s*edition|limited\s*edition|collector(?:'?s)?\s*edition|"
             r"anniversary|\b\d{1,2}\.?\s*yıl\b|\b\d{1,2}th\s*anniversary\b|"
+            r"\bedition\s*20\b|\bedition20\b|dragon\s*edit(?:ion|on)|"
             r"epic\s*edition|mlg\s*edition|signature\s*edition|founders\s*edition|"
             r"noctua\s*edition|evangelion|hatsune\s*miku|gundam|starfield|"
             r"cyberpunk|monster\s*hunter|dhahab|\bcall\s*of\s*duty\b)",
@@ -195,11 +196,11 @@ def compute_market_checks(
     for p in products:
         if p.domain != "pc" or p.current_price <= 0:
             continue
+        is_spec, spec_reason = detect_special_edition(p)
+        special_map[p.product_key] = (is_spec, spec_reason)
         gkey, glabel = extract_peer_group(p)
         if not gkey:
             continue
-        is_spec, spec_reason = detect_special_edition(p)
-        special_map[p.product_key] = (is_spec, spec_reason)
         product_group[p.product_key] = gkey
         group_labels[gkey] = glabel
         if p.in_stock:
@@ -214,16 +215,33 @@ def compute_market_checks(
 
     checks_by_key: dict[str, dict[str, Any]] = {}
     for p in products:
-        gkey = product_group.get(p.product_key)
-        if not gkey:
+        if p.domain != "pc" or p.current_price <= 0:
             continue
-        # Prefer standard (non-special) peers so collector/flagship outliers don't inflate medians
-        std_peers = [o for o in std_groups.get(gkey, []) if o.product_key != p.product_key]
-        if len(std_peers) >= min_peers:
-            peers = std_peers
-        else:
-            peers = [o for o in all_groups.get(gkey, []) if o.product_key != p.product_key]
+        is_spec, spec_reason = special_map.get(p.product_key, (False, ""))
+        gkey = product_group.get(p.product_key)
+        peers: list["IndexedProduct"] = []
+        if gkey:
+            # Prefer standard (non-special) peers so collector/flagship outliers don't inflate medians
+            std_peers = [o for o in std_groups.get(gkey, []) if o.product_key != p.product_key]
+            if len(std_peers) >= min_peers:
+                peers = std_peers
+            else:
+                peers = [o for o in all_groups.get(gkey, []) if o.product_key != p.product_key]
+
         if len(peers) < min_peers:
+            if is_spec:
+                checks_by_key[p.product_key] = {
+                    "status": "special",
+                    "label": "Özel Seri",
+                    "is_special": True,
+                    "special_reason": spec_reason,
+                    "peer_key": gkey or "",
+                    "peer_label": group_labels.get(gkey, "") if gkey else "",
+                    "peer_count": 0,
+                    "peer_median": None,
+                    "peer_min": None,
+                    "diff_vs_median_pct": None,
+                }
             continue
 
         peer_prices = [o.current_price for o in peers]
@@ -232,7 +250,6 @@ def compute_market_checks(
         if p_med <= 0:
             continue
 
-        is_spec, spec_reason = special_map.get(p.product_key, (False, ""))
         diff_pct = ((p.current_price - p_med) / p_med) * 100.0
         # Verdict badge only applies to discounted products (>= 5% drop)
         if p.drop_pct >= 5.0:

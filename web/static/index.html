@@ -2279,16 +2279,21 @@
         if (item.target_reached) badges.push(`<span class="badge badge-hit">Hedefe Ulaştı</span>`);
         if (!item.in_stock) badges.push(`<span class="badge badge-oos">${item.is_stale ? "Listeden Kalktı" : "Stokta Yok"}</span>`);
         if (item.drop_pct >= 5) badges.push(`<span class="badge badge-drop">-%${item.drop_pct.toFixed(1)}</span>`);
-        if (item.market_check && ["genuine", "market", "special", "fake"].includes(item.market_check.status)) {
+        if (item.market_check) {
           const mc = item.market_check;
-          const cls = mc.status === "genuine"
-            ? "badge-genuine"
-            : (mc.status === "fake" ? "badge-fake" : (mc.status === "special" ? "badge-special" : "badge-market"));
-          const diffSign = mc.diff_vs_median_pct > 0 ? "+" : "";
-          const tip = mc.status === "special"
-            ? `${mc.special_reason || "Özel Seri"} · Standart ${mc.peer_label} medyanı: ${fmtPrice(mc.peer_median)} (${diffSign}%${mc.diff_vs_median_pct}) — özel seri olduğu için sahte indirim sayılmaz`
-            : `${mc.peer_label} (${mc.peer_count} eşdeğer) · Medyan: ${fmtPrice(mc.peer_median)} (${diffSign}%${mc.diff_vs_median_pct}) · En ucuz: ${fmtPrice(mc.peer_min)}`;
-          badges.push(`<span class="badge ${cls}" title="${esc(tip)}">${esc(mc.label)}</span>`);
+          const hasPeers = mc.peer_count > 0 && mc.peer_median != null;
+          const diffSign = (mc.diff_vs_median_pct || 0) > 0 ? "+" : "";
+          if (["genuine", "market", "fake"].includes(mc.status) && hasPeers) {
+            const cls = mc.status === "genuine" ? "badge-genuine" : (mc.status === "fake" ? "badge-fake" : "badge-market");
+            const tip = `${mc.peer_label} (${mc.peer_count} eşdeğer) · Medyan: ${fmtPrice(mc.peer_median)} (${diffSign}%${mc.diff_vs_median_pct}) · En ucuz: ${fmtPrice(mc.peer_min)}`;
+            badges.push(`<span class="badge ${cls}" title="${esc(tip)}">${esc(mc.label)}</span>`);
+          }
+          if (mc.is_special) {
+            const spTip = hasPeers
+              ? `${mc.special_reason || "Özel Seri"} · Standart ${mc.peer_label} medyanı: ${fmtPrice(mc.peer_median)} (${diffSign}%${mc.diff_vs_median_pct})`
+              : `${mc.special_reason || "Özel Seri"} · Özel seri / niş donanım`;
+            badges.push(`<span class="badge badge-special" title="${esc(spTip)}">Özel Seri</span>`);
+          }
         }
         if (item.is_all_time_low) badges.push(`<span class="badge badge-atl">En Düşük</span>`);
 
@@ -2522,6 +2527,20 @@
         return;
       }
       box.style.display = "block";
+      const hasPeers = mc.peer_count > 0 && mc.peer_median != null;
+      if (!hasPeers) {
+        box.innerHTML = `
+          <div class="market-box-head">
+            <span class="market-box-title">Özel Seri Bilgisi</span>
+            <span class="badge badge-special">Özel Seri</span>
+          </div>
+          <div class="market-summary">
+            <strong>${esc(mc.special_reason || "Özel Seri")}</strong> — özel seri/niş donanım olduğu için standart emsal karşılaştırmasına dahil edilmez.
+          </div>
+        `;
+        return;
+      }
+
       const badgeCls = mc.status === "genuine"
         ? "badge-genuine"
         : (mc.status === "fake" ? "badge-fake" : (mc.status === "special" ? "badge-special" : "badge-market"));
@@ -2529,14 +2548,21 @@
       const diffText = mc.diff_vs_median_pct < 0
         ? `medyandan <strong class="mono" style="color:var(--green-text)">%${Math.abs(mc.diff_vs_median_pct)} daha ucuz</strong>`
         : (mc.diff_vs_median_pct > 0
-          ? `medyandan <strong class="mono" style="color:${mc.status === "special" ? "var(--text)" : "var(--red-text)"}">%${mc.diff_vs_median_pct} daha pahalı</strong>`
+          ? `medyandan <strong class="mono" style="color:${mc.is_special ? "var(--text)" : "var(--red-text)"}">%${mc.diff_vs_median_pct} daha pahalı</strong>`
           : `medyanla aynı fiyatta`);
 
-      const verdictPill = ["genuine", "market", "special", "fake"].includes(mc.status)
-        ? `<span class="badge ${badgeCls}">${esc(mc.label)}</span>`
-        : `<span class="badge badge-market">${diffSign}%${mc.diff_vs_median_pct} medyan farkı</span>`;
+      const pills = [];
+      if (["genuine", "market", "special", "fake"].includes(mc.status)) {
+        pills.push(`<span class="badge ${badgeCls}">${esc(mc.label)}</span>`);
+      } else {
+        pills.push(`<span class="badge badge-market">${diffSign}%${mc.diff_vs_median_pct} medyan farkı</span>`);
+      }
+      if (mc.is_special && mc.status !== "special") {
+        pills.push(`<span class="badge badge-special">Özel Seri</span>`);
+      }
+      const verdictPill = `<span style="display:inline-flex; gap:6px; align-items:center;">${pills.join("")}</span>`;
 
-      const summaryNote = mc.status === "special"
+      const summaryNote = mc.is_special
         ? `<strong>${esc(mc.special_reason || "Özel Seri")}</strong> — standart <strong class="mono">${mc.peer_count}</strong> emsalin medyanı <strong class="mono">${fmtPrice(mc.peer_median)}</strong> (en ucuz <strong class="mono">${fmtPrice(mc.peer_min)}</strong>). Özel seri/niş donanım olduğu için ${diffText} olması normaldir; aşağıdaki emsaller bilgi amaçlıdır.`
         : `Stoktaki <strong class="mono">${mc.peer_count}</strong> eşdeğer ürünün medyanı <strong class="mono">${fmtPrice(mc.peer_median)}</strong>, en ucuzu <strong class="mono">${fmtPrice(mc.peer_min)}</strong> — bu ürün ${diffText}.`;
 
