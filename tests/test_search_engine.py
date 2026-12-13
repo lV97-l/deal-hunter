@@ -669,6 +669,69 @@ def test_generic_html_extracts_data_srcset_lazy_images() -> None:
     )
 
 
+def test_special_edition_protected_from_fake_and_median_inflation(tmp_path: Path) -> None:
+    now = datetime.now(timezone.utc)
+    t1 = (now - timedelta(days=4)).isoformat()
+    t2 = (now - timedelta(hours=1)).isoformat()
+
+    local_db = tmp_path / "local.db"
+    github_db = tmp_path / "github.db"
+    watchlist_db = tmp_path / "watchlist.db"
+
+    _seed_db(
+        local_db,
+        products=[
+            # 4 standard RTX 5090 32GB cards (~600k-620k)
+            ("vatanbilgisayar", "s1", "MSI RTX 5090 32GB Ventus", "https://vatan.com/s1", None, "Ekran Kartı", 600000.0, 1, "[]", t1, t2),
+            ("sinerji", "s2", "Gigabyte RTX 5090 32GB Windforce", "https://sinerji.com/s2", None, "Ekran Kartı", 610000.0, 1, "[]", t1, t2),
+            ("tebilon", "s3", "Palit RTX 5090 32GB GameRock", "https://tebilon.com/s3", None, "Ekran Kartı", 620000.0, 1, "[]", t1, t2),
+            ("pckolik", "s4", "PNY RTX 5090 32GB Fake Deal", "https://pckolik.com/s4", None, "Ekran Kartı", 720000.0, 1, "[]", t1, t2),
+            # Collector/anniversary edition at 800k (-7.3% drop) -> must be 'special', NOT 'fake'
+            ("itopya", "sp1", "ASUS ROG ASTRAL 20.Yıl Özel Sürüm GeForce RTX 5090 32GB OC", "https://itopya.com/sp1", None, "Ekran Kartı", 799999.0, 1, "[]", t1, t2),
+            # Special edition that IS genuinely cheaper than standard median -> must still be 'genuine'
+            ("gaminggentr", "sp2", "MSI GeForce RTX 5090 32GB SUPRIM LIQUID SOC", "https://gaming.gen.tr/sp2", None, "Ekran Kartı", 540000.0, 1, "[]", t1, t2),
+        ],
+        history=[
+            (1, 600000.0, 1, t2),
+            (2, 610000.0, 1, t2),
+            (3, 620000.0, 1, t2),
+            (4, 850000.0, 1, t1),
+            (4, 720000.0, 1, t2),
+            (5, 862999.0, 1, t1),
+            (5, 799999.0, 1, t2),
+            (6, 650000.0, 1, t1),
+            (6, 540000.0, 1, t2),
+        ],
+    )
+
+    eng = SearchEngine(local_db=local_db, github_db=github_db, watchlist_db=watchlist_db)
+    deals = eng.search(domain="pc", deals_only=True, sort="drop_desc")
+    by_id = {i["external_id"]: i for i in deals["items"]}
+
+    # Special edition at 800k is protected as 'special', NOT 'fake'
+    assert by_id["sp1"]["market_check"]["status"] == "special"
+    assert by_id["sp1"]["market_check"]["label"] == "Özel Seri"
+    assert by_id["sp1"]["market_check"]["is_special"] is True
+    assert by_id["sp1"]["market_check"]["special_reason"] == "Özel Sürüm"
+
+    # Special edition below standard median STILL gets 'genuine'
+    assert by_id["sp2"]["market_check"]["status"] == "genuine"
+    assert by_id["sp2"]["market_check"]["is_special"] is True
+
+    # Standard overpriced card s4 is still flagged 'fake', and its peer median excludes sp1 & sp2 (only s1,s2,s3 -> 610000)
+    assert by_id["s4"]["market_check"]["status"] == "fake"
+    assert by_id["s4"]["market_check"]["peer_count"] == 3
+    assert by_id["s4"]["market_check"]["peer_median"] == 610000.0
+
+    # hide_fake_deals hides s4 while preserving sp1 ('special') and sp2 ('genuine')
+    clean = eng.search(domain="pc", deals_only=True, hide_fake_deals=True)
+    clean_ids = {i["external_id"] for i in clean["items"]}
+    assert "sp1" in clean_ids
+    assert "sp2" in clean_ids
+    assert "s4" not in clean_ids
+
+
+
 
 
 

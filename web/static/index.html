@@ -846,6 +846,7 @@
     .badge-oos  { background: #09090b; color: var(--red-text); border: 1px solid var(--red-border); }
     .badge-genuine { background: #052e16; color: #86efac; border: 1px solid var(--green-border); }
     .badge-market  { background: #18181b; color: #d4d4d8; border: 1px solid var(--border-strong); }
+    .badge-special { background: #18181b; color: #e4e4e7; border: 1px solid #52525b; }
     .badge-fake    { background: #2a0a0d; color: #fca5a5; border: 1px solid var(--red-border); }
 
     .market-box {
@@ -2278,11 +2279,15 @@
         if (item.target_reached) badges.push(`<span class="badge badge-hit">Hedefe Ulaştı</span>`);
         if (!item.in_stock) badges.push(`<span class="badge badge-oos">${item.is_stale ? "Listeden Kalktı" : "Stokta Yok"}</span>`);
         if (item.drop_pct >= 5) badges.push(`<span class="badge badge-drop">-%${item.drop_pct.toFixed(1)}</span>`);
-        if (item.market_check && ["genuine", "market", "fake"].includes(item.market_check.status)) {
+        if (item.market_check && ["genuine", "market", "special", "fake"].includes(item.market_check.status)) {
           const mc = item.market_check;
-          const cls = mc.status === "genuine" ? "badge-genuine" : (mc.status === "fake" ? "badge-fake" : "badge-market");
+          const cls = mc.status === "genuine"
+            ? "badge-genuine"
+            : (mc.status === "fake" ? "badge-fake" : (mc.status === "special" ? "badge-special" : "badge-market"));
           const diffSign = mc.diff_vs_median_pct > 0 ? "+" : "";
-          const tip = `${mc.peer_label} (${mc.peer_count} eşdeğer) · Medyan: ${fmtPrice(mc.peer_median)} (${diffSign}%${mc.diff_vs_median_pct}) · En ucuz: ${fmtPrice(mc.peer_min)}`;
+          const tip = mc.status === "special"
+            ? `${mc.special_reason || "Özel Seri"} · Standart ${mc.peer_label} medyanı: ${fmtPrice(mc.peer_median)} (${diffSign}%${mc.diff_vs_median_pct}) — özel seri olduğu için sahte indirim sayılmaz`
+            : `${mc.peer_label} (${mc.peer_count} eşdeğer) · Medyan: ${fmtPrice(mc.peer_median)} (${diffSign}%${mc.diff_vs_median_pct}) · En ucuz: ${fmtPrice(mc.peer_min)}`;
           badges.push(`<span class="badge ${cls}" title="${esc(tip)}">${esc(mc.label)}</span>`);
         }
         if (item.is_all_time_low) badges.push(`<span class="badge badge-atl">En Düşük</span>`);
@@ -2519,17 +2524,21 @@
       box.style.display = "block";
       const badgeCls = mc.status === "genuine"
         ? "badge-genuine"
-        : (mc.status === "fake" ? "badge-fake" : "badge-market");
+        : (mc.status === "fake" ? "badge-fake" : (mc.status === "special" ? "badge-special" : "badge-market"));
       const diffSign = mc.diff_vs_median_pct > 0 ? "+" : "";
       const diffText = mc.diff_vs_median_pct < 0
         ? `medyandan <strong class="mono" style="color:var(--green-text)">%${Math.abs(mc.diff_vs_median_pct)} daha ucuz</strong>`
         : (mc.diff_vs_median_pct > 0
-          ? `medyandan <strong class="mono" style="color:var(--red-text)">%${mc.diff_vs_median_pct} daha pahalı</strong>`
+          ? `medyandan <strong class="mono" style="color:${mc.status === "special" ? "var(--text)" : "var(--red-text)"}">%${mc.diff_vs_median_pct} daha pahalı</strong>`
           : `medyanla aynı fiyatta`);
 
-      const verdictPill = ["genuine", "market", "fake"].includes(mc.status)
+      const verdictPill = ["genuine", "market", "special", "fake"].includes(mc.status)
         ? `<span class="badge ${badgeCls}">${esc(mc.label)}</span>`
         : `<span class="badge badge-market">${diffSign}%${mc.diff_vs_median_pct} medyan farkı</span>`;
+
+      const summaryNote = mc.status === "special"
+        ? `<strong>${esc(mc.special_reason || "Özel Seri")}</strong> — standart <strong class="mono">${mc.peer_count}</strong> emsalin medyanı <strong class="mono">${fmtPrice(mc.peer_median)}</strong> (en ucuz <strong class="mono">${fmtPrice(mc.peer_min)}</strong>). Özel seri/niş donanım olduğu için ${diffText} olması normaldir; aşağıdaki emsaller bilgi amaçlıdır.`
+        : `Stoktaki <strong class="mono">${mc.peer_count}</strong> eşdeğer ürünün medyanı <strong class="mono">${fmtPrice(mc.peer_median)}</strong>, en ucuzu <strong class="mono">${fmtPrice(mc.peer_min)}</strong> — bu ürün ${diffText}.`;
 
       const peerRows = peers.length
         ? `<div class="peer-list">${peers.map(peer => `
@@ -2549,7 +2558,7 @@
           ${verdictPill}
         </div>
         <div class="market-summary">
-          Stoktaki <strong class="mono">${mc.peer_count}</strong> eşdeğer ürünün medyanı <strong class="mono">${fmtPrice(mc.peer_median)}</strong>, en ucuzu <strong class="mono">${fmtPrice(mc.peer_min)}</strong> — bu ürün ${diffText}.
+          ${summaryNote}
         </div>
         ${peerRows}
       `;

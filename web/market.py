@@ -25,6 +25,61 @@ _CHIPSET_RE = re.compile(
 
 _PSU_EFF_RE = re.compile(r"\b(titanium|platinum|gold|bronze)\b", re.I)
 
+_SPECIAL_EDITION_RULES: tuple[tuple[str, re.Pattern[str], frozenset[str] | None], ...] = (
+    (
+        "Özel Sürüm",
+        re.compile(
+            r"(?:özel\s*sürüm|ozel\s*surum|özel\s*seri|ozel\s*seri|"
+            r"special\s*edition|limited\s*edition|collector(?:'?s)?\s*edition|"
+            r"anniversary|\b\d{1,2}\.?\s*yıl\b|\b\d{1,2}th\s*anniversary\b|"
+            r"epic\s*edition|mlg\s*edition|signature\s*edition|founders\s*edition|"
+            r"noctua\s*edition|evangelion|hatsune\s*miku|gundam|starfield|"
+            r"cyberpunk|monster\s*hunter|dhahab|\bcall\s*of\s*duty\b)",
+            re.I,
+        ),
+        None,
+    ),
+    (
+        "Sıvı Soğutmalı",
+        re.compile(
+            r"(?:sıvı\s*soğut|sivi\s*sogut|liquid\s*cool|waterforce|"
+            r"waterblock|frostbite|suprim\s*liquid|\bastral\b.*\blc\b|\bhybrid\b)",
+            re.I,
+        ),
+        frozenset({"Ekran Kartı", "Anakart"}),
+    ),
+    (
+        "Gizli Bağlantı (BTF)",
+        re.compile(r"(?:\bbtf\b|project\s*zero|gizli\s*bağlantı|gizli\s*baglanti)", re.I),
+        None,
+    ),
+    (
+        "Amiral Gemisi Seri",
+        re.compile(
+            r"(?:\brog\s*astral\b|\bastral\s*50\d0\b|\bastral50\d0\b|\brog\s*matrix\b|"
+            r"\brog\s*thor\b|\brog\s*loki\b|\brog\s*strix\s*helios\b|\brog\s*hyperion\b|"
+            r"\bgodlike\b|\bkingpin\b|\bhall\s*of\s*fame\b|\bkudan\b|"
+            r"\bzenbook\s*duo\b|\btitan\s*18\b)",
+            re.I,
+        ),
+        None,
+    ),
+)
+
+
+def detect_special_edition(product: "IndexedProduct") -> tuple[bool, str]:
+    """Return `(True, reason)` if a PC product is a special/collector/flagship/niche edition."""
+    if product.domain != "pc":
+        return (False, "")
+    title = product.title or ""
+    cat = product.category
+    for reason, rx, cats in _SPECIAL_EDITION_RULES:
+        if cats is not None and cat not in cats:
+            continue
+        if rx.search(title):
+            return (True, reason)
+    return (False, "")
+
 
 def extract_peer_group(product: "IndexedProduct") -> tuple[str | None, str]:
     """Return `(peer_key, human_label)` for an in-stock PC product, or `(None, '')`."""
@@ -131,9 +186,11 @@ def compute_market_checks(
       - `checks_by_key`: `{product_key: market_check_dict}` (populated for products with >= `min_peers` peers)
       - `peers_by_group`: `{peer_key: [sorted in-stock IndexedProduct...]}` for modal alternatives
     """
-    groups: dict[str, list["IndexedProduct"]] = {}
+    all_groups: dict[str, list["IndexedProduct"]] = {}
+    std_groups: dict[str, list["IndexedProduct"]] = {}
     group_labels: dict[str, str] = {}
     product_group: dict[str, str] = {}
+    special_map: dict[str, tuple[bool, str]] = {}
 
     for p in products:
         if p.domain != "pc" or p.current_price <= 0:
@@ -141,20 +198,31 @@ def compute_market_checks(
         gkey, glabel = extract_peer_group(p)
         if not gkey:
             continue
+        is_spec, spec_reason = detect_special_edition(p)
+        special_map[p.product_key] = (is_spec, spec_reason)
         product_group[p.product_key] = gkey
         group_labels[gkey] = glabel
         if p.in_stock:
-            groups.setdefault(gkey, []).append(p)
+            all_groups.setdefault(gkey, []).append(p)
+            if not is_spec:
+                std_groups.setdefault(gkey, []).append(p)
 
-    for gkey in groups:
-        groups[gkey].sort(key=lambda x: x.current_price)
+    for gkey in all_groups:
+        all_groups[gkey].sort(key=lambda x: x.current_price)
+    for gkey in std_groups:
+        std_groups[gkey].sort(key=lambda x: x.current_price)
 
     checks_by_key: dict[str, dict[str, Any]] = {}
     for p in products:
         gkey = product_group.get(p.product_key)
         if not gkey:
             continue
-        peers = [o for o in groups.get(gkey, []) if o.product_key != p.product_key]
+        # Prefer standard (non-special) peers so collector/flagship outliers don't inflate medians
+        std_peers = [o for o in std_groups.get(gkey, []) if o.product_key != p.product_key]
+        if len(std_peers) >= min_peers:
+            peers = std_peers
+        else:
+            peers = [o for o in all_groups.get(gkey, []) if o.product_key != p.product_key]
         if len(peers) < min_peers:
             continue
 
@@ -164,12 +232,16 @@ def compute_market_checks(
         if p_med <= 0:
             continue
 
+        is_spec, spec_reason = special_map.get(p.product_key, (False, ""))
         diff_pct = ((p.current_price - p_med) / p_med) * 100.0
         # Verdict badge only applies to discounted products (>= 5% drop)
         if p.drop_pct >= 5.0:
             if diff_pct <= -5.0:
                 status = "genuine"
                 label = "Gerçek Fırsat"
+            elif is_spec and diff_pct >= 5.0:
+                status = "special"
+                label = "Özel Seri"
             elif diff_pct >= 5.0:
                 status = "fake"
                 label = "Sahte İndirim"
@@ -183,6 +255,8 @@ def compute_market_checks(
         checks_by_key[p.product_key] = {
             "status": status,
             "label": label,
+            "is_special": is_spec,
+            "special_reason": spec_reason,
             "peer_key": gkey,
             "peer_label": group_labels[gkey],
             "peer_count": len(peers),
@@ -191,4 +265,4 @@ def compute_market_checks(
             "diff_vs_median_pct": round(diff_pct, 1),
         }
 
-    return checks_by_key, groups
+    return checks_by_key, all_groups
