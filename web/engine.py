@@ -673,6 +673,8 @@ class SearchEngine:
         in_stock_only: bool = True,
         deals_only: bool = False,
         hide_fake_deals: bool = False,
+        atl_only: bool = False,
+        genuine_only: bool = False,
         sort: str = "price_asc",
         page: int = 1,
         page_size: int = 48,
@@ -703,6 +705,10 @@ class SearchEngine:
             if deals_only and p.drop_pct < 5.0:
                 continue
             if hide_fake_deals and p.market_check and p.market_check.get("status") == "fake":
+                continue
+            if atl_only and not p.is_all_time_low:
+                continue
+            if genuine_only and (not p.market_check or p.market_check.get("status") != "genuine"):
                 continue
             if site_low and p.site != site_low:
                 continue

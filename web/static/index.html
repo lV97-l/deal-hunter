@@ -150,8 +150,8 @@
     }
 
     .brand-icon {
-      width: 36px;
-      height: 36px;
+      width: 38px;
+      height: 38px;
       border-radius: 8px;
       background: var(--surface-2);
       border: 1px solid var(--border-strong);
@@ -354,7 +354,7 @@
     .container {
       max-width: 1480px;
       margin: 0 auto;
-      padding: 16px 24px 56px;
+      padding: 12px 24px 56px;
     }
 
     /* Navigation Row */
@@ -363,8 +363,8 @@
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 12px;
+      gap: 10px;
+      margin-bottom: 8px;
     }
 
     .tabs {
@@ -446,14 +446,14 @@
       color: var(--text);
     }
 
-    /* Category Ribbon (Architectural Matte Tiles) */
+    /* Category Ribbon (Single Authoritative Category Selector) */
     .cat-ribbon {
       display: flex;
       align-items: center;
       gap: 6px;
       overflow-x: auto;
-      padding: 2px 0 12px;
-      margin-bottom: 4px;
+      padding: 2px 0 9px;
+      margin-bottom: 2px;
       scrollbar-width: none;
     }
     .cat-ribbon::-webkit-scrollbar { display: none; }
@@ -523,18 +523,117 @@
       height: 15px;
     }
 
-    /* Filter Toolbar */
+    /* Compact Single-Row Filter Toolbar */
     .controls {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 11px 13px;
-      margin-bottom: 16px;
+      padding: 8px 11px;
+      margin-bottom: 12px;
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
-      align-items: flex-end;
+      gap: 8px;
+      align-items: center;
     }
+
+    .ctrl-select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      font-size: 0.79rem;
+      font-weight: 500;
+      outline: none;
+      min-width: 148px;
+      transition: border-color 0.14s ease;
+    }
+    .ctrl-select:hover { border-color: var(--border-hover); }
+    .ctrl-select:focus { border-color: rgba(255, 255, 255, 0.38); }
+
+    .price-range-group {
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 0 8px;
+      gap: 4px;
+      transition: border-color 0.14s ease;
+    }
+    .price-range-group:hover { border-color: var(--border-hover); }
+    .price-range-group:focus-within { border-color: rgba(255, 255, 255, 0.38); }
+    .price-range-group input[type="number"] {
+      width: 78px;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.77rem;
+      padding: 6px 2px;
+      outline: none;
+    }
+    .price-range-group input[type="number"]::placeholder { color: var(--muted); font-family: var(--font-sans); }
+    .price-range-sep { color: var(--muted); font-size: 0.75rem; user-select: none; }
+    .price-range-unit { color: var(--muted); font-family: var(--font-mono); font-size: 0.68rem; user-select: none; padding-left: 2px; }
+
+    .ctrl-divider {
+      width: 1px;
+      height: 20px;
+      background: var(--border-strong);
+      flex-shrink: 0;
+      margin: 0 2px;
+    }
+
+    .quick-toggles {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .qtoggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.77rem;
+      font-weight: 500;
+      color: var(--muted-2);
+      cursor: pointer;
+      padding: 5px 10px;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      user-select: none;
+      transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease;
+    }
+    .qtoggle:hover { border-color: var(--border-hover); color: var(--text); }
+    .qtoggle input { display: none; }
+    .qtoggle .qt-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: background 0.12s ease;
+    }
+    .qtoggle.on {
+      background: var(--surface-3);
+      border-color: rgba(255, 255, 255, 0.32);
+      color: var(--text);
+      font-weight: 600;
+    }
+    .qtoggle.on .qt-dot { background: var(--text); }
+    .qtoggle.on.tone-green {
+      background: var(--green-soft);
+      border-color: var(--green-border);
+      color: var(--green-text);
+    }
+    .qtoggle.on.tone-green .qt-dot { background: var(--green); }
+    .qtoggle.on.tone-amber {
+      background: var(--amber-soft);
+      border-color: var(--amber-border);
+      color: var(--amber-text);
+    }
+    .qtoggle.on.tone-amber .qt-dot { background: var(--amber); }
 
     .field {
       display: flex;
@@ -566,24 +665,6 @@
     .field input[type="number"]:focus {
       border-color: rgba(255, 255, 255, 0.38);
     }
-
-    .checkbox-wrap {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 0.8rem;
-      font-weight: 500;
-      color: var(--text-2);
-      cursor: pointer;
-      padding: 7px 11px;
-      background: var(--bg);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-sm);
-      user-select: none;
-      transition: border-color 0.14s ease;
-    }
-    .checkbox-wrap:hover { border-color: var(--border-hover); color: var(--text); }
-    .checkbox-wrap input { accent-color: var(--text); width: 14px; height: 14px; cursor: pointer; }
 
     /* Workspace Layout */
     .workspace {
@@ -848,6 +929,29 @@
     .badge-market  { background: #18181b; color: #d4d4d8; border: 1px solid var(--border-strong); }
     .badge-special { background: #18181b; color: #e4e4e7; border: 1px solid #52525b; }
     .badge-fake    { background: #2a0a0d; color: #fca5a5; border: 1px solid var(--red-border); }
+
+    /* Clean in-body status badge row (keeps product photos uncluttered) */
+    .status-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+    .status-strip .badge {
+      font-size: 0.63rem;
+      padding: 2px 6px;
+      font-weight: 600;
+    }
+
+    .empty-state-art {
+      width: 108px;
+      height: 108px;
+      object-fit: contain;
+      display: block;
+      margin: 0 auto 14px;
+      opacity: 0.94;
+      pointer-events: none;
+    }
 
     .market-box {
       background: var(--bg);
@@ -1523,46 +1627,52 @@
     <!-- Category Ribbon (Custom Nano Banana 3 Icon Slots + Clean SVG Fallback) -->
     <div class="cat-ribbon" id="catRibbon"></div>
 
-    <!-- Filter Toolbar -->
+    <!-- Compact Single-Row Filter Toolbar (Category lives exclusively in the ribbon above) -->
     <section class="controls" id="controlsBar">
-      <div class="field" style="min-width: 170px;">
-        <label>Mağaza</label>
-        <select id="siteFilter" onchange="onFilterChange()">
-          <option value="">Tüm Mağazalar</option>
-        </select>
+      <select class="ctrl-select" id="siteFilter" aria-label="Mağaza" onchange="onFilterChange()">
+        <option value="">Tüm Mağazalar</option>
+      </select>
+
+      <div class="price-range-group" title="Fiyat Aralığı (TL)">
+        <input type="number" id="minPrice" min="0" step="100" placeholder="Min" aria-label="Minimum Fiyat" onchange="onFilterChange()" />
+        <span class="price-range-sep">–</span>
+        <input type="number" id="maxPrice" min="0" step="100" placeholder="Max" aria-label="Maksimum Fiyat" onchange="onFilterChange()" />
+        <span class="price-range-unit">TL</span>
       </div>
-      <div class="field" style="min-width: 165px;">
-        <label>Kategori</label>
-        <select id="categoryFilter" onchange="onCategoryDropdownChange()">
-          <option value="">Tüm Kategoriler</option>
-        </select>
+
+      <select class="ctrl-select" id="sortFilter" aria-label="Sıralama" onchange="onFilterChange()">
+        <option value="price_asc">En Ucuz Önce</option>
+        <option value="price_desc">En Pahalı Önce</option>
+        <option value="drop_desc">En Çok Düşen (%)</option>
+        <option value="newest">Son Güncellenen</option>
+      </select>
+
+      <span class="ctrl-divider" aria-hidden="true"></span>
+
+      <div class="quick-toggles">
+        <label class="qtoggle on" id="stockOnlyWrap" title="Sadece stoktaki ürünleri göster">
+          <input type="checkbox" id="stockOnly" checked onchange="syncQuickToggleUI(); onFilterChange()" />
+          <span class="qt-dot"></span>
+          <span>Stokta</span>
+        </label>
+        <label class="qtoggle tone-amber" id="atlOnlyWrap" title="Sadece tüm zamanların en düşük fiyatındaki ürünler">
+          <input type="checkbox" id="atlOnly" onchange="syncQuickToggleUI(); onFilterChange()" />
+          <span class="qt-dot"></span>
+          <span>En Düşük</span>
+        </label>
+        <label class="qtoggle tone-green" id="genuineOnlyWrap" title="Emsal piyasa medyanının en az %5 altındaki gerçek indirimler">
+          <input type="checkbox" id="genuineOnly" onchange="syncQuickToggleUI(); onFilterChange()" />
+          <span class="qt-dot"></span>
+          <span>Gerçek Fırsat</span>
+        </label>
+        <label class="qtoggle" id="hideFakeWrap" title="Emsal piyasaya göre şişirilmiş sahte indirimleri gizle">
+          <input type="checkbox" id="hideFakeDeals" onchange="syncQuickToggleUI(); onFilterChange()" />
+          <span class="qt-dot"></span>
+          <span>Sahte Gizle</span>
+        </label>
       </div>
-      <div class="field" style="max-width: 128px;">
-        <label>Min Fiyat (TL)</label>
-        <input type="number" id="minPrice" min="0" step="100" placeholder="0" onchange="onFilterChange()" />
-      </div>
-      <div class="field" style="max-width: 128px;">
-        <label>Max Fiyat (TL)</label>
-        <input type="number" id="maxPrice" min="0" step="100" placeholder="Limitsiz" onchange="onFilterChange()" />
-      </div>
-      <div class="field" style="min-width: 165px;">
-        <label>Sıralama</label>
-        <select id="sortFilter" onchange="onFilterChange()">
-          <option value="price_asc">En Ucuz Önce</option>
-          <option value="price_desc">En Pahalı Önce</option>
-          <option value="drop_desc">En Çok Düşen (%)</option>
-          <option value="newest">Son Güncellenen</option>
-        </select>
-      </div>
-      <label class="checkbox-wrap">
-        <input type="checkbox" id="stockOnly" checked onchange="onFilterChange()" />
-        Sadece Stoktakiler
-      </label>
-      <label class="checkbox-wrap" id="hideFakeWrap">
-        <input type="checkbox" id="hideFakeDeals" onchange="onFilterChange()" />
-        Sahte İndirimleri Gizle
-      </label>
-      <button class="btn btn-ghost" onclick="resetFilters()" style="margin-left:auto;">
+
+      <button class="btn btn-ghost" onclick="resetFilters()" style="margin-left:auto; padding:6px 10px; font-size:0.77rem;">
         <span class="ui-ico">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
             <path d="M18 6 6 18M6 6l12 12"/>
@@ -1701,7 +1811,6 @@
 
   <script>
     const FACET_META = [
-      { key: "product_type", label: "Ürün Tipi", open: true },
       { key: "vram", label: "VRAM (Ekran Kartı Belleği)", open: true },
       { key: "gpu_model", label: "Ekran Kartı Modeli", open: true },
       { key: "ram", label: "RAM", open: true },
@@ -1770,6 +1879,7 @@
     const state = {
       tab: "pc",
       dealsDomain: "all",
+      category: "",
       page: 1,
       view: localStorage.getItem("dh_view") === "list" ? "list" : "grid",
       meta: null,
@@ -1937,16 +2047,36 @@
       return "all";
     }
 
+    function syncQuickToggleUI() {
+      const pairs = [
+        ["stockOnly", "stockOnlyWrap"],
+        ["atlOnly", "atlOnlyWrap"],
+        ["genuineOnly", "genuineOnlyWrap"],
+        ["hideFakeDeals", "hideFakeWrap"],
+      ];
+      for (const [id, wrapId] of pairs) {
+        const input = document.getElementById(id);
+        const wrap = document.getElementById(wrapId);
+        if (input && wrap) wrap.classList.toggle("on", input.checked);
+      }
+    }
+
     function syncSidebarVisibility() {
-      const showSidebar = getEffectiveDomain() === "pc";
+      const effDom = getEffectiveDomain();
+      const showSidebar = effDom === "pc";
       const sidebar = document.getElementById("pcSidebar");
       const mobileBtn = document.getElementById("mobileFilterBtn");
       sidebar.classList.toggle("hidden", !showSidebar);
       if (mobileBtn) mobileBtn.style.display = showSidebar ? "" : "none";
-      const showHideFake = state.tab === "deals" || state.tab === "pc";
-      const hideFakeWrap = document.getElementById("hideFakeWrap");
-      if (hideFakeWrap) hideFakeWrap.style.display = showHideFake ? "inline-flex" : "none";
-      if (!showHideFake) document.getElementById("hideFakeDeals").checked = false;
+
+      const showPcDealControls = effDom !== "fashion" && (state.tab === "deals" || state.tab === "pc");
+      for (const [id, wrapId] of [["hideFakeDeals", "hideFakeWrap"], ["genuineOnly", "genuineOnlyWrap"]]) {
+        const wrap = document.getElementById(wrapId);
+        const inp = document.getElementById(id);
+        if (wrap) wrap.style.display = showPcDealControls ? "inline-flex" : "none";
+        if (!showPcDealControls && inp) inp.checked = false;
+      }
+      syncQuickToggleUI();
 
       if (!showSidebar) {
         state.specs = {};
@@ -1972,9 +2102,7 @@
     }
 
     function getSelectedRealCategory() {
-      const val = document.getElementById("categoryFilter").value;
-      if (!val || val.startsWith("__domain__:")) return "";
-      return val;
+      return state.category || "";
     }
 
     function renderCategoryTile(catValue, label) {
@@ -1990,12 +2118,15 @@
       </button>`;
     }
 
-    function renderDealsDomainTile(dom, label, svgIcon) {
+    function renderDealsDomainTile(dom, label, iconSlug, fallbackSvg) {
       const currentCat = getSelectedRealCategory();
       const isExact = state.dealsDomain === dom && currentCat === "";
       const isParent = state.dealsDomain === dom && currentCat !== "";
+      const rendered = state.icons[iconSlug]
+        ? { hasImg: true, html: `<img class="custom-icon ico-cat" src="${esc(state.icons[iconSlug])}" alt="" />` }
+        : { hasImg: false, html: fallbackSvg };
       return `<button class="cat-tile ${isExact ? "active" : (isParent ? "domain-on" : "")}" onclick="selectDealsDomain('${dom}')">
-        <span class="cat-tile-ico">${svgIcon}</span>
+        <span class="cat-tile-ico ${rendered.hasImg ? "has-img" : ""}">${rendered.html}</span>
         <span>${esc(label)}</span>
       </button>`;
     }
@@ -2010,8 +2141,8 @@
       if (state.tab === "deals") {
         ribbon.innerHTML = [
           renderCategoryTile("", "Tümü"),
-          renderDealsDomainTile("pc", "Bilgisayar", SVG_ICONS.domainPc),
-          renderDealsDomainTile("fashion", "Kıyafet", SVG_ICONS.domainFashion),
+          renderDealsDomainTile("pc", "Bilgisayar", "domain_pc", SVG_ICONS.domainPc),
+          renderDealsDomainTile("fashion", "Kıyafet", "domain_fashion", SVG_ICONS.domainFashion),
           `<span class="cat-divider" aria-hidden="true"></span>`,
           ...cats.map(c => renderCategoryTile(c, c)),
         ].join("");
@@ -2025,9 +2156,9 @@
 
     function selectDealsDomain(dom) {
       state.dealsDomain = dom;
+      state.category = "";
       document.getElementById("siteFilter").value = "";
       populateDropdowns();
-      document.getElementById("categoryFilter").value = dom === "all" ? "" : `__domain__:${dom}`;
       syncSidebarVisibility();
       renderCategoryRibbon();
       onFilterChange();
@@ -2046,35 +2177,13 @@
           state.dealsDomain = targetDom;
           populateDropdowns();
         }
-        document.getElementById("categoryFilter").value = cat;
+        state.category = cat;
         syncSidebarVisibility();
         renderCategoryRibbon();
         onFilterChange();
         return;
       }
-      document.getElementById("categoryFilter").value = cat;
-      renderCategoryRibbon();
-      onFilterChange();
-    }
-
-    function onCategoryDropdownChange() {
-      const val = document.getElementById("categoryFilter").value;
-      if (state.tab === "deals") {
-        if (val === "") {
-          selectDealsDomain("all");
-          return;
-        }
-        if (val === "__domain__:pc") {
-          selectDealsDomain("pc");
-          return;
-        }
-        if (val === "__domain__:fashion") {
-          selectDealsDomain("fashion");
-          return;
-        }
-        selectQuickCategory(val);
-        return;
-      }
+      state.category = cat;
       renderCategoryRibbon();
       onFilterChange();
     }
@@ -2082,41 +2191,24 @@
     function populateDropdowns() {
       if (!state.meta) return;
       const siteSel = document.getElementById("siteFilter");
-      const catSel = document.getElementById("categoryFilter");
       const prevSite = siteSel.value;
-      const prevCat = catSel.value;
 
       const dom = getEffectiveDomain();
       let sites = [];
       if (dom === "pc") sites = state.meta.sites.pc || [];
       else if (dom === "fashion") sites = state.meta.sites.fashion || [];
       else sites = [...new Set([...(state.meta.sites.pc || []), ...(state.meta.sites.fashion || [])])].sort();
-      const cats = getActiveCategories();
 
       siteSel.innerHTML = `<option value="">Tüm Mağazalar (${sites.length})</option>` +
         sites.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
 
-      if (state.tab === "deals") {
-        catSel.innerHTML = [
-          `<option value="">Tüm Kategoriler (${cats.length})</option>`,
-          `<option value="__domain__:pc">Bilgisayar (Tümü)</option>`,
-          `<option value="__domain__:fashion">Kıyafet (Tümü)</option>`,
-          ...cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`),
-        ].join("");
-      } else {
-        catSel.innerHTML = `<option value="">Tüm Kategoriler (${cats.length})</option>` +
-          cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
-      }
-
       if (sites.includes(prevSite)) siteSel.value = prevSite;
-      if (cats.includes(prevCat) || (state.tab === "deals" && (prevCat === "__domain__:pc" || prevCat === "__domain__:fashion"))) {
-        catSel.value = prevCat;
-      }
     }
 
     function switchTab(tab) {
       state.tab = tab;
       state.dealsDomain = "all";
+      state.category = "";
       state.page = 1;
       document.querySelectorAll(".tab").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.tab === tab);
@@ -2138,7 +2230,6 @@
           document.getElementById("sortFilter").value = "price_asc";
         }
         document.getElementById("siteFilter").value = "";
-        document.getElementById("categoryFilter").value = "";
         populateDropdowns();
         renderCategoryRibbon();
         runSearch();
@@ -2228,13 +2319,15 @@
       document.getElementById("searchInput").value = "";
       document.getElementById("clearSearchBtn").classList.remove("show");
       document.getElementById("siteFilter").value = "";
-      document.getElementById("categoryFilter").value = "";
       document.getElementById("minPrice").value = "";
       document.getElementById("maxPrice").value = "";
       document.getElementById("stockOnly").checked = true;
+      document.getElementById("atlOnly").checked = false;
+      document.getElementById("genuineOnly").checked = false;
       document.getElementById("hideFakeDeals").checked = false;
       document.getElementById("sortFilter").value = state.tab === "deals" ? "drop_desc" : "price_asc";
       state.dealsDomain = "all";
+      state.category = "";
       state.specs = {};
       state.page = 1;
       syncSidebarVisibility();
@@ -2264,6 +2357,8 @@
       const minPrice = document.getElementById("minPrice").value;
       const maxPrice = document.getElementById("maxPrice").value;
       const inStockOnly = document.getElementById("stockOnly").checked;
+      const atlOnly = document.getElementById("atlOnly").checked;
+      const genuineOnly = document.getElementById("genuineOnly").checked;
       const hideFakeDeals = document.getElementById("hideFakeDeals").checked;
       const sort = document.getElementById("sortFilter").value;
       const effectiveDomain = getEffectiveDomain();
@@ -2276,6 +2371,8 @@
         in_stock_only: String(inStockOnly),
         deals_only: String(state.tab === "deals"),
         hide_fake_deals: String(hideFakeDeals),
+        atl_only: String(atlOnly),
+        genuine_only: String(genuineOnly),
         sort,
         page: String(state.page),
         page_size: "48",
@@ -2318,7 +2415,13 @@
       grid.classList.toggle("list-view", state.view === "list");
 
       if (!items.length) {
+        const emptySlug = isWatchlistView ? "empty_watchlist" : "empty_search";
+        const emptyUrl = state.icons[emptySlug];
+        const artHtml = emptyUrl
+          ? `<img class="empty-state-art" src="${esc(emptyUrl)}" alt="" />`
+          : "";
         grid.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;">
+          ${artHtml}
           <h3>${isWatchlistView ? "İzleme listen henüz boş" : "Aramaya uygun ürün bulunamadı"}</h3>
           <p>${isWatchlistView ? "Herhangi bir ürünün sağ üstündeki kaydet ikonuna basarak takip edebilir ve hedef fiyat belirleyebilirsin." : "Farklı anahtar kelimeler deneyebilir veya aktif filtreleri temizleyebilirsin."}</p>
         </div>`;
@@ -2330,10 +2433,14 @@
         const pkey = `${item.site}::${item.external_id}`;
         state.itemsByKey.set(pkey, item);
 
-        const badges = [];
-        if (item.target_reached) badges.push(`<span class="badge badge-hit">Hedefe Ulaştı</span>`);
-        if (!item.in_stock) badges.push(`<span class="badge badge-oos">${item.is_stale ? "Listeden Kalktı" : "Stokta Yok"}</span>`);
-        if (item.drop_pct >= 5) badges.push(`<span class="badge badge-drop">-%${item.drop_pct.toFixed(1)}</span>`);
+        // Keep photo corner uncluttered: only discount %, stock-out, or target-hit
+        const photoBadges = [];
+        if (item.target_reached) photoBadges.push(`<span class="badge badge-hit">Hedefe Ulaştı</span>`);
+        if (!item.in_stock) photoBadges.push(`<span class="badge badge-oos">${item.is_stale ? "Listeden Kalktı" : "Stokta Yok"}</span>`);
+        if (item.drop_pct >= 5) photoBadges.push(`<span class="badge badge-drop">-%${item.drop_pct.toFixed(1)}</span>`);
+
+        // Move analytical / special / ATL labels into a clean inline strip inside card-body
+        const statusBadges = [];
         if (item.market_check) {
           const mc = item.market_check;
           const hasPeers = mc.peer_count > 0 && mc.peer_median != null;
@@ -2341,16 +2448,17 @@
           if (["genuine", "market", "fake"].includes(mc.status) && hasPeers) {
             const cls = mc.status === "genuine" ? "badge-genuine" : (mc.status === "fake" ? "badge-fake" : "badge-market");
             const tip = `${mc.peer_label} (${mc.peer_count} eşdeğer) · Medyan: ${fmtPrice(mc.peer_median)} (${diffSign}%${mc.diff_vs_median_pct}) · En ucuz: ${fmtPrice(mc.peer_min)}`;
-            badges.push(`<span class="badge ${cls}" title="${esc(tip)}">${esc(mc.label)}</span>`);
+            statusBadges.push(`<span class="badge ${cls}" title="${esc(tip)}">${esc(mc.label)}</span>`);
           }
           if (mc.is_special) {
             const spTip = hasPeers
               ? `${mc.special_reason || "Özel Seri"} · Standart ${mc.peer_label} medyanı: ${fmtPrice(mc.peer_median)} (${diffSign}%${mc.diff_vs_median_pct})`
               : `${mc.special_reason || "Özel Seri"} · Özel seri / niş donanım`;
-            badges.push(`<span class="badge badge-special" title="${esc(spTip)}">Özel Seri</span>`);
+            statusBadges.push(`<span class="badge badge-special" title="${esc(spTip)}">Özel Seri</span>`);
           }
         }
-        if (item.is_all_time_low) badges.push(`<span class="badge badge-atl">En Düşük</span>`);
+        if (item.is_all_time_low) statusBadges.push(`<span class="badge badge-atl">En Düşük</span>`);
+        const statusRow = statusBadges.length ? `<div class="status-strip">${statusBadges.join("")}</div>` : "";
 
         const specChips = [];
         if (item.specs) {
@@ -2384,7 +2492,7 @@
               ${hasImg
                 ? `<img class="prod-photo" src="${esc(item.image_url)}" alt="${esc(item.title)}" loading="lazy" onerror="onCardImgError(this, '${catEsc}', false)" />`
                 : placeholderHtml(item.category, "Görsel Yok", "ico-stage")}
-              <div class="badge-stack">${badges.join("")}</div>
+              <div class="badge-stack">${photoBadges.join("")}</div>
               <button
                 class="star-btn ${item.watched ? "watched" : ""}"
                 title="${item.watched ? "İzleme listesinden çıkar" : "İzleme listesine ekle"}"
@@ -2401,6 +2509,7 @@
                 <div class="card-title" onclick="openModal('${esc(item.site)}','${esc(item.external_id)}')">
                   ${esc(item.title)}
                 </div>
+                ${statusRow}
                 ${specRow}
                 ${targetBlock}
               </div>

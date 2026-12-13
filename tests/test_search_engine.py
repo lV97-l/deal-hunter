@@ -529,6 +529,9 @@ def test_web_ui_has_no_emojis_and_meta_exposes_icons(tmp_path: Path) -> None:
         "]"
     )
     assert emoji_re.findall(html) == []
+    # Single authoritative category selector (no duplicate category dropdown or sidebar product_type)
+    assert 'id="categoryFilter"' not in html
+    assert 'key: "product_type"' not in html
 
     eng = SearchEngine(
         local_db=tmp_path / "local.db",
@@ -546,6 +549,7 @@ def test_web_ui_has_no_emojis_and_meta_exposes_icons(tmp_path: Path) -> None:
         "logo", "all", "gpu", "cpu", "motherboard", "ram", "ssd",
         "psu", "case", "prebuilt", "laptop", "jacket", "dress",
         "knitwear", "coat", "pants",
+        "domain_pc", "domain_fashion", "empty_search", "empty_watchlist",
     ):
         assert slug in icons
         resp = routes["/static/icons/{filename}"](f"{slug}.png")
@@ -747,6 +751,16 @@ def test_special_edition_protected_from_fake_and_median_inflation(tmp_path: Path
     assert "sp1" in clean_ids
     assert "sp2" in clean_ids
     assert "s4" not in clean_ids
+
+    # genuine_only keeps only status=='genuine' (sp2)
+    gen_only = eng.search(domain="pc", genuine_only=True)
+    assert [i["external_id"] for i in gen_only["items"]] == ["sp2"]
+
+    # atl_only keeps only products at their all-time low (where history had a higher price before)
+    atl_only = eng.search(domain="pc", atl_only=True)
+    atl_ids = {i["external_id"] for i in atl_only["items"]}
+    assert {"s4", "sp1", "sp2"}.issubset(atl_ids)
+    assert "s1" not in atl_ids
 
 
 
