@@ -101,3 +101,55 @@ def test_itxrest_item_parsing() -> None:
     assert p.url == "https://www.bershka.com/tr/suni-deri-ceket-l03200273.html"
     assert p.image_url == "https://static.bershka.net/img.jpg"
     assert p.in_stock is True
+
+
+def test_itxrest_skips_color_swatches() -> None:
+    bershka = InditexScraper(
+        site_config=SiteConfig(name="bershka", type="inditex", base_url="https://www.bershka.com")
+    )
+    detail_bsk = {
+        "xmedia": [
+            {
+                "xmediaItems": [
+                    {
+                        "medias": [
+                            {
+                                "url": "https://static.bershka.net/assets/public/x/04740589047-r/04740589047-r.jpg?ts=1",
+                                "extraInfo": {"originalName": "r1"},
+                            },
+                            {
+                                "url": "https://static.bershka.net/assets/public/x/04740589047-b/04740589047-b.jpg?ts=1",
+                                "extraInfo": {"originalName": "b1"},
+                            },
+                        ]
+                    }
+                ]
+            }
+        ]
+    }
+    assert bershka._extract_itxrest_image(detail_bsk).endswith("04740589047-b.jpg?ts=1")
+
+    pb = InditexScraper(
+        site_config=SiteConfig(name="pullandbear", type="inditex", base_url="https://www.pullandbear.com")
+    )
+    detail_pb = {
+        "xmedia": [
+            {
+                "xmediaItems": [
+                    {
+                        "medias": [
+                            {
+                                "url": "https://static.pullandbear.net/assets/public/x/COLOR_401/COLOR_401.jpg?ts=1",
+                                "extraInfo": {"originalName": "color_401"},
+                            },
+                            {
+                                "url": "https://static.pullandbear.net/assets/public/x/07755355807-C/07755355807-C.jpg?ts=1",
+                                "extraInfo": {"originalName": "c1"},
+                            },
+                        ]
+                    }
+                ]
+            }
+        ]
+    }
+    assert pb._extract_itxrest_image(detail_pb).endswith("07755355807-C.jpg?ts=1")

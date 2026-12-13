@@ -167,8 +167,26 @@ class InditexScraper(BaseScraper):
         "pullandbear": "https://static.pullandbear.net/",
         "stradivarius": "https://static.e-stradivarius.net/",
     }
+    _SWATCH_URL_RE = re.compile(
+        r"(?:-r\.(?:jpe?g|png|webp)$|/color_[^/]+\.(?:jpe?g|png|webp)$)",
+        re.IGNORECASE,
+    )
 
-    def _normalize_inditex_image(self, raw_url: Any, media_type: Any = None) -> str | None:
+    def _is_inditex_swatch(self, clean_low_url: str, extra_info: Any = None) -> bool:
+        if self._SWATCH_URL_RE.search(clean_low_url):
+            return True
+        if isinstance(extra_info, dict):
+            orig = str(extra_info.get("originalName") or "").strip().lower()
+            if orig in ("r", "r1") or orig.startswith("color_"):
+                return True
+        return False
+
+    def _normalize_inditex_image(
+        self,
+        raw_url: Any,
+        media_type: Any = None,
+        extra_info: Any = None,
+    ) -> str | None:
         if not isinstance(raw_url, str):
             return None
         url = raw_url.strip()
@@ -177,6 +195,8 @@ class InditexScraper(BaseScraper):
         mtype = str(media_type or "").strip().lower()
         low = url.lower().split("?", 1)[0]
         if mtype == "video" or low.endswith((".m3u8", ".mp4", ".webm", ".mov")):
+            return None
+        if self._is_inditex_swatch(low, extra_info):
             return None
         url = url.replace("{width}", "750")
         if url.startswith("//"):
@@ -199,13 +219,13 @@ class InditexScraper(BaseScraper):
                 for xm in color.get("xmedia") or []:
                     if not isinstance(xm, dict):
                         continue
-                    norm = self._normalize_inditex_image(xm.get("url"), xm.get("type"))
+                    norm = self._normalize_inditex_image(xm.get("url"), xm.get("type"), xm.get("extraInfo"))
                     if norm:
                         return norm
         # 2. Fallback: top-level xmedia on component if present
         for xm in comp.get("xmedia") or []:
             if isinstance(xm, dict):
-                norm = self._normalize_inditex_image(xm.get("url"), xm.get("type"))
+                norm = self._normalize_inditex_image(xm.get("url"), xm.get("type"), xm.get("extraInfo"))
                 if norm:
                     return norm
         return None
@@ -221,7 +241,11 @@ class InditexScraper(BaseScraper):
                     for media in medias:
                         if not isinstance(media, dict):
                             continue
-                        norm = self._normalize_inditex_image(media.get("url"), media.get("type"))
+                        norm = self._normalize_inditex_image(
+                            media.get("url"),
+                            media.get("type"),
+                            media.get("extraInfo"),
+                        )
                         if norm:
                             return norm
         return None
