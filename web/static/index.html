@@ -309,6 +309,27 @@
       font-variant-numeric: tabular-nums;
     }
 
+    .theme-toggle-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--muted-2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+    .theme-toggle-btn:hover {
+      background: var(--surface-2);
+      border-color: var(--border-hover);
+      color: var(--text);
+    }
+    .theme-toggle-btn svg { width: 15px; height: 15px; display: block; }
+
     .dot {
       width: 6px;
       height: 6px;
@@ -816,12 +837,12 @@
 
     .chip {
       background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--muted-2);
+      border: 1px solid color-mix(in srgb, var(--muted) 32%, transparent);
+      color: var(--muted);
       padding: 4px 8px;
       border-radius: var(--radius-xs);
       font-size: 0.72rem;
-      font-weight: 500;
+      font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -832,15 +853,17 @@
     .chip.active {
       background: var(--text);
       border-color: var(--text);
-      color: #09090b;
+      color: #ffffff;
       font-weight: 600;
     }
+    :root[data-theme="dark"] .chip.active { color: #09111a; }
     .chip .cnt {
       font-family: var(--font-mono);
       color: var(--muted);
+      opacity: 0.85;
       font-size: 0.66rem;
     }
-    .chip.active .cnt { color: #52525b; }
+    .chip.active .cnt { color: inherit; opacity: 0.8; }
 
     .content-col { flex: 1; min-width: 0; }
 
@@ -2504,6 +2527,7 @@
       </div>
 
       <div class="sync-box">
+        <button class="theme-toggle-btn" id="themeToggleBtn" type="button" onclick="toggleTheme()" title="Tema değiştir" aria-label="Açık / koyu tema değiştir"></button>
         <div class="sync-status" id="syncStatus">
           <span class="dot" id="syncDot"></span>
           <span id="syncText">Yükleniyor...</span>
@@ -3034,23 +3058,69 @@
       };
     }
 
+    const THEME_ICONS = {
+      moon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
+      sun: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`,
+    };
+
+    let _lastSiteCfg = null;
+
+    function isDarkTheme() {
+      return document.documentElement.getAttribute("data-theme") === "dark";
+    }
+
+    function syncThemeToggleUI() {
+      const dark = isDarkTheme();
+      const btn = document.getElementById("themeToggleBtn");
+      if (btn) {
+        btn.innerHTML = dark ? THEME_ICONS.sun : THEME_ICONS.moon;
+        btn.title = dark ? "Açık temaya geç" : "Koyu temaya geç";
+        btn.setAttribute("aria-label", dark ? "Açık temaya geç" : "Koyu temaya geç");
+      }
+      const tc = document.getElementById("metaThemeColor");
+      if (tc && _lastSiteCfg) {
+        tc.setAttribute("content", dark ? (_lastSiteCfg.dark_bg_color || "#09111a") : (_lastSiteCfg.bg_color || "#bdd3ff"));
+      }
+    }
+
+    function toggleTheme() {
+      const next = isDarkTheme() ? "light" : "dark";
+      if (next === "dark") {
+        document.documentElement.setAttribute("data-theme", "dark");
+      } else {
+        document.documentElement.removeAttribute("data-theme");
+      }
+      try { localStorage.setItem("dh_theme", next); } catch {}
+      syncThemeToggleUI();
+    }
+
     function applySiteConfig(cfg) {
       if (!cfg) return;
-      const root = document.documentElement;
-      if (cfg.bg_color) {
-        root.style.setProperty("--bg", cfg.bg_color);
-        const tc = document.getElementById("metaThemeColor");
-        if (tc) tc.setAttribute("content", cfg.bg_color);
+      _lastSiteCfg = cfg;
+      const bg = cfg.bg_color || "#bdd3ff";
+      const surface = cfg.surface_color || "#0d1b29";
+      const accent = cfg.accent_color || "#22c55e";
+      const text = cfg.text_color || "#2b4eda";
+      const muted = cfg.muted_color || "#334155";
+      const dBg = cfg.dark_bg_color || "#09111a";
+      const dSurface = cfg.dark_surface_color || "#0d1b29";
+      const dAccent = cfg.dark_accent_color || "#22c55e";
+      const dText = cfg.dark_text_color || "#e2e8f0";
+      const dMuted = cfg.dark_muted_color || "#94a3b8";
+      const rad = Number(cfg.card_radius || 12);
+      const logoSize = Number(cfg.logo_size || 42);
+      const logoZoom = (Number(cfg.logo_zoom || 100) / 100).toFixed(4);
+
+      let styleEl = document.getElementById("ssrSiteVars");
+      if (!styleEl) {
+        styleEl = document.createElement("style");
+        styleEl.id = "ssrSiteVars";
+        document.head.appendChild(styleEl);
       }
-      if (cfg.surface_color) root.style.setProperty("--surface", cfg.surface_color);
-      if (cfg.accent_color) {
-        root.style.setProperty("--green", cfg.accent_color);
-        root.style.setProperty("--green-text", cfg.accent_color);
-      }
-      if (cfg.text_color) root.style.setProperty("--text", cfg.text_color);
-      if (cfg.card_radius) root.style.setProperty("--radius", `${cfg.card_radius}px`);
-      if (cfg.logo_size) root.style.setProperty("--logo-size", `${cfg.logo_size}px`);
-      if (cfg.logo_zoom) root.style.setProperty("--logo-zoom", String((Number(cfg.logo_zoom) || 100) / 100));
+      styleEl.textContent =
+        `:root{--bg:${bg};--surface:${surface};--green:${accent};--green-text:${accent};--text:${text};--muted:${muted};--muted-2:#94a3b8;--radius:${rad}px;--logo-size:${logoSize}px;--logo-zoom:${logoZoom};}` +
+        `:root[data-theme="dark"]{--bg:${dBg};--surface:${dSurface};--green:${dAccent};--green-text:${dAccent};--text:${dText};--muted:${dMuted};--muted-2:#cbd5e1;}`;
+
       if (cfg.logo_version) {
         const atl = document.getElementById("appleTouchLink");
         if (atl) atl.href = `/static/pwa/apple-touch-icon-${cfg.logo_version}.png`;
@@ -3065,7 +3135,10 @@
       if (cfg.has_custom_logo && cfg.logo_version) {
         state.icons.logo = `/static/pwa/logo.png?v=${cfg.logo_version}`;
       }
+      syncThemeToggleUI();
     }
+
+    syncThemeToggleUI();
 
     // Disable two-finger pinch-to-zoom on iOS Safari
     document.addEventListener("gesturestart", e => e.preventDefault(), { passive: false });

@@ -30,14 +30,21 @@ ALLOWED_ASSET_NAMES = {"logo.png", "apple-touch-icon.png", "icon-192.png", "icon
 DEFAULT_SITE_CONFIG: dict[str, Any] = {
     "site_name": "Deal Hunter",
     "site_subtitle": "",
-    "bg_color": "#09090b",
-    "surface_color": "#111114",
+    "default_theme": "light",
+    "bg_color": "#bdd3ff",
+    "surface_color": "#0d1b29",
     "accent_color": "#22c55e",
-    "text_color": "#fafafa",
+    "text_color": "#2b4eda",
+    "muted_color": "#334155",
+    "dark_bg_color": "#09111a",
+    "dark_surface_color": "#0d1b29",
+    "dark_accent_color": "#22c55e",
+    "dark_text_color": "#e2e8f0",
+    "dark_muted_color": "#94a3b8",
     "card_radius": 12,
-    "logo_size": 38,
+    "logo_size": 42,
     "logo_zoom": 100,
-    "pwa_logo_scale": 78,
+    "pwa_logo_scale": 81,
     "has_custom_logo": False,
     "logo_version": 1,
 }
@@ -60,7 +67,23 @@ def sanitize_site_config(raw: dict[str, Any], base: dict[str, Any] | None = None
     if "site_subtitle" in raw and isinstance(raw["site_subtitle"], str):
         cfg["site_subtitle"] = raw["site_subtitle"].strip()[:80]
 
-    for key in ("bg_color", "surface_color", "accent_color", "text_color"):
+    if "default_theme" in raw and isinstance(raw["default_theme"], str):
+        dt = raw["default_theme"].strip().lower()
+        if dt in ("light", "dark"):
+            cfg["default_theme"] = dt
+
+    for key in (
+        "bg_color",
+        "surface_color",
+        "accent_color",
+        "text_color",
+        "muted_color",
+        "dark_bg_color",
+        "dark_surface_color",
+        "dark_accent_color",
+        "dark_text_color",
+        "dark_muted_color",
+    ):
         val = raw.get(key)
         if isinstance(val, str) and HEX_COLOR_RE.match(val.strip()):
             cfg[key] = val.strip().lower()

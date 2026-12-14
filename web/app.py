@@ -139,10 +139,17 @@ def _rate_limit_rule(path: str) -> tuple[str, int, float] | None:
 class SiteConfigPayload(BaseModel):
     site_name: str | None = Field(default=None, max_length=40)
     site_subtitle: str | None = Field(default=None, max_length=80)
+    default_theme: str | None = Field(default=None, max_length=16)
     bg_color: str | None = Field(default=None, max_length=16)
     surface_color: str | None = Field(default=None, max_length=16)
     accent_color: str | None = Field(default=None, max_length=16)
     text_color: str | None = Field(default=None, max_length=16)
+    muted_color: str | None = Field(default=None, max_length=16)
+    dark_bg_color: str | None = Field(default=None, max_length=16)
+    dark_surface_color: str | None = Field(default=None, max_length=16)
+    dark_accent_color: str | None = Field(default=None, max_length=16)
+    dark_text_color: str | None = Field(default=None, max_length=16)
+    dark_muted_color: str | None = Field(default=None, max_length=16)
     card_radius: int | None = Field(default=None, ge=4, le=24)
     logo_size: int | None = Field(default=None, ge=28, le=80)
     logo_zoom: int | None = Field(default=None, ge=100, le=200)
@@ -388,12 +395,19 @@ def create_app(
             raise HTTPException(status_code=404, detail="index.html bulunamadı")
         cfg = cfg_store.get_config()
         v = int(cfg.get("logo_version") or 1)
-        bg = cfg.get("bg_color") or "#09090b"
-        surface = cfg.get("surface_color") or "#111114"
+        default_theme = cfg.get("default_theme") if cfg.get("default_theme") in ("light", "dark") else "light"
+        bg = cfg.get("bg_color") or "#bdd3ff"
+        surface = cfg.get("surface_color") or "#0d1b29"
         accent = cfg.get("accent_color") or "#22c55e"
-        text_color = cfg.get("text_color") or "#fafafa"
-        radius = int(cfg.get("card_radius") or 10)
-        logo_size = int(cfg.get("logo_size") or 38)
+        text_color = cfg.get("text_color") or "#2b4eda"
+        muted_color = cfg.get("muted_color") or "#334155"
+        dark_bg = cfg.get("dark_bg_color") or "#09111a"
+        dark_surface = cfg.get("dark_surface_color") or "#0d1b29"
+        dark_accent = cfg.get("dark_accent_color") or "#22c55e"
+        dark_text = cfg.get("dark_text_color") or "#e2e8f0"
+        dark_muted = cfg.get("dark_muted_color") or "#94a3b8"
+        radius = int(cfg.get("card_radius") or 12)
+        logo_size = int(cfg.get("logo_size") or 42)
         logo_zoom = round((int(cfg.get("logo_zoom") or 100)) / 100.0, 4)
         name = (cfg.get("site_name") or "Deal Hunter").replace('"', "&quot;").replace("<", "&lt;")
         html = html_path.read_text(encoding="utf-8")
@@ -411,7 +425,7 @@ def create_app(
         )
         html = html.replace(
             'id="metaThemeColor" content="#09090b"',
-            f'id="metaThemeColor" content="{bg}"',
+            f'id="metaThemeColor" content="{dark_bg if default_theme == "dark" else bg}"',
         )
         html = html.replace(
             'id="metaAppTitle" content="Deal Hunter"',
@@ -422,10 +436,21 @@ def create_app(
             f'<div class="brand-title">{name}</div>',
         )
         ssr_vars = (
-            f'<style id="ssrSiteVars">:root{{'
+            f'<style id="ssrSiteVars">'
+            f':root{{'
             f'--bg:{bg};--surface:{surface};--green:{accent};--green-text:{accent};'
-            f'--text:{text_color};--radius:{radius}px;--logo-size:{logo_size}px;--logo-zoom:{logo_zoom};'
-            f'}}</style>\n</head>'
+            f'--text:{text_color};--muted:{muted_color};--muted-2:#94a3b8;'
+            f'--radius:{radius}px;--logo-size:{logo_size}px;--logo-zoom:{logo_zoom};'
+            f'}}'
+            f':root[data-theme="dark"]{{'
+            f'--bg:{dark_bg};--surface:{dark_surface};--green:{dark_accent};--green-text:{dark_accent};'
+            f'--text:{dark_text};--muted:{dark_muted};--muted-2:#cbd5e1;'
+            f'}}'
+            f'</style>\n'
+            f'<script>(function(){{try{{var t=localStorage.getItem("dh_theme");'
+            f'var active=(t==="dark"||t==="light")?t:"{default_theme}";'
+            f'if(active==="dark"){{document.documentElement.setAttribute("data-theme","dark");}}'
+            f'}}catch(e){{}}}})();</script>\n</head>'
         )
         html = html.replace("</head>", ssr_vars, 1)
         logo_url = (

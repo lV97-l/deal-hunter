@@ -335,6 +335,41 @@
       align-items: center;
       justify-content: center;
     }
+    .pv-chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pv-chip {
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      border: 1px solid rgba(100, 116, 139, 0.35);
+      display: inline-flex;
+      gap: 5px;
+      align-items: center;
+    }
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .mode-tab {
+      height: 34px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 140ms ease;
+    }
+    .mode-tab.active {
+      background: var(--text);
+      color: #09090b;
+    }
     .toast {
       position: fixed;
       bottom: 20px;
@@ -445,22 +480,26 @@
           <!-- Theme Colors -->
           <section class="card">
             <div class="card-title">Tema Renkleri ve Köşeler</div>
+            <div class="mode-tabs">
+              <button type="button" class="mode-tab active" id="tabLightMode" onclick="switchEditMode('light')">Açık Tema (Varsayılan)</button>
+              <button type="button" class="mode-tab" id="tabDarkMode" onclick="switchEditMode('dark')">Koyu Tema (Dark Mode)</button>
+            </div>
             <div class="presets">
-              <button type="button" class="preset-btn" onclick="applyPreset('#09090b','#111114','#22c55e','#fafafa',12)">
+              <button type="button" class="preset-btn" onclick="applyPreset('#bdd3ff','#0d1b29','#22c55e','#2b4eda','#334155',12)">
+                <span class="swatch-row"><span class="swatch" style="background:#bdd3ff"></span><span class="swatch" style="background:#0d1b29"></span></span>
+                <span>Açık Mavi &amp; Lacivert</span>
+              </button>
+              <button type="button" class="preset-btn" onclick="applyPreset('#09111a','#0d1b29','#22c55e','#e2e8f0','#94a3b8',12)">
+                <span class="swatch-row"><span class="swatch" style="background:#09111a"></span><span class="swatch" style="background:#22c55e"></span></span>
+                <span>Koyu Lacivert</span>
+              </button>
+              <button type="button" class="preset-btn" onclick="applyPreset('#09090b','#111114','#22c55e','#fafafa','#a1a1aa',12)">
                 <span class="swatch-row"><span class="swatch" style="background:#09090b"></span><span class="swatch" style="background:#22c55e"></span></span>
-                <span>Matte Dark (Varsayılan)</span>
+                <span>Matte Dark</span>
               </button>
-              <button type="button" class="preset-btn" onclick="applyPreset('#0b101b','#131b2c','#38bdf8','#f8fafc',14)">
-                <span class="swatch-row"><span class="swatch" style="background:#0b101b"></span><span class="swatch" style="background:#38bdf8"></span></span>
-                <span>Midnight Slate</span>
-              </button>
-              <button type="button" class="preset-btn" onclick="applyPreset('#100f0d','#1a1815','#f59e0b','#fafaf9',10)">
-                <span class="swatch-row"><span class="swatch" style="background:#100f0d"></span><span class="swatch" style="background:#f59e0b"></span></span>
-                <span>Warm Carbon</span>
-              </button>
-              <button type="button" class="preset-btn" onclick="applyPreset('#070d0a','#0f1a14','#10b981','#f0fdf4',14)">
-                <span class="swatch-row"><span class="swatch" style="background:#070d0a"></span><span class="swatch" style="background:#10b981"></span></span>
-                <span>Emerald Obsidian</span>
+              <button type="button" class="preset-btn" onclick="applyPreset('#f1f5f9','#ffffff','#16a34a','#0f172a','#475569',12)">
+                <span class="swatch-row"><span class="swatch" style="background:#f1f5f9"></span><span class="swatch" style="background:#16a34a"></span></span>
+                <span>Temiz Beyaz</span>
               </button>
             </div>
 
@@ -491,6 +530,13 @@
                 <div class="color-row">
                   <input type="color" id="cTxt" oninput="syncColor('cTxt','hTxt')" />
                   <input type="text" class="color-hex" id="hTxt" maxlength="7" oninput="syncHex('hTxt','cTxt')" />
+                </div>
+              </div>
+              <div class="field">
+                <label>İkincil Gri Yazı (Çip / Etiket)</label>
+                <div class="color-row">
+                  <input type="color" id="cMuted" oninput="syncColor('cMuted','hMuted')" />
+                  <input type="text" class="color-hex" id="hMuted" maxlength="7" oninput="syncHex('hMuted','cMuted')" />
                 </div>
               </div>
             </div>
@@ -536,6 +582,10 @@
             <div class="pv-card" id="pvCard">
               <span class="pv-badge" id="pvBadge">-%18 Gerçek İndirim</span>
               <div style="font-size:0.84rem; font-weight:600;">RTX 5070 12GB GDDR7 Ekran Kartı</div>
+              <div class="pv-chip-row">
+                <span class="pv-chip" id="pvChip1">4 GB <span style="opacity:0.8">5</span></span>
+                <span class="pv-chip" id="pvChip2">12 GB <span style="opacity:0.8">149</span></span>
+              </div>
               <div class="pv-price" id="pvPrice">28.999 TL</div>
               <div class="pv-btn" id="pvBtn">Ürüne Git</div>
             </div>
@@ -551,6 +601,39 @@
 
     let currentCfg = null;
     let logoSourceImg = null;
+    let editMode = "light";
+    const themeDraft = {
+      light: { bg: "#bdd3ff", surf: "#0d1b29", acc: "#22c55e", txt: "#2b4eda", muted: "#334155" },
+      dark:  { bg: "#09111a", surf: "#0d1b29", acc: "#22c55e", txt: "#e2e8f0", muted: "#94a3b8" },
+    };
+
+    function pullInputsToDraft() {
+      const d = themeDraft[editMode];
+      d.bg = document.getElementById("cBg").value;
+      d.surf = document.getElementById("cSurf").value;
+      d.acc = document.getElementById("cAcc").value;
+      d.txt = document.getElementById("cTxt").value;
+      d.muted = document.getElementById("cMuted").value;
+    }
+
+    function pushDraftToInputs() {
+      const d = themeDraft[editMode];
+      document.getElementById("cBg").value = document.getElementById("hBg").value = d.bg;
+      document.getElementById("cSurf").value = document.getElementById("hSurf").value = d.surf;
+      document.getElementById("cAcc").value = document.getElementById("hAcc").value = d.acc;
+      document.getElementById("cTxt").value = document.getElementById("hTxt").value = d.txt;
+      document.getElementById("cMuted").value = document.getElementById("hMuted").value = d.muted;
+      document.getElementById("tabLightMode").classList.toggle("active", editMode === "light");
+      document.getElementById("tabDarkMode").classList.toggle("active", editMode === "dark");
+    }
+
+    function switchEditMode(mode) {
+      if (mode !== "light" && mode !== "dark") return;
+      pullInputsToDraft();
+      editMode = mode;
+      pushDraftToInputs();
+      updateLivePreview();
+    }
 
     function loadLogoSource(url) {
       const img = new Image();
@@ -562,7 +645,7 @@
     }
 
     function drawPwaCanvases() {
-      const bg = document.getElementById("cBg").value || "#09090b";
+      const bg = themeDraft.light.bg || "#bdd3ff";
       const pwaScale = Number(document.getElementById("fPwaScale").value || 78);
       const scaleRatio = Math.max(55, Math.min(200, pwaScale)) / 100;
 
@@ -605,6 +688,7 @@
 
     function syncColor(colorId, hexId) {
       document.getElementById(hexId).value = document.getElementById(colorId).value;
+      pullInputsToDraft();
       updateLivePreview();
     }
 
@@ -612,15 +696,14 @@
       const v = document.getElementById(hexId).value.trim();
       if (/^#[0-9a-fA-F]{6}$/.test(v)) {
         document.getElementById(colorId).value = v;
+        pullInputsToDraft();
         updateLivePreview();
       }
     }
 
-    function applyPreset(bg, surf, acc, txt, rad) {
-      document.getElementById("cBg").value = document.getElementById("hBg").value = bg;
-      document.getElementById("cSurf").value = document.getElementById("hSurf").value = surf;
-      document.getElementById("cAcc").value = document.getElementById("hAcc").value = acc;
-      document.getElementById("cTxt").value = document.getElementById("hTxt").value = txt;
+    function applyPreset(bg, surf, acc, txt, muted, rad) {
+      themeDraft[editMode] = { bg, surf, acc, txt, muted: muted || "#334155" };
+      pushDraftToInputs();
       document.getElementById("fRad").value = rad;
       updateLivePreview();
     }
@@ -629,16 +712,26 @@
       currentCfg = cfg;
       document.getElementById("fName").value = cfg.site_name || "Deal Hunter";
       document.getElementById("fSub").value = cfg.site_subtitle || "";
-      document.getElementById("fLogoSize").value = cfg.logo_size || 38;
+      document.getElementById("fLogoSize").value = cfg.logo_size || 42;
       document.getElementById("fLogoZoom").value = cfg.logo_zoom || 100;
-      document.getElementById("fPwaScale").value = cfg.pwa_logo_scale || 78;
-      applyPreset(
-        cfg.bg_color || "#09090b",
-        cfg.surface_color || "#111114",
-        cfg.accent_color || "#22c55e",
-        cfg.text_color || "#fafafa",
-        cfg.card_radius || 12
-      );
+      document.getElementById("fPwaScale").value = cfg.pwa_logo_scale || 81;
+      document.getElementById("fRad").value = cfg.card_radius || 12;
+      themeDraft.light = {
+        bg: cfg.bg_color || "#bdd3ff",
+        surf: cfg.surface_color || "#0d1b29",
+        acc: cfg.accent_color || "#22c55e",
+        txt: cfg.text_color || "#2b4eda",
+        muted: cfg.muted_color || "#334155",
+      };
+      themeDraft.dark = {
+        bg: cfg.dark_bg_color || "#09111a",
+        surf: cfg.dark_surface_color || "#0d1b29",
+        acc: cfg.dark_accent_color || "#22c55e",
+        txt: cfg.dark_text_color || "#e2e8f0",
+        muted: cfg.dark_muted_color || "#94a3b8",
+      };
+      pushDraftToInputs();
+      updateLivePreview();
       const v = cfg.logo_version || Date.now();
       const logoUrl = `/static/pwa/logo.png?v=${v}`;
       document.getElementById("hdrLogo").src = logoUrl;
@@ -652,10 +745,11 @@
       const surf = document.getElementById("cSurf").value;
       const acc = document.getElementById("cAcc").value;
       const txt = document.getElementById("cTxt").value;
+      const muted = document.getElementById("cMuted").value;
       const rad = Number(document.getElementById("fRad").value || 12);
-      const logoSize = Number(document.getElementById("fLogoSize").value || 38);
+      const logoSize = Number(document.getElementById("fLogoSize").value || 42);
       const logoZoom = Number(document.getElementById("fLogoZoom").value || 100);
-      const pwaScale = Number(document.getElementById("fPwaScale").value || 78);
+      const pwaScale = Number(document.getElementById("fPwaScale").value || 81);
       const name = document.getElementById("fName").value.trim() || "Deal Hunter";
       const sub = document.getElementById("fSub").value.trim() || "27 mağaza · 24.956 ürün";
 
@@ -663,7 +757,7 @@
       document.getElementById("logoSizeVal").textContent = `${logoSize} px`;
       document.getElementById("logoZoomVal").textContent = `%${logoZoom}`;
       document.getElementById("pwaScaleVal").textContent = `%${pwaScale}`;
-      document.getElementById("pwaPreviewBg").style.background = bg;
+      document.getElementById("pwaPreviewBg").style.background = themeDraft.light.bg;
       document.getElementById("pvIosLbl").textContent = name;
       drawPwaCanvases();
       const pvLogoWrap = document.getElementById("pvLogoWrap");
@@ -675,11 +769,22 @@
       shell.style.background = bg;
       shell.style.color = txt;
       document.getElementById("pvName").textContent = name;
-      document.getElementById("pvSub").textContent = sub;
+      const pvSub = document.getElementById("pvSub");
+      pvSub.textContent = sub;
+      pvSub.style.color = muted;
+      pvSub.style.opacity = "1";
 
       const card = document.getElementById("pvCard");
       card.style.background = surf;
       card.style.borderRadius = `${rad}px`;
+
+      for (const cid of ["pvChip1", "pvChip2"]) {
+        const ch = document.getElementById(cid);
+        if (ch) {
+          ch.style.background = bg;
+          ch.style.color = muted;
+        }
+      }
 
       const badge = document.getElementById("pvBadge");
       badge.style.background = `${acc}22`;
@@ -741,17 +846,25 @@
       const btn = document.getElementById("saveCfgBtn");
       btn.disabled = true;
       try {
+        pullInputsToDraft();
         const payload = {
           site_name: document.getElementById("fName").value.trim(),
           site_subtitle: document.getElementById("fSub").value.trim(),
-          bg_color: document.getElementById("cBg").value,
-          surface_color: document.getElementById("cSurf").value,
-          accent_color: document.getElementById("cAcc").value,
-          text_color: document.getElementById("cTxt").value,
+          default_theme: "light",
+          bg_color: themeDraft.light.bg,
+          surface_color: themeDraft.light.surf,
+          accent_color: themeDraft.light.acc,
+          text_color: themeDraft.light.txt,
+          muted_color: themeDraft.light.muted,
+          dark_bg_color: themeDraft.dark.bg,
+          dark_surface_color: themeDraft.dark.surf,
+          dark_accent_color: themeDraft.dark.acc,
+          dark_text_color: themeDraft.dark.txt,
+          dark_muted_color: themeDraft.dark.muted,
           card_radius: Number(document.getElementById("fRad").value || 12),
-          logo_size: Number(document.getElementById("fLogoSize").value || 38),
+          logo_size: Number(document.getElementById("fLogoSize").value || 42),
           logo_zoom: Number(document.getElementById("fLogoZoom").value || 100),
-          pwa_logo_scale: Number(document.getElementById("fPwaScale").value || 78),
+          pwa_logo_scale: Number(document.getElementById("fPwaScale").value || 81),
         };
         const res = await fetch("/api/admin/site-config", {
           method: "POST",
