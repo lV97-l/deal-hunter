@@ -143,7 +143,8 @@ class SiteConfigPayload(BaseModel):
     text_color: str | None = Field(default=None, max_length=16)
     card_radius: int | None = Field(default=None, ge=4, le=24)
     logo_size: int | None = Field(default=None, ge=28, le=80)
-    pwa_logo_scale: int | None = Field(default=None, ge=55, le=100)
+    logo_zoom: int | None = Field(default=None, ge=100, le=200)
+    pwa_logo_scale: int | None = Field(default=None, ge=55, le=200)
 
 
 class LoginPayload(BaseModel):
@@ -440,7 +441,7 @@ def create_app(
             return Response(
                 content=custom_bytes,
                 media_type="image/png",
-                headers={"Cache-Control": "public, max-age=300"},
+                headers={"Cache-Control": "no-cache"},
             )
         fallback = ICONS_DIR / filename
         if not fallback.is_file():

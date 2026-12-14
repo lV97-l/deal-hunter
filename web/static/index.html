@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" id="metaAppTitle" content="Deal Hunter" />
   <title>Deal Hunter — Fiyat &amp; Fırsat İndeksi</title>
   <link rel="manifest" href="/manifest.json" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link id="appleTouchLink" rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="/static/pwa/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -20,6 +20,7 @@
       color-scheme: dark;
       --bg: #09090b;
       --logo-size: 38px;
+      --logo-zoom: 1;
       --bg-elev: #0e0e11;
       --surface: #111114;
       --surface-2: #18181b;
@@ -115,6 +116,8 @@
       width: auto;
       max-width: calc(var(--logo-size, 38px) * 2.8);
       object-fit: contain;
+      transform: scale(var(--logo-zoom, 1));
+      transform-origin: center;
     }
     .custom-icon.ico-cat {
       width: 28px;
@@ -174,7 +177,8 @@
     .brand-icon.has-img {
       border-color: transparent;
       background: transparent;
-      overflow: visible;
+      overflow: hidden;
+      border-radius: 8px;
       width: auto;
       min-width: var(--logo-size, 38px);
       height: var(--logo-size, 38px);
@@ -3027,6 +3031,11 @@
       if (cfg.text_color) root.style.setProperty("--text", cfg.text_color);
       if (cfg.card_radius) root.style.setProperty("--radius", `${cfg.card_radius}px`);
       if (cfg.logo_size) root.style.setProperty("--logo-size", `${cfg.logo_size}px`);
+      if (cfg.logo_zoom) root.style.setProperty("--logo-zoom", String((Number(cfg.logo_zoom) || 100) / 100));
+      if (cfg.logo_version) {
+        const atl = document.getElementById("appleTouchLink");
+        if (atl) atl.href = `/apple-touch-icon.png?v=${cfg.logo_version}`;
+      }
       if (cfg.site_name) {
         const titleEl = document.querySelector(".brand-name");
         if (titleEl) titleEl.textContent = cfg.site_name;

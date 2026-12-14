@@ -36,6 +36,7 @@ DEFAULT_SITE_CONFIG: dict[str, Any] = {
     "text_color": "#fafafa",
     "card_radius": 12,
     "logo_size": 38,
+    "logo_zoom": 100,
     "pwa_logo_scale": 78,
     "has_custom_logo": False,
     "logo_version": 1,
@@ -78,10 +79,17 @@ def sanitize_site_config(raw: dict[str, Any], base: dict[str, Any] | None = None
         except (TypeError, ValueError):
             pass
 
+    if "logo_zoom" in raw:
+        try:
+            zm = int(raw["logo_zoom"])
+            cfg["logo_zoom"] = max(100, min(200, zm))
+        except (TypeError, ValueError):
+            pass
+
     if "pwa_logo_scale" in raw:
         try:
             sc = int(raw["pwa_logo_scale"])
-            cfg["pwa_logo_scale"] = max(55, min(100, sc))
+            cfg["pwa_logo_scale"] = max(55, min(200, sc))
         except (TypeError, ValueError):
             pass
 
@@ -128,21 +136,27 @@ def build_logo_variants(
     logo_im.save(buf, format="PNG", optimize=True)
     out["logo.png"] = buf.getvalue()
 
-    # 2. Opaque padded PWA icons (180, 192, 512) for iOS & Android Home Screen
+    # 2. Opaque PWA icons (180, 192, 512) with 55%..200% center-zoom support
     bg_rgba = _hex_to_rgba(bg_color if HEX_COLOR_RE.match(bg_color) else "#09090b")
-    scale_ratio = max(55, min(100, int(pwa_logo_scale))) / 100.0
+    scale_ratio = max(55, min(200, int(pwa_logo_scale))) / 100.0
+    aspect = im.width / max(1, im.height)
     for fname, size in (
         ("apple-touch-icon.png", 180),
         ("icon-192.png", 192),
         ("icon-512.png", 512),
     ):
         canvas = Image.new("RGBA", (size, size), bg_rgba)
-        inner = max(16, int(size * scale_ratio))
-        copy = im.copy()
-        copy.thumbnail((inner, inner), Image.Resampling.LANCZOS)
-        x = (size - copy.width) // 2
-        y = (size - copy.height) // 2
-        canvas.paste(copy, (x, y), copy)
+        target_max = max(16, int(round(size * scale_ratio)))
+        if im.width >= im.height:
+            new_w = target_max
+            new_h = max(1, int(round(target_max / aspect)))
+        else:
+            new_h = target_max
+            new_w = max(1, int(round(target_max * aspect)))
+        resized = im.resize((new_w, new_h), Image.Resampling.LANCZOS)
+        x = (size - new_w) // 2
+        y = (size - new_h) // 2
+        canvas.paste(resized, (x, y), resized)
         pbuf = io.BytesIO()
         canvas.convert("RGB").save(pbuf, format="PNG", optimize=True)
         out[fname] = pbuf.getvalue()
@@ -250,20 +264,21 @@ class SiteConfigStore:
         current = self.get_config()
         merged = sanitize_site_config(updates, base=current)
 
-        # Regenerate PWA icons automatically if scale or bg_color changed and custom logo exists
+        # Regenerate PWA icons automatically if scale or bg_color changed
         pwa_changed = (
-            merged.get("has_custom_logo")
-            and (
-                merged.get("pwa_logo_scale") != current.get("pwa_logo_scale")
-                or merged.get("bg_color") != current.get("bg_color")
-            )
+            merged.get("pwa_logo_scale") != current.get("pwa_logo_scale")
+            or merged.get("bg_color") != current.get("bg_color")
         )
         if pwa_changed:
-            existing_logo = self._read_blob("logo.png")
-            if existing_logo:
+            source_logo = self._read_blob("logo.png") if merged.get("has_custom_logo") else None
+            if not source_logo:
+                default_logo = Path(__file__).resolve().parent / "static" / "icons" / "logo.png"
+                if default_logo.is_file():
+                    source_logo = default_logo.read_bytes()
+            if source_logo:
                 try:
                     variants = build_logo_variants(
-                        existing_logo,
+                        source_logo,
                         bg_color=merged.get("bg_color", "#09090b"),
                         pwa_logo_scale=int(merged.get("pwa_logo_scale", 78)),
                     )
@@ -325,7 +340,7 @@ class SiteConfigStore:
         if filename not in ALLOWED_ASSET_NAMES:
             return None
         cfg = self.get_config()
-        if not cfg.get("has_custom_logo"):
+        if filename == "logo.png" and not cfg.get("has_custom_logo"):
             return None
         now = time.monotonic()
         with self._lock:
