@@ -410,6 +410,7 @@ class SearchEngine:
         self._reload_lock = threading.Lock()
         self._products: list[IndexedProduct] = []
         self._by_key: dict[str, IndexedProduct] = {}
+        self._known_image_urls: set[str] = set()
         self._peer_groups: dict[str, list[IndexedProduct]] = {}
         self._mtimes: tuple[float, float] = (-1.0, -1.0)
         self._last_reload_at: float = 0.0
@@ -669,9 +670,11 @@ class SearchEngine:
             for item in indexed:
                 item.market_check = checks_by_key.get(item.product_key)
 
+            known_imgs = {p.image_url for p in indexed if p.image_url}
             with self._index_lock:
                 self._products = indexed
                 self._by_key = by_key
+                self._known_image_urls = known_imgs
                 self._peer_groups = peer_groups
                 self._mtimes = mtimes
                 self._last_reload_at = time.monotonic()
@@ -819,6 +822,11 @@ class SearchEngine:
 
     def stop_background_sync(self) -> None:
         self._sync_stop.set()
+
+    def has_image_url(self, url: str) -> bool:
+        self.reload_if_changed()
+        with self._index_lock:
+            return url in self._known_image_urls
 
     def get_meta(self) -> dict[str, Any]:
         self.reload_if_changed()

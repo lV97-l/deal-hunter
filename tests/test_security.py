@@ -314,3 +314,16 @@ def test_admin_studio_auth_theme_and_logo_upload(tmp_path: Path):
     assert r_rst.status_code == 200
     assert r_rst.json()["config"]["site_name"] == "Deal Hunter"
     assert r_rst.json()["config"]["has_custom_logo"] is False
+
+
+def test_img_proxy_blocks_ssrf_and_arbitrary_urls(tmp_path: Path):
+    eng = _make_empty_engine(tmp_path)
+    app = create_app(engine=eng, enable_background_sync=False, cloud_mode=True, app_password="")
+    client = TestClient(app)
+
+    # AWS/GCP metadata SSRF attempt must be blocked (403)
+    assert client.get("/api/img-proxy?url=http://169.254.169.254/latest/meta-data/").status_code == 403
+    # Arbitrary external URL not in DB must be blocked (403)
+    assert client.get("/api/img-proxy?url=https://evil.example.com/pixel.png").status_code == 403
+    # Non-http scheme must be blocked (403)
+    assert client.get("/api/img-proxy?url=file:///etc/passwd").status_code == 403

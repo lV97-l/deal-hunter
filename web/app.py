@@ -124,6 +124,8 @@ def _rate_limit_rule(path: str) -> tuple[str, int, float] | None:
         return ("admin_cfg", 20, 60.0)
     if path == "/api/recommend-pc":
         return ("recommend_pc", 15, 60.0)
+    if path == "/api/img-proxy":
+        return ("img_proxy", 120, 60.0)
     if path in {
         "/api/search",
         "/api/pc-parts",
@@ -229,6 +231,7 @@ def create_app(
 
     rate_limiter = SlidingWindowRateLimiter(max_keys=10_000)
     recommend_cache = TTLCache(max_entries=256, ttl_sec=45.0)
+    img_proxy_cache = TTLCache(max_entries=128, ttl_sec=1800.0)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -534,6 +537,53 @@ def create_app(
         if not icon_path.is_file():
             raise HTTPException(status_code=404, detail="İkon bulunamadı")
         return FileResponse(icon_path, headers={"Cache-Control": "public, max-age=3600"})
+
+    @app.get("/api/img-proxy")
+    def api_img_proxy(url: str = Query(..., max_length=2048)) -> Response:
+        import urllib.request
+
+        target = url.strip()
+        if not is_safe_http_url(target) or not eng.has_image_url(target):
+            raise HTTPException(status_code=403, detail="İzin verilmeyen görsel adresi.")
+
+        cached = img_proxy_cache.get(target)
+        if cached is not None:
+            data, ctype = cached
+            return Response(
+                content=data,
+                media_type=ctype,
+                headers={"Cache-Control": "public, max-age=86400"},
+            )
+
+        req = urllib.request.Request(
+            target,
+            headers={
+                "User-Agent": (
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+                ),
+                "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+            },
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                ctype = (resp.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+                if not ctype.startswith("image/"):
+                    raise HTTPException(status_code=502, detail="Görsel alınamadı.")
+                data = resp.read(2 * 1024 * 1024 + 1)
+                if not data or len(data) > 2 * 1024 * 1024:
+                    raise HTTPException(status_code=502, detail="Görsel boyutu geçersiz.")
+        except HTTPException:
+            raise
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail="Görsel sunucusuna ulaşılamadı.") from exc
+
+        img_proxy_cache.set(target, (data, ctype))
+        return Response(
+            content=data,
+            media_type=ctype,
+            headers={"Cache-Control": "public, max-age=86400"},
+        )
 
     @app.get("/api/meta")
     def api_meta() -> dict[str, Any]:

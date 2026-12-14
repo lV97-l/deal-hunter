@@ -2022,6 +2022,10 @@
       justify-content: center;
       overflow: hidden;
     }
+    .pcb-sys-thumb.is-empty {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
     .pcb-sys-thumb img {
       width: 100%;
       height: 100%;
@@ -3077,7 +3081,13 @@
     }
 
     function onCardImgError(imgEl, cat, compact = false) {
-      const wrap = imgEl.closest(".card-img-wrap, .modal-thumb");
+      const orig = imgEl.getAttribute("src") || "";
+      if (!imgEl.dataset.proxied && /^https?:\/\//i.test(orig)) {
+        imgEl.dataset.proxied = "1";
+        imgEl.src = `/api/img-proxy?url=${encodeURIComponent(orig)}`;
+        return;
+      }
+      const wrap = imgEl.closest(".card-img-wrap, .modal-thumb, .pcb-sys-thumb");
       if (!wrap) return;
       wrap.classList.add("is-empty");
       imgEl.outerHTML = placeholderHtml(cat, compact ? "" : "Görsel Yok", compact ? "ico-thumb" : "ico-stage");
@@ -4720,9 +4730,10 @@
         } else {
           const p = item.product || {};
           const hlHtml = (item.highlights || []).map(t => `<span class="pcb-tag">${esc(t)}</span>`).join("");
+          const sysCat = mode === "laptop" ? "Laptop" : "Hazır Sistem";
           const imgHtml = p.image_url
-            ? `<div class="pcb-sys-thumb"><img src="${esc(safeUrl(p.image_url))}" alt="" loading="lazy" referrerpolicy="no-referrer" /></div>`
-            : "";
+            ? `<div class="pcb-sys-thumb"><img src="${esc(safeUrl(p.image_url))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="onCardImgError(this, '${esc(sysCat)}', false)" /></div>`
+            : `<div class="pcb-sys-thumb is-empty">${placeholderHtml(sysCat, "Görsel Yok", "ico-stage")}</div>`;
           bodyHtml = `
             ${imgHtml}
             <div class="pcb-sys-title">${esc(p.title || "")}</div>
