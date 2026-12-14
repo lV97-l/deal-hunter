@@ -2,10 +2,16 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
+  <meta name="theme-color" id="metaThemeColor" content="#09090b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" id="metaAppTitle" content="Deal Hunter" />
   <title>Deal Hunter — Fiyat &amp; Fırsat İndeksi</title>
-  <link id="faviconLink" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111114' stroke='%232e2e34' stroke-width='1.5'/%3E%3Cpath d='M7 11h6v5h5v5h7' fill='none' stroke='%23fafafa' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='25' cy='21' r='2.2' fill='%2322c55e'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link id="faviconLink" rel="icon" type="image/png" href="/static/pwa/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -2268,10 +2274,137 @@
     @media (max-width: 1080px) {
       .pcb-grid { grid-template-columns: 1fr; }
     }
-    @media (max-width: 640px) {
-      .pcb-panel { padding: 14px; }
-      .pcb-run-btn { width: 100%; margin-left: 0; }
-      .pcb-budget-box { flex: 1; }
+    html, body {
+      touch-action: manipulation;
+    }
+    @media (max-width: 760px) {
+      input, select, textarea { font-size: 16px; }
+      .pcb-panel { padding: 13px; gap: 12px; }
+      .pcb-budget-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+      }
+      .pcb-budget-box {
+        width: 100%;
+        min-width: 0;
+        height: 44px;
+      }
+      .pcb-budget-input {
+        flex: 1;
+        width: auto;
+        min-width: 0;
+        font-size: 16px;
+      }
+      .pcb-chips {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .pcb-chip {
+        width: 100%;
+        height: 34px;
+        padding: 0 6px;
+        text-align: center;
+      }
+      .pcb-profiles {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .pcb-prof-btn {
+        width: 100%;
+        height: 36px;
+        padding: 0 8px;
+        font-size: 0.78rem;
+      }
+      .pcb-run-btn {
+        width: 100%;
+        height: 44px;
+        margin-left: 0;
+      }
+      .pcb-prefs-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+      }
+      .pcb-pref-group {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 5px;
+      }
+      .pcb-seg {
+        width: 100%;
+        display: flex;
+      }
+      .pcb-seg-btn {
+        flex: 1;
+        height: 34px;
+        padding: 0 6px;
+        font-size: 0.76rem;
+      }
+      .pcb-switch-btn {
+        width: 100%;
+        justify-content: space-between;
+        height: 38px;
+        padding: 0 12px;
+      }
+      .pcb-lock-controls {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+      .pcb-lock-controls select {
+        width: 100% !important;
+        height: 40px;
+      }
+      .pcb-lock-search-wrap {
+        min-width: 0;
+        width: 100%;
+      }
+      .pcb-lock-input {
+        height: 40px;
+        font-size: 16px;
+      }
+      .pcb-lock-opt > div:first-child {
+        min-width: 0;
+        flex: 1;
+        overflow: hidden;
+      }
+      .pcb-locked-chip {
+        max-width: 100%;
+        overflow: hidden;
+      }
+      .pcb-locked-chip span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .pcb-col {
+        padding: 13px;
+        min-width: 0;
+        overflow: hidden;
+      }
+      .pcb-col-head {
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .pcb-price-row {
+        flex-wrap: wrap;
+      }
+      .pcb-price { font-size: 1.12rem; }
+      .pcb-part {
+        padding: 8px;
+        gap: 8px;
+      }
+      .pcb-part-lock-btn {
+        width: 36px;
+        height: 44px;
+      }
+      .pcb-alts { gap: 5px; }
+      .pcb-alt-btn { height: 34px; }
     }
   </style>
 </head>
@@ -2863,6 +2996,37 @@
       };
     }
 
+    function applySiteConfig(cfg) {
+      if (!cfg) return;
+      const root = document.documentElement;
+      if (cfg.bg_color) {
+        root.style.setProperty("--bg", cfg.bg_color);
+        const tc = document.getElementById("metaThemeColor");
+        if (tc) tc.setAttribute("content", cfg.bg_color);
+      }
+      if (cfg.surface_color) root.style.setProperty("--surface", cfg.surface_color);
+      if (cfg.accent_color) {
+        root.style.setProperty("--green", cfg.accent_color);
+        root.style.setProperty("--green-text", cfg.accent_color);
+      }
+      if (cfg.text_color) root.style.setProperty("--text", cfg.text_color);
+      if (cfg.card_radius) root.style.setProperty("--radius", `${cfg.card_radius}px`);
+      if (cfg.site_name) {
+        const titleEl = document.querySelector(".brand-name");
+        if (titleEl) titleEl.textContent = cfg.site_name;
+        document.title = `${cfg.site_name} — Fiyat & Fırsat İndeksi`;
+        const mt = document.getElementById("metaAppTitle");
+        if (mt) mt.setAttribute("content", cfg.site_name);
+      }
+      if (cfg.has_custom_logo && cfg.logo_version) {
+        state.icons.logo = `/static/pwa/logo.png?v=${cfg.logo_version}`;
+      }
+    }
+
+    // Disable two-finger pinch-to-zoom on iOS Safari
+    document.addEventListener("gesturestart", e => e.preventDefault(), { passive: false });
+    document.addEventListener("gesturechange", e => e.preventDefault(), { passive: false });
+
     function applyBrandIcon() {
       const slot = document.getElementById("brandIconSlot");
       const url = state.icons.logo;
@@ -2952,6 +3116,7 @@
       const meta = await res.json();
       state.meta = meta;
       state.icons = meta.icons || {};
+      if (meta.site_config) applySiteConfig(meta.site_config);
       applyBrandIcon();
 
       document.getElementById("cntPc").textContent = meta.counts.pc.toLocaleString("tr-TR");
@@ -2974,8 +3139,9 @@
       }
 
       const siteCount = new Set([...(meta.sites.pc || []), ...(meta.sites.fashion || [])]).size;
+      const customSub = meta.site_config && meta.site_config.site_subtitle ? meta.site_config.site_subtitle : "";
       document.getElementById("subtitle").textContent =
-        `${siteCount} mağaza · ${meta.total_products.toLocaleString("tr-TR")} ürün`;
+        customSub || `${siteCount} mağaza · ${meta.total_products.toLocaleString("tr-TR")} ürün`;
 
       const dot = document.getElementById("syncDot");
       const txt = document.getElementById("syncText");

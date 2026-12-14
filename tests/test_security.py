@@ -213,3 +213,104 @@ def test_robots_and_security_txt(tmp_path: Path):
     sec = client.get("/.well-known/security.txt")
     assert sec.status_code == 200
     assert "Contact:" in sec.text
+
+
+def test_pwa_manifest_icons_and_mobile_viewport(tmp_path: Path):
+    from web.site_config import SiteConfigStore
+
+    eng = _make_empty_engine(tmp_path)
+    store = SiteConfigStore(local_dir=tmp_path / "assets", gcs_bucket="")
+    app = create_app(
+        engine=eng,
+        enable_background_sync=False,
+        cloud_mode=True,
+        app_password="",
+        admin_api_key="AdminSecret123!",
+        site_config_store=store,
+    )
+    client = TestClient(app)
+
+    html = client.get("/").text
+    assert "user-scalable=no" in html
+    assert "apple-touch-icon" in html
+    assert '/manifest.json' in html
+
+    m = client.get("/manifest.json")
+    assert m.status_code == 200
+    mdata = m.json()
+    assert mdata["display"] == "standalone"
+    assert len(mdata["icons"]) == 2
+
+    assert client.get("/apple-touch-icon.png").status_code == 200
+    assert client.get("/static/pwa/icon-192.png").status_code == 200
+    assert client.get("/static/pwa/icon-512.png").status_code == 200
+
+
+def test_admin_studio_auth_theme_and_logo_upload(tmp_path: Path):
+    import io
+    from PIL import Image
+    from web.site_config import SiteConfigStore
+
+    eng = _make_empty_engine(tmp_path)
+    store = SiteConfigStore(local_dir=tmp_path / "assets", gcs_bucket="")
+    app = create_app(
+        engine=eng,
+        enable_background_sync=False,
+        cloud_mode=True,
+        app_password="",
+        admin_api_key="SuperAdmin99!",
+        site_config_store=store,
+    )
+    client = TestClient(app)
+
+    # Admin page served with noindex
+    r_page = client.get("/admin")
+    assert r_page.status_code == 200
+    assert "noindex" in r_page.headers.get("x-robots-tag", "")
+
+    # Unauthenticated writes blocked
+    assert client.post("/api/admin/site-config", json={"site_name": "Hacked"}).status_code == 403
+    assert client.post("/api/admin/logo", content=b"fake").status_code == 403
+
+    # Wrong password rejected
+    assert client.post("/api/admin/login", json={"password": "wrong"}).status_code == 401
+
+    # Valid admin login sets HttpOnly cookie
+    r_login = client.post("/api/admin/login", json={"password": "SuperAdmin99!"})
+    assert r_login.status_code == 200
+    assert r_login.json()["authenticated"] is True
+
+    # Update theme settings
+    r_upd = client.post(
+        "/api/admin/site-config",
+        json={
+            "site_name": "Fiyat Radar",
+            "accent_color": "#38bdf8",
+            "card_radius": 16,
+        },
+    )
+    assert r_upd.status_code == 200
+    assert r_upd.json()["config"]["site_name"] == "Fiyat Radar"
+    assert r_upd.json()["config"]["accent_color"] == "#38bdf8"
+    assert r_upd.json()["config"]["card_radius"] == 16
+
+    # Invalid image upload rejected
+    assert client.post("/api/admin/logo", content=b"not-an-image").status_code == 400
+
+    # Valid PNG upload generates custom logo + PWA icons
+    buf = io.BytesIO()
+    Image.new("RGBA", (128, 128), (34, 197, 94, 255)).save(buf, format="PNG")
+    r_logo = client.post("/api/admin/logo", content=buf.getvalue())
+    assert r_logo.status_code == 200
+    assert r_logo.json()["config"]["has_custom_logo"] is True
+
+    # Apple touch icon now returns 180x180 generated PNG
+    icon_bytes = client.get("/apple-touch-icon.png").content
+    with Image.open(io.BytesIO(icon_bytes)) as im:
+        assert im.size == (180, 180)
+
+    # Reset reverts to defaults
+    r_rst = client.post("/api/admin/site-config/reset")
+    assert r_rst.status_code == 200
+    assert r_rst.json()["config"]["site_name"] == "Deal Hunter"
+    assert r_rst.json()["config"]["has_custom_logo"] is False

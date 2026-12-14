@@ -74,5 +74,5 @@ jobs:
             --concurrency 80 \
             --timeout 60 \
             --port 8080 \
-            --update-env-vars "CLOUD_MODE=1,CLOUD_SYNC_MODE=1,GITHUB_REPO=lV97-l/deal-hunter" \
+            --update-env-vars "CLOUD_MODE=1,CLOUD_SYNC_MODE=1,GITHUB_REPO=lV97-l/deal-hunter,GCS_BUCKET=deal-hunter-tr-26-assets" \
             --quiet

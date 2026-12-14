@@ -24,6 +24,7 @@ from web.security import (
     is_https_request,
     is_safe_http_url,
 )
+from web.site_config import ALLOWED_ASSET_NAMES, MAX_LOGO_BYTES, SiteConfigStore
 
 logger = logging.getLogger("deal_hunter.web")
 
@@ -34,10 +35,13 @@ DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
 AUTH_COOKIE_NAME = "dh_session"
 AUTH_COOKIE_MAX_AGE = 30 * 24 * 3600  # 30 days
+ADMIN_COOKIE_NAME = "dh_admin"
+ADMIN_COOKIE_MAX_AGE = 7 * 24 * 3600  # 7 days
 
 ROBOTS_TXT = (
     "User-agent: *\n"
     "Disallow: /api/\n"
+    "Disallow: /admin\n"
     "\n"
     "User-agent: GPTBot\n"
     "Disallow: /\n"
@@ -72,11 +76,36 @@ def _make_auth_token(password: str) -> str:
     ).hexdigest()
 
 
+def _make_admin_token(admin_key: str) -> str:
+    return hmac.new(
+        admin_key.encode("utf-8"),
+        b"deal-hunter-admin-v1",
+        hashlib.sha256,
+    ).hexdigest()
+
+
 def _is_authenticated(request: Request, expected_token: str | None) -> bool:
     if not expected_token:
         return True
     cookie = request.cookies.get(AUTH_COOKIE_NAME, "")
     return bool(cookie) and hmac.compare_digest(cookie, expected_token)
+
+
+def _is_admin_request(
+    request: Request,
+    raw_admin_key: str,
+    admin_token: str | None,
+    is_cloud: bool,
+) -> bool:
+    if not is_cloud and not raw_admin_key:
+        return True
+    if not raw_admin_key or not admin_token:
+        return False
+    hdr = (request.headers.get("x-admin-key") or "").strip()
+    if hdr and hmac.compare_digest(hdr, raw_admin_key):
+        return True
+    cookie = request.cookies.get(ADMIN_COOKIE_NAME, "")
+    return bool(cookie) and hmac.compare_digest(cookie, admin_token)
 
 
 def _is_cloud_mode() -> bool:
@@ -85,10 +114,14 @@ def _is_cloud_mode() -> bool:
 
 def _rate_limit_rule(path: str) -> tuple[str, int, float] | None:
     """Return (bucket_name, max_requests, window_seconds) for an API path."""
-    if path == "/api/auth/login":
+    if path in {"/api/auth/login", "/api/admin/login"}:
         return ("auth_login", 5, 60.0)
     if path == "/api/sync":
         return ("sync", 5, 60.0)
+    if path == "/api/admin/logo":
+        return ("admin_logo", 10, 60.0)
+    if path.startswith("/api/admin/site-config"):
+        return ("admin_cfg", 20, 60.0)
     if path == "/api/recommend-pc":
         return ("recommend_pc", 15, 60.0)
     if path in {
@@ -99,6 +132,16 @@ def _rate_limit_rule(path: str) -> tuple[str, int, float] | None:
     }:
         return ("api_read", 90, 60.0)
     return None
+
+
+class SiteConfigPayload(BaseModel):
+    site_name: str | None = Field(default=None, max_length=40)
+    site_subtitle: str | None = Field(default=None, max_length=80)
+    bg_color: str | None = Field(default=None, max_length=16)
+    surface_color: str | None = Field(default=None, max_length=16)
+    accent_color: str | None = Field(default=None, max_length=16)
+    text_color: str | None = Field(default=None, max_length=16)
+    card_radius: int | None = Field(default=None, ge=4, le=24)
 
 
 class LoginPayload(BaseModel):
@@ -163,8 +206,10 @@ def create_app(
     cloud_mode: bool | None = None,
     admin_api_key: str | None = None,
     enable_rate_limit: bool = True,
+    site_config_store: SiteConfigStore | None = None,
 ) -> FastAPI:
     eng = engine or SearchEngine()
+    cfg_store = site_config_store or SiteConfigStore()
     raw_pw = (
         app_password
         if app_password is not None
@@ -177,6 +222,7 @@ def create_app(
         if admin_api_key is not None
         else os.environ.get("ADMIN_API_KEY", "")
     ).strip()
+    admin_token = _make_admin_token(raw_admin_key) if raw_admin_key else None
 
     rate_limiter = SlidingWindowRateLimiter(max_keys=10_000)
     recommend_cache = TTLCache(max_entries=256, ttl_sec=45.0)
@@ -219,7 +265,8 @@ def create_app(
             if (
                 path.startswith("/api/")
                 and not path.startswith("/api/auth/")
-                and path != "/api/health"
+                and not path.startswith("/api/admin/")
+                and path not in {"/api/health", "/api/site-config"}
             ):
                 if not _is_authenticated(request, expected_token):
                     return JSONResponse(
@@ -231,10 +278,15 @@ def create_app(
     @app.middleware("http")
     async def rate_limit_and_size_middleware(request: Request, call_next):
         if request.method in {"POST", "PUT", "PATCH"}:
+            max_bytes = (
+                MAX_LOGO_BYTES + 4096
+                if request.url.path == "/api/admin/logo"
+                else MAX_JSON_BODY_BYTES
+            )
             cl = request.headers.get("content-length")
             if cl:
                 try:
-                    if int(cl) > MAX_JSON_BODY_BYTES:
+                    if int(cl) > max_bytes:
                         return JSONResponse(
                             status_code=413,
                             content={"detail": "İstek boyutu çok büyük."},
@@ -330,6 +382,146 @@ def create_app(
             raise HTTPException(status_code=404, detail="index.html bulunamadı")
         return FileResponse(html_path, headers={"Cache-Control": "no-cache"})
 
+    @app.get("/admin", response_class=HTMLResponse)
+    def admin_page():
+        html_path = STATIC_DIR / "admin.html"
+        if not html_path.exists():
+            raise HTTPException(status_code=404, detail="admin.html bulunamadı")
+        return FileResponse(
+            html_path,
+            headers={
+                "Cache-Control": "no-store",
+                "X-Robots-Tag": "noindex, nofollow",
+            },
+        )
+
+    @app.get("/manifest.json")
+    def pwa_manifest() -> JSONResponse:
+        cfg = cfg_store.get_config()
+        v = cfg.get("logo_version", 1)
+        name = cfg.get("site_name") or "Deal Hunter"
+        bg = cfg.get("bg_color") or "#09090b"
+        manifest = {
+            "name": f"{name} — Fiyat & Fırsat İndeksi",
+            "short_name": name[:16],
+            "description": "Gerçek indirim, fiyat geçmişi ve bütçeye göre PC Bulucu",
+            "start_url": "/",
+            "display": "standalone",
+            "background_color": bg,
+            "theme_color": bg,
+            "icons": [
+                {
+                    "src": f"/static/pwa/icon-192.png?v={v}",
+                    "sizes": "192x192",
+                    "type": "image/png",
+                    "purpose": "any maskable",
+                },
+                {
+                    "src": f"/static/pwa/icon-512.png?v={v}",
+                    "sizes": "512x512",
+                    "type": "image/png",
+                    "purpose": "any maskable",
+                },
+            ],
+        }
+        return JSONResponse(
+            content=manifest,
+            headers={"Cache-Control": "public, max-age=300"},
+            media_type="application/manifest+json",
+        )
+
+    def _serve_pwa_asset(filename: str) -> Response:
+        if filename not in ALLOWED_ASSET_NAMES:
+            raise HTTPException(status_code=404, detail="Dosya bulunamadı")
+        custom_bytes = cfg_store.get_asset(filename)
+        if custom_bytes is not None:
+            return Response(
+                content=custom_bytes,
+                media_type="image/png",
+                headers={"Cache-Control": "public, max-age=300"},
+            )
+        fallback = ICONS_DIR / filename
+        if not fallback.is_file():
+            fallback = ICONS_DIR / "logo.png"
+        if not fallback.is_file():
+            raise HTTPException(status_code=404, detail="İkon bulunamadı")
+        return FileResponse(fallback, headers={"Cache-Control": "public, max-age=3600"})
+
+    @app.get("/apple-touch-icon.png")
+    def apple_touch_icon():
+        return _serve_pwa_asset("apple-touch-icon.png")
+
+    @app.get("/static/pwa/{filename}")
+    def serve_pwa_icon(filename: str):
+        return _serve_pwa_asset(filename)
+
+    @app.get("/api/site-config")
+    def api_site_config() -> dict[str, Any]:
+        return cfg_store.get_config()
+
+    @app.get("/api/admin/status")
+    def api_admin_status(request: Request) -> dict[str, Any]:
+        return {
+            "admin_configured": bool(raw_admin_key) or (not is_cloud),
+            "authenticated": _is_admin_request(request, raw_admin_key, admin_token, is_cloud),
+        }
+
+    @app.post("/api/admin/login")
+    def api_admin_login(payload: LoginPayload, request: Request, response: Response) -> dict[str, Any]:
+        if not is_cloud and not raw_admin_key:
+            return {"ok": True, "authenticated": True}
+        if not raw_admin_key or not admin_token:
+            raise HTTPException(status_code=403, detail="Yönetici anahtarı tanımlı değil.")
+        if not hmac.compare_digest(payload.password.strip(), raw_admin_key):
+            raise HTTPException(status_code=401, detail="Yönetici şifresi hatalı.")
+        response.set_cookie(
+            key=ADMIN_COOKIE_NAME,
+            value=admin_token,
+            max_age=ADMIN_COOKIE_MAX_AGE,
+            httponly=True,
+            samesite="lax",
+            secure=is_https_request(request),
+            path="/",
+        )
+        return {"ok": True, "authenticated": True}
+
+    @app.post("/api/admin/logout")
+    def api_admin_logout(response: Response) -> dict[str, Any]:
+        response.delete_cookie(key=ADMIN_COOKIE_NAME, path="/")
+        return {"ok": True}
+
+    @app.post("/api/admin/site-config")
+    def api_admin_update_config(payload: SiteConfigPayload, request: Request) -> dict[str, Any]:
+        if not _is_admin_request(request, raw_admin_key, admin_token, is_cloud):
+            raise HTTPException(status_code=403, detail="Yönetici yetkisi gerekli.")
+        updates = {k: v for k, v in payload.model_dump().items() if v is not None}
+        return {"ok": True, "config": cfg_store.update_config(updates)}
+
+    @app.post("/api/admin/site-config/reset")
+    def api_admin_reset_config(request: Request) -> dict[str, Any]:
+        if not _is_admin_request(request, raw_admin_key, admin_token, is_cloud):
+            raise HTTPException(status_code=403, detail="Yönetici yetkisi gerekli.")
+        return {"ok": True, "config": cfg_store.reset_all()}
+
+    @app.post("/api/admin/logo")
+    async def api_admin_upload_logo(request: Request) -> dict[str, Any]:
+        if not _is_admin_request(request, raw_admin_key, admin_token, is_cloud):
+            raise HTTPException(status_code=403, detail="Yönetici yetkisi gerekli.")
+        raw = await request.body()
+        if len(raw) > MAX_LOGO_BYTES:
+            raise HTTPException(status_code=413, detail="Logo dosyası en fazla 2 MB olabilir.")
+        try:
+            cfg = cfg_store.save_logo(raw)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {"ok": True, "config": cfg}
+
+    @app.delete("/api/admin/logo")
+    def api_admin_delete_logo(request: Request) -> dict[str, Any]:
+        if not _is_admin_request(request, raw_admin_key, admin_token, is_cloud):
+            raise HTTPException(status_code=403, detail="Yönetici yetkisi gerekli.")
+        return {"ok": True, "config": cfg_store.delete_logo()}
+
     @app.get("/static/icons/{filename}")
     def serve_icon(filename: str):
         safe_name = Path(filename).name
@@ -347,6 +539,7 @@ def create_app(
         meta["watchlist_mode"] = "localstorage" if is_cloud else "server"
         meta["auth_required"] = bool(expected_token)
         meta["can_sync"] = not is_cloud
+        meta["site_config"] = cfg_store.get_config()
         return meta
 
     @app.get("/api/recommend-pc")
@@ -536,10 +729,8 @@ def create_app(
 
     @app.post("/api/sync")
     def api_sync(request: Request) -> dict[str, Any]:
-        if is_cloud:
-            provided = (request.headers.get("x-admin-key") or "").strip()
-            if not raw_admin_key or not provided or not hmac.compare_digest(provided, raw_admin_key):
-                raise HTTPException(status_code=403, detail="Yönetici yetkisi gerekli.")
+        if is_cloud and not _is_admin_request(request, raw_admin_key, admin_token, is_cloud):
+            raise HTTPException(status_code=403, detail="Yönetici yetkisi gerekli.")
         return eng.sync_github_db()
 
     return app
