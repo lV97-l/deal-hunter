@@ -190,6 +190,26 @@ def create_app(
         meta["auth_required"] = bool(expected_token)
         return meta
 
+    @app.get("/api/recommend-pc")
+    def api_recommend_pc(
+        budget: float = Query(default=60000, ge=5000, le=2_000_000),
+        profile: str = Query(default="balanced"),
+        flex_pct: float = Query(default=0.0, ge=0.0, le=10.0),
+        top_n: int = Query(default=3, ge=1, le=5),
+    ) -> dict[str, Any]:
+        from web.pc_recommender import recommend_pcs
+
+        eng.reload_if_changed()
+        with eng._index_lock:
+            snapshot = list(eng._products)
+        return recommend_pcs(
+            products=snapshot,
+            budget=budget,
+            profile=profile,
+            flex_pct=flex_pct,
+            top_n=top_n,
+        )
+
     @app.get("/api/search")
     def api_search(
         q: str = Query(default=""),
