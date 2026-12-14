@@ -243,7 +243,34 @@
       overflow: hidden;
       flex-shrink: 0;
     }
-    .logo-preview-sq img { width: 100%; height: 100%; object-fit: contain; transform-origin: center; transition: transform 100ms ease; }
+    .logo-preview-sq canvas { width: 100%; height: 100%; display: block; }
+    .pv-ios-box {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px;
+      border-radius: 12px;
+      background: #0a0a0c;
+      border: 1px solid var(--border);
+    }
+    .pv-ios-icon-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .pv-ios-icon {
+      width: 72px;
+      height: 72px;
+      border-radius: 17px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    }
+    .pv-ios-icon canvas { width: 100%; height: 100%; display: block; }
+    .pv-ios-lbl { font-size: 0.68rem; color: var(--text); font-weight: 500; max-width: 78px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pv-ios-desc { font-size: 0.74rem; color: var(--muted); line-height: 1.4; }
     .logo-actions { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 180px; }
     .logo-hint { font-size: 0.75rem; color: var(--muted); line-height: 1.4; }
     .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -366,7 +393,7 @@
             <div class="card-title">Logo ve Ana Ekran (PWA) İkonu</div>
             <div class="logo-box">
               <div class="logo-preview-sq" id="pwaPreviewBg">
-                <img id="pwaPreviewImg" src="/apple-touch-icon.png" alt="Uygulama İkonu" />
+                <canvas id="pwaCanvasSmall" width="180" height="180"></canvas>
               </div>
               <div class="logo-actions">
                 <div class="logo-hint">PNG, WEBP veya JPG (en fazla 15 MB — büyük dosyalar otomatik optimize edilir). Yüklendiğinde hem site logosu hem de iOS / Android "Ana Ekrana Ekle" ikonu otomatik üretilir.</div>
@@ -394,7 +421,7 @@
             <div class="field">
               <label>Ana Ekran (PWA) İkon Doluluğu (%200'e kadar zoom)</label>
               <div class="range-row">
-                <input type="range" id="fPwaScale" min="55" max="200" step="2" value="78" oninput="previewPwaSlider()" />
+                <input type="range" id="fPwaScale" min="55" max="200" step="2" value="78" oninput="updateLivePreview()" />
                 <span class="range-val" id="pwaScaleVal">%78</span>
               </div>
             </div>
@@ -484,6 +511,18 @@
         <!-- Live Preview -->
         <aside class="card" style="position:sticky; top:16px;">
           <div class="card-title">Canlı Önizleme</div>
+          <div class="pv-ios-box">
+            <div class="pv-ios-icon-wrap">
+              <div class="pv-ios-icon">
+                <canvas id="pwaCanvasBig" width="180" height="180"></canvas>
+              </div>
+              <span class="pv-ios-lbl" id="pvIosLbl">Deal Hunter</span>
+            </div>
+            <div class="pv-ios-desc">
+              <strong style="color:var(--text); display:block; margin-bottom:3px;">Telefon Ana Ekran İkonu</strong>
+              Kaydırıcıyı oynatırken gördüğün bu kare, sunucunun ürettiği 180×180 iPhone / Android ikonuyla birebir aynıdır.
+            </div>
+          </div>
           <div class="preview-shell" id="pvShell">
             <div class="pv-top">
               <div class="pv-logo-wrap" id="pvLogoWrap"><img id="pvLogo" src="/static/pwa/logo.png" alt="" /></div>
@@ -509,6 +548,50 @@
     document.addEventListener("gesturestart", e => e.preventDefault(), { passive: false });
 
     let currentCfg = null;
+    let logoSourceImg = null;
+
+    function loadLogoSource(url) {
+      const img = new Image();
+      img.onload = () => {
+        logoSourceImg = img;
+        drawPwaCanvases();
+      };
+      img.src = url;
+    }
+
+    function drawPwaCanvases() {
+      const bg = document.getElementById("cBg").value || "#09090b";
+      const pwaScale = Number(document.getElementById("fPwaScale").value || 78);
+      const scaleRatio = Math.max(55, Math.min(200, pwaScale)) / 100;
+
+      for (const id of ["pwaCanvasSmall", "pwaCanvasBig"]) {
+        const canvas = document.getElementById(id);
+        if (!canvas) continue;
+        const ctx = canvas.getContext("2d");
+        const size = canvas.width;
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, size, size);
+        if (!logoSourceImg || !logoSourceImg.naturalWidth) continue;
+
+        const iw = logoSourceImg.naturalWidth;
+        const ih = logoSourceImg.naturalHeight;
+        const aspect = iw / Math.max(1, ih);
+        const targetMax = Math.max(16, Math.round(size * scaleRatio));
+        let newW, newH;
+        if (iw >= ih) {
+          newW = targetMax;
+          newH = Math.max(1, Math.round(targetMax / aspect));
+        } else {
+          newH = targetMax;
+          newW = Math.max(1, Math.round(targetMax * aspect));
+        }
+        const x = Math.floor((size - newW) / 2);
+        const y = Math.floor((size - newH) / 2);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(logoSourceImg, x, y, newW, newH);
+      }
+    }
 
     function toast(msg) {
       const el = document.getElementById("toast");
@@ -555,23 +638,11 @@
         cfg.card_radius || 12
       );
       const v = cfg.logo_version || Date.now();
-      document.getElementById("hdrLogo").src = `/static/pwa/logo.png?v=${v}`;
-      document.getElementById("pvLogo").src = `/static/pwa/logo.png?v=${v}`;
-      const pwaImg = document.getElementById("pwaPreviewImg");
-      pwaImg.dataset.mode = "rendered";
-      pwaImg.style.transform = "none";
-      pwaImg.src = `/static/pwa/apple-touch-icon-${v}.png`;
+      const logoUrl = `/static/pwa/logo.png?v=${v}`;
+      document.getElementById("hdrLogo").src = logoUrl;
+      document.getElementById("pvLogo").src = logoUrl;
+      loadLogoSource(logoUrl);
       document.getElementById("delLogoBtn").style.display = cfg.has_custom_logo ? "" : "none";
-    }
-
-    function previewPwaSlider() {
-      const pwaImg = document.getElementById("pwaPreviewImg");
-      if (pwaImg.dataset.mode === "rendered") {
-        const v = (currentCfg && currentCfg.logo_version) || Date.now();
-        pwaImg.dataset.mode = "live";
-        pwaImg.src = `/static/pwa/logo.png?v=${v}`;
-      }
-      updateLivePreview();
     }
 
     function updateLivePreview() {
@@ -591,10 +662,8 @@
       document.getElementById("logoZoomVal").textContent = `%${logoZoom}`;
       document.getElementById("pwaScaleVal").textContent = `%${pwaScale}`;
       document.getElementById("pwaPreviewBg").style.background = bg;
-      const pwaImg = document.getElementById("pwaPreviewImg");
-      if (pwaImg.dataset.mode !== "rendered") {
-        pwaImg.style.transform = `scale(${(pwaScale / 100).toFixed(2)})`;
-      }
+      document.getElementById("pvIosLbl").textContent = name;
+      drawPwaCanvases();
       const pvLogoWrap = document.getElementById("pvLogoWrap");
       pvLogoWrap.style.height = `${logoSize}px`;
       const pvLogo = document.getElementById("pvLogo");
