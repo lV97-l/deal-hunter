@@ -509,7 +509,7 @@ def create_app(
             raise HTTPException(status_code=403, detail="Yönetici yetkisi gerekli.")
         raw = await request.body()
         if len(raw) > MAX_LOGO_BYTES:
-            raise HTTPException(status_code=413, detail="Logo dosyası en fazla 2 MB olabilir.")
+            raise HTTPException(status_code=413, detail="Logo dosyası en fazla 15 MB olabilir.")
         try:
             cfg = cfg_store.save_logo(raw)
         except ValueError as exc:

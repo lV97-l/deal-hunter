@@ -23,8 +23,8 @@ from PIL import Image
 logger = logging.getLogger("deal_hunter.site_config")
 
 HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
-MAX_LOGO_BYTES = 2 * 1024 * 1024  # 2 MB
-MAX_IMAGE_DIM = 4096
+MAX_LOGO_BYTES = 15 * 1024 * 1024  # 15 MB (supports 2K/4K Nano Banana PNGs)
+MAX_IMAGE_DIM = 8192
 ALLOWED_ASSET_NAMES = {"logo.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png"}
 
 DEFAULT_SITE_CONFIG: dict[str, Any] = {
@@ -83,12 +83,12 @@ def sanitize_site_config(raw: dict[str, Any], base: dict[str, Any] | None = None
 def build_logo_variants(raw_bytes: bytes, bg_color: str = "#09090b") -> dict[str, bytes]:
     """Validate uploaded image and generate logo.png + opaque PWA Home Screen icons."""
     if not raw_bytes or len(raw_bytes) > MAX_LOGO_BYTES:
-        raise ValueError("Logo dosyası boş veya 2 MB sınırını aşıyor.")
+        raise ValueError("Logo dosyası boş veya 15 MB sınırını aşıyor.")
 
     try:
         with Image.open(io.BytesIO(raw_bytes)) as src:
             if src.width > MAX_IMAGE_DIM or src.height > MAX_IMAGE_DIM:
-                raise ValueError("Görsel boyutu en fazla 4096×4096 piksel olabilir.")
+                raise ValueError("Görsel boyutu en fazla 8192×8192 piksel olabilir.")
             im = src.convert("RGBA")
     except ValueError:
         raise

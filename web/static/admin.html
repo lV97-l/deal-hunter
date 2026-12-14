@@ -360,7 +360,7 @@
                 <img id="pwaPreviewImg" src="/apple-touch-icon.png" alt="Uygulama İkonu" />
               </div>
               <div class="logo-actions">
-                <div class="logo-hint">PNG, WEBP veya JPG (en fazla 2 MB). Yüklendiğinde hem site logosu hem de iOS / Android "Ana Ekrana Ekle" ikonu otomatik üretilir.</div>
+                <div class="logo-hint">PNG, WEBP veya JPG (en fazla 15 MB — büyük dosyalar otomatik optimize edilir). Yüklendiğinde hem site logosu hem de iOS / Android "Ana Ekrana Ekle" ikonu otomatik üretilir.</div>
                 <div class="btn-row">
                   <input type="file" id="logoFile" accept="image/png,image/webp,image/jpeg" style="display:none;" onchange="uploadLogoFile(this)" />
                   <button class="btn btn-primary" type="button" id="uploadLogoBtn" onclick="document.getElementById('logoFile').click()">Yeni Logo Yükle</button>
@@ -636,21 +636,48 @@
       }
     }
 
+    async function optimizeLogoForUpload(file) {
+      if (file.size <= 1.5 * 1024 * 1024) {
+        return { buf: await file.arrayBuffer(), type: file.type || "application/octet-stream" };
+      }
+      try {
+        const bmp = await createImageBitmap(file);
+        const maxSide = 1024;
+        const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+        const w = Math.max(1, Math.round(bmp.width * scale));
+        const h = Math.max(1, Math.round(bmp.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(bmp, 0, 0, w, h);
+        bmp.close();
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+        if (blob && blob.size > 0 && blob.size < file.size) {
+          return { buf: await blob.arrayBuffer(), type: "image/png" };
+        }
+      } catch {}
+      return { buf: await file.arrayBuffer(), type: file.type || "application/octet-stream" };
+    }
+
     async function uploadLogoFile(input) {
       const file = input.files && input.files[0];
       if (!file) return;
-      if (file.size > 2 * 1024 * 1024) {
-        toast("Logo en fazla 2 MB olabilir");
+      if (file.size > 15 * 1024 * 1024) {
+        toast("Logo en fazla 15 MB olabilir");
         input.value = "";
         return;
       }
       const btn = document.getElementById("uploadLogoBtn");
+      const origTxt = btn.textContent;
       btn.disabled = true;
+      btn.textContent = "Optimize ediliyor...";
       try {
-        const buf = await file.arrayBuffer();
+        const { buf, type } = await optimizeLogoForUpload(file);
+        btn.textContent = "Yükleniyor...";
         const res = await fetch("/api/admin/logo", {
           method: "POST",
-          headers: { "Content-Type": file.type || "application/octet-stream" },
+          headers: { "Content-Type": type },
           body: buf,
         });
         const data = await res.json();
@@ -662,6 +689,7 @@
         toast("Logo ve PWA ikonları güncellendi");
       } finally {
         btn.disabled = false;
+        btn.textContent = origTxt;
         input.value = "";
       }
     }
