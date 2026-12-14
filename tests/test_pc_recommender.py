@@ -137,3 +137,50 @@ def test_recommend_pc_api_endpoint(tmp_path: Path) -> None:
     assert data["profile"] == "gaming"
     assert data["custom"] and data["prebuilt"] and data["laptop"]
     assert data["best_overall_mode"] in ("custom", "prebuilt", "laptop")
+
+
+def test_brand_filters_and_locked_parts(tmp_path: Path) -> None:
+    eng = _build_fixture_engine(tmp_path)
+
+    # 1. Brand filter: Intel CPU + NVIDIA GPU -> laptop (i7 + RTX 4060) matches, AMD prebuilt excluded
+    res_brand = recommend_pcs(
+        eng._products,
+        budget=45000,
+        profile="gaming",
+        cpu_brand="intel",
+        gpu_brand="nvidia",
+    )
+    assert res_brand["laptop"] and "Lenovo LOQ" in res_brand["laptop"][0]["product"]["title"]
+    assert res_brand["prebuilt"] == []  # fixture prebuilt is AMD Ryzen 5 7500F
+
+    # 2. Multi-part lock: lock RTX 5070 + Ryzen 5 7500F under 55K -> both must be present & marked locked
+    res_lock = recommend_pcs(
+        eng._products,
+        budget=55000,
+        profile="gaming",
+        locked_keys=["sinerji::g2", "itopya::c1"],
+    )
+    assert res_lock["lock_warning"] is None
+    assert res_lock["custom"]
+    parts = {p["role"]: p for p in res_lock["custom"][0]["parts"]}
+    assert parts["Ekran Kartı"]["product_key"] == "sinerji::g2"
+    assert parts["Ekran Kartı"]["locked"] is True
+    assert parts["İşlemci"]["product_key"] == "itopya::c1"
+    assert parts["İşlemci"]["locked"] is True
+    assert parts["Anakart"]["specs"]["socket"] == "AM5"
+
+    # 3. Incompatible lock (AM5 CPU + AM4 Motherboard) produces clear warning
+    res_conflict = recommend_pcs(
+        eng._products,
+        budget=60000,
+        profile="gaming",
+        locked_keys=["itopya::c1", "itopya::m2"],
+    )
+    assert res_conflict["custom"] == []
+    assert res_conflict["lock_warning"] and "uyumsuz" in res_conflict["lock_warning"].lower()
+
+    # 4. search_pc_parts excludes laptop SO-DIMM RAM
+    from web.pc_recommender import search_pc_parts
+
+    ram_hits = search_pc_parts(eng._products, q="ddr5", category="RAM")
+    assert ram_hits and all("so-dimm" not in r["title"].lower() for r in ram_hits)

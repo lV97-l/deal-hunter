@@ -430,6 +430,33 @@ def _product_card(p: Any, role: str | None = None) -> dict[str, Any]:
 # 1. Prebuilt & Laptop Recommendations
 # ---------------------------------------------------------------------------
 
+def _detect_cpu_brand(cpu_label: str, title: str, specs: dict[str, str]) -> str:
+    low = f"{cpu_label} {specs.get('cpu_family') or ''} {title}".lower()
+    if any(k in low for k in ("ryzen", "amd ", "threadripper", "epyc")):
+        return "amd"
+    if any(k in low for k in ("core ", "intel", "celeron", "pentium", "ultra ", "i3-", "i5-", "i7-", "i9-")):
+        return "intel"
+    if any(k in low for k in ("apple", "macbook", "m1", "m2", "m3", "m4")):
+        return "apple"
+    return ""
+
+
+def _detect_gpu_brand(gpu_label: str, specs: dict[str, str]) -> str:
+    gb = (specs.get("gpu_brand") or "").strip().lower()
+    if gb in ("nvidia", "amd", "intel"):
+        return gb
+    low = (gpu_label or "").lower()
+    if any(k in low for k in ("rtx", "gtx", "geforce", "gt ")):
+        return "nvidia"
+    if any(k in low for k in ("rx ", "radeon")):
+        return "amd"
+    if "arc" in low:
+        return "intel"
+    if "apple" in low:
+        return "apple"
+    return ""
+
+
 def _recommend_single_systems(
     products: list[Any],
     category_name: str,
@@ -437,6 +464,8 @@ def _recommend_single_systems(
     profile: str,
     top_n: int,
     is_laptop: bool,
+    cpu_brand: str = "any",
+    gpu_brand: str = "any",
 ) -> list[dict[str, Any]]:
     candidates: list[dict[str, Any]] = []
     for p in products:
@@ -451,6 +480,12 @@ def _recommend_single_systems(
 
         cpu_label, cpu_score, _, _ = _score_cpu(p.title, p.url, p.specs)
         gpu_label, gpu_score, _ = _score_gpu(p.specs, is_laptop=is_laptop, title=p.title)
+
+        if cpu_brand != "any" and _detect_cpu_brand(cpu_label, p.title, p.specs) != cpu_brand:
+            continue
+        if gpu_brand != "any" and _detect_gpu_brand(gpu_label, p.specs) != gpu_brand:
+            continue
+
         ram_gb = _parse_gb(p.specs.get("ram"))
         ssd_gb = _parse_gb(p.specs.get("ssd"))
         ddr = p.specs.get("ddr") or ""
@@ -580,9 +615,46 @@ def _recommend_custom_builds(
     budget: float,
     profile: str,
     top_n: int,
-) -> list[dict[str, Any]]:
+    cpu_brand: str = "any",
+    gpu_brand: str = "any",
+    locked_keys: list[str] | None = None,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], str | None]:
     prof = PROFILES.get(profile, PROFILES["balanced"])
-    allow_igpu = bool(prof["allow_igpu_desktop"]) or budget < 26000
+    locked_set = {k.strip() for k in (locked_keys or []) if k and k.strip()}
+
+    # Resolve locked products by category
+    locked_by_cat: dict[str, Any] = {}
+    locked_meta: list[dict[str, Any]] = []
+    for p in products:
+        if p.product_key in locked_set and p.in_stock:
+            if p.category not in locked_by_cat:
+                locked_by_cat[p.category] = p
+                locked_meta.append(_product_card(p, role=p.category))
+
+    locked_total = sum(float(p.current_price) for p in locked_by_cat.values())
+    if locked_by_cat and locked_total > budget:
+        return (
+            [],
+            locked_meta,
+            f"Kilitli parçaların toplamı ({locked_total:,.0f} TL) bütçeyi ({budget:,.0f} TL) aşıyor.",
+        )
+
+    # Check direct socket / DDR conflict between locked parts before searching
+    l_cpu = locked_by_cat.get("İşlemci")
+    l_mobo = locked_by_cat.get("Anakart")
+    l_ram = locked_by_cat.get("RAM")
+    if l_cpu and l_mobo:
+        cs = (l_cpu.specs.get("socket") or "").upper()
+        ms = (l_mobo.specs.get("socket") or "").upper()
+        if cs and ms and cs != ms:
+            return [], locked_meta, f"Kilitli işlemci ({cs}) ile anakart ({ms}) soketi uyumsuz."
+    if l_mobo and l_ram:
+        md = (l_mobo.specs.get("ddr") or "").upper()
+        rd = (l_ram.specs.get("ddr") or "").upper()
+        if md and rd and md != rd:
+            return [], locked_meta, f"Kilitli anakart ({md}) ile RAM ({rd}) tipi uyumsuz."
+
+    allow_igpu = (bool(prof["allow_igpu_desktop"]) or budget < 26000) and ("Ekran Kartı" not in locked_by_cat) and (gpu_brand == "any")
 
     # Budget-tier sensible minimums
     min_ram_gb = 32 if (profile == "work" and budget >= 45000) or budget >= 85000 else (16 if budget >= 20000 else 8)
@@ -605,21 +677,33 @@ def _recommend_custom_builds(
             continue
         cat = p.category
         sp = p.specs
+        is_locked = p.product_key in locked_set
+
+        if cat in locked_by_cat and not is_locked:
+            continue
 
         if cat == "Ekran Kartı":
             label, sc, tdp = _score_gpu(sp, is_laptop=False, title=p.title)
-            if sc >= 15.0:  # skip GT 710/730/1030 display adapters
-                gpus.append(_PartInfo(p, price, sc, label, tdp=tdp))
+            if not is_locked:
+                if sc < 15.0:
+                    continue
+                if gpu_brand != "any" and _detect_gpu_brand(label, sp) != gpu_brand:
+                    continue
+            gpus.append(_PartInfo(p, price, max(sc, 10.0), label, tdp=tdp))
 
         elif cat == "İşlemci":
             sock = (sp.get("socket") or "").upper()
             if sock not in ("AM5", "AM4", "LGA1700", "LGA1851"):
                 continue
             label, sc, tdp, has_igpu = _score_cpu(p.title, p.url, sp)
-            if sc >= 38.0:
-                cpus_by_sock.setdefault(sock, []).append(
-                    _PartInfo(p, price, sc, label, socket=sock, tdp=tdp, has_igpu=has_igpu)
-                )
+            if not is_locked:
+                if sc < 38.0:
+                    continue
+                if cpu_brand != "any" and _detect_cpu_brand(label, p.title, sp) != cpu_brand:
+                    continue
+            cpus_by_sock.setdefault(sock, []).append(
+                _PartInfo(p, price, max(sc, 20.0), label, socket=sock, tdp=tdp, has_igpu=has_igpu)
+            )
 
         elif cat == "Anakart":
             sock = (sp.get("socket") or "").upper()
@@ -627,7 +711,6 @@ def _recommend_custom_builds(
             if sock not in ("AM5", "AM4", "LGA1700", "LGA1851") or ddr not in ("DDR4", "DDR5"):
                 continue
             form = sp.get("case_form") or ""
-            # Light chipset quality bonus
             t_low = p.title.lower()
             m_sc = 60.0
             if any(k in t_low for k in ("x870", "x670", "z890", "z790")):
@@ -639,7 +722,7 @@ def _recommend_custom_builds(
             )
 
         elif cat == "RAM":
-            if _SODIMM_RE.search(p.title):
+            if not is_locked and _SODIMM_RE.search(p.title):
                 continue
             ddr = (sp.get("ddr") or "").upper()
             gb = _parse_gb(sp.get("ram"))
@@ -667,35 +750,38 @@ def _recommend_custom_builds(
         elif cat == "Kasa":
             watt = _parse_watt(sp.get("psu_watt"))
             form = sp.get("case_form") or ""
-            if watt >= 500:
+            if watt >= 500 and "PSU" not in locked_by_cat:
                 cases_with_psu.append(_PartInfo(p, price, float(watt), f"Kasa ({watt}W PSU)", watt=watt, form=form))
             else:
                 cases_plain.append(_PartInfo(p, price, 50.0, "Kasa", form=form))
 
     if not ssds or (not cases_plain and not cases_with_psu):
-        return []
+        warn = "Kilitli parçalarla uyumlu kombinasyon bütçe içinde bulunamadı." if locked_by_cat else None
+        return [], locked_meta, warn
 
-    # Prune SSDs (prefer >= min_ssd_gb, fallback to all if none)
-    ssd_pool = [s for s in ssds if s.capacity_gb >= min_ssd_gb] or ssds
+    # Prune SSDs (bypass min_ssd_gb if SSD is locked)
+    ssd_pool = ssds if "SSD" in locked_by_cat else ([s for s in ssds if s.capacity_gb >= min_ssd_gb] or ssds)
     ssd_candidates = _pareto_prune(ssd_pool, max_keep=4)
 
-    # Pre-sort PSUs & cases by price for fast compatible lookup
     psus_sorted = sorted(psus, key=lambda x: x.price)
     cases_plain_sorted = sorted(cases_plain, key=lambda x: x.price)
     cases_psu_sorted = sorted(cases_with_psu, key=lambda x: x.price)
 
     def best_case_and_psu(req_watt: int, mobo_form: str) -> tuple[float, _PartInfo | None, _PartInfo | None]:
-        # Option 1: Separate Case + PSU
         sep_case = next((c for c in cases_plain_sorted if _case_supports_mobo(c.form, mobo_form)), None)
         sep_psu = next((u for u in psus_sorted if u.watt >= req_watt), None)
         sep_cost = (sep_case.price + sep_psu.price) if (sep_case and sep_psu) else float("inf")
 
-        # Option 2: Combo Case with built-in PSU
         combo_case = next(
             (c for c in cases_psu_sorted if c.watt >= req_watt and _case_supports_mobo(c.form, mobo_form)),
             None,
         )
         combo_cost = combo_case.price if combo_case else float("inf")
+
+        if "PSU" in locked_by_cat:
+            if sep_case is not None and sep_psu is not None:
+                return sep_cost, sep_case, sep_psu
+            return float("inf"), None, None
 
         if combo_cost <= sep_cost and combo_case is not None:
             return combo_cost, combo_case, None
@@ -703,23 +789,20 @@ def _recommend_custom_builds(
             return sep_cost, sep_case, sep_psu
         return float("inf"), None, None
 
-    # Prune GPUs (include None sentinel for iGPU builds when allowed)
-    gpu_candidates: list[_PartInfo | None] = list(_pareto_prune(gpus, max_keep=18))
+    gpu_candidates: list[_PartInfo | None] = gpus if "Ekran Kartı" in locked_by_cat else list(_pareto_prune(gpus, max_keep=18))
     if allow_igpu:
         gpu_candidates.append(None)
 
-    # Prune CPUs, Mobos, RAMs per platform
     platforms: list[tuple[str, str, list[_PartInfo], list[_PartInfo], list[_PartInfo]]] = []
     for (sock, ddr), mobos in mobos_by_sock_ddr.items():
         cpus = cpus_by_sock.get(sock) or []
         rams = rams_by_ddr.get(ddr) or []
         if not cpus or not rams:
             continue
-        ram_pool = [r for r in rams if r.capacity_gb >= min_ram_gb] or rams
-        # Keep cheapest valid motherboard + 1 mid-tier motherboard
+        ram_pool = rams if "RAM" in locked_by_cat else ([r for r in rams if r.capacity_gb >= min_ram_gb] or rams)
         mobos_sorted = sorted(mobos, key=lambda x: x.price)
         mobo_pick = [mobos_sorted[0]]
-        if len(mobos_sorted) > 1:
+        if len(mobos_sorted) > 1 and "Anakart" not in locked_by_cat:
             mid = next((m for m in mobos_sorted[1:] if m.score > mobos_sorted[0].score), None)
             if mid and mid.price <= budget * 0.22:
                 mobo_pick.append(mid)
@@ -727,7 +810,7 @@ def _recommend_custom_builds(
             (
                 sock,
                 ddr,
-                _pareto_prune(cpus, max_keep=10),
+                cpus if "İşlemci" in locked_by_cat else _pareto_prune(cpus, max_keep=10),
                 mobo_pick,
                 _pareto_prune(ram_pool, max_keep=4),
             )
@@ -737,7 +820,7 @@ def _recommend_custom_builds(
 
     for gpu in gpu_candidates:
         gpu_price = gpu.price if gpu else 0.0
-        if gpu_price > budget * 0.72:
+        if "Ekran Kartı" not in locked_by_cat and gpu_price > budget * 0.72:
             continue
         gpu_tdp = gpu.tdp if gpu else 0
 
@@ -749,7 +832,6 @@ def _recommend_custom_builds(
                     continue
 
                 req_watt = max(500 if gpu else 450, int((150 + gpu_tdp + cpu.tdp) * 1.25))
-                # Round up to nearest 50W
                 req_watt = ((req_watt + 49) // 50) * 50
 
                 for mobo in mobo_list:
@@ -769,7 +851,6 @@ def _recommend_custom_builds(
                                 continue
 
                             gpu_sc = gpu.score if gpu else (20.0 if "8700g" in cpu.label.lower() else 14.0)
-                            # Mild DDR5 / AM5 platform future-proof bonus
                             platform_bonus = 2.0 if ddr == "DDR5" else 0.0
                             avg_drop = max(
                                 [float(p.product.drop_pct) for p in [gpu, cpu, mobo, ram, ssd, case_part, psu_part] if p],
@@ -788,19 +869,24 @@ def _recommend_custom_builds(
                                 extra_bonus=platform_bonus,
                             )
 
+                            def _mk(part_obj: _PartInfo, role_name: str) -> dict[str, Any]:
+                                card = _product_card(part_obj.product, role=role_name)
+                                card["locked"] = part_obj.product.product_key in locked_set
+                                return card
+
                             parts_list: list[dict[str, Any]] = []
                             if gpu:
-                                parts_list.append(_product_card(gpu.product, role="Ekran Kartı"))
-                            parts_list.append(_product_card(cpu.product, role="İşlemci"))
-                            parts_list.append(_product_card(mobo.product, role="Anakart"))
-                            parts_list.append(_product_card(ram.product, role="RAM"))
-                            parts_list.append(_product_card(ssd.product, role="SSD"))
+                                parts_list.append(_mk(gpu, "Ekran Kartı"))
+                            parts_list.append(_mk(cpu, "İşlemci"))
+                            parts_list.append(_mk(mobo, "Anakart"))
+                            parts_list.append(_mk(ram, "RAM"))
+                            parts_list.append(_mk(ssd, "SSD"))
                             if psu_part is not None:
-                                parts_list.append(_product_card(psu_part.product, role="PSU"))
-                                parts_list.append(_product_card(case_part.product, role="Kasa"))
+                                parts_list.append(_mk(psu_part, "PSU"))
+                                parts_list.append(_mk(case_part, "Kasa"))
                                 actual_watt = psu_part.watt
                             else:
-                                parts_list.append(_product_card(case_part.product, role="Kasa + PSU"))
+                                parts_list.append(_mk(case_part, "Kasa + PSU"))
                                 actual_watt = case_part.watt
 
                             compat_tags = [sock, ddr, f"{actual_watt}W PSU"]
@@ -824,24 +910,29 @@ def _recommend_custom_builds(
                                     "highlights": highlights,
                                     "compat_tags": compat_tags,
                                     "parts": parts_list,
-                                    "_sig": (gpu.label if gpu else "iGPU", cpu.label, sock),
+                                    "_sig": (gpu.label if gpu else "iGPU", cpu.label, sock, ram.label, ssd.label),
                                 }
                             )
 
     builds.sort(key=lambda x: (-x["score"], x["total_price"]))
 
-    # Return top_n DISTINCT builds (different GPU or CPU combo so alternatives are meaningful)
     picked: list[dict[str, Any]] = []
-    seen_sigs: set[tuple[str, str, str]] = set()
+    seen_sigs: set[tuple[str, ...]] = set()
     for b in builds:
         sig = b.pop("_sig")
-        if sig in seen_sigs:
+        # If user locked both GPU and CPU, differentiate alternatives by RAM/SSD/socket
+        dedup_sig = sig if ("Ekran Kartı" in locked_by_cat and "İşlemci" in locked_by_cat) else sig[:3]
+        if dedup_sig in seen_sigs:
             continue
-        seen_sigs.add(sig)
+        seen_sigs.add(dedup_sig)
         picked.append(b)
         if len(picked) >= top_n:
             break
-    return picked
+
+    warn = None
+    if not picked and locked_by_cat:
+        warn = "Kilitli parçalarla uyumlu tam sistem bu bütçeye sığmadı. Bütçeyi artırmayı veya +%5 esnetmeyi deneyebilirsin."
+    return picked, locked_meta, warn
 
 
 # ---------------------------------------------------------------------------
@@ -854,25 +945,56 @@ def recommend_pcs(
     profile: str = "balanced",
     flex_pct: float = 0.0,
     top_n: int = 3,
+    cpu_brand: str = "any",
+    gpu_brand: str = "any",
+    locked_keys: list[str] | None = None,
 ) -> dict[str, Any]:
     """Find the best Custom PC, Prebuilt System, and Laptop for a given TL budget."""
     t0 = time.perf_counter()
     profile_key = profile if profile in PROFILES else "balanced"
+    c_brand = cpu_brand.strip().lower() if cpu_brand else "any"
+    if c_brand not in ("any", "amd", "intel"):
+        c_brand = "any"
+    g_brand = gpu_brand.strip().lower() if gpu_brand else "any"
+    if g_brand not in ("any", "nvidia", "amd", "intel"):
+        g_brand = "any"
+
     safe_budget = max(5000.0, min(2_000_000.0, float(budget)))
     safe_flex = max(0.0, min(10.0, float(flex_pct)))
     effective_budget = round(safe_budget * (1.0 + safe_flex / 100.0), 2)
 
     pc_products = [p for p in products if p.domain == "pc" and p.in_stock]
 
-    custom = _recommend_custom_builds(pc_products, effective_budget, profile_key, top_n=top_n)
+    custom, locked_parts, lock_warning = _recommend_custom_builds(
+        pc_products,
+        effective_budget,
+        profile_key,
+        top_n=top_n,
+        cpu_brand=c_brand,
+        gpu_brand=g_brand,
+        locked_keys=locked_keys,
+    )
     prebuilt = _recommend_single_systems(
-        pc_products, "Hazır Sistem", effective_budget, profile_key, top_n=top_n, is_laptop=False
+        pc_products,
+        "Hazır Sistem",
+        effective_budget,
+        profile_key,
+        top_n=top_n,
+        is_laptop=False,
+        cpu_brand=c_brand,
+        gpu_brand=g_brand,
     )
     laptop = _recommend_single_systems(
-        pc_products, "Laptop", effective_budget, profile_key, top_n=top_n, is_laptop=True
+        pc_products,
+        "Laptop",
+        effective_budget,
+        profile_key,
+        top_n=top_n,
+        is_laptop=True,
+        cpu_brand=c_brand,
+        gpu_brand=g_brand,
     )
 
-    # Determine highest-scoring mode overall
     best_mode: str | None = None
     best_score = -1.0
     for m_name, m_list in (("custom", custom), ("prebuilt", prebuilt), ("laptop", laptop)):
@@ -888,9 +1010,37 @@ def recommend_pcs(
         "profile": profile_key,
         "profile_label": PROFILES[profile_key]["label"],
         "profile_desc": PROFILES[profile_key]["desc"],
+        "cpu_brand": c_brand,
+        "gpu_brand": g_brand,
+        "locked_parts": locked_parts,
+        "lock_warning": lock_warning,
         "best_overall_mode": best_mode,
         "custom": custom,
         "prebuilt": prebuilt,
         "laptop": laptop,
         "elapsed_ms": elapsed_ms,
     }
+
+
+def search_pc_parts(
+    products: list[Any],
+    q: str = "",
+    category: str = "",
+    limit: int = 16,
+) -> list[dict[str, Any]]:
+    """Fast search over in-stock individual desktop PC parts for the Lock Part picker."""
+    part_cats = {"Ekran Kartı", "İşlemci", "Anakart", "RAM", "SSD", "PSU", "Kasa"}
+    tokens = [t for t in re.split(r"\s+", q.strip().lower()) if t]
+    out: list[dict[str, Any]] = []
+    for p in products:
+        if p.domain != "pc" or not p.in_stock or p.category not in part_cats:
+            continue
+        if category and p.category != category:
+            continue
+        if p.category == "RAM" and _SODIMM_RE.search(p.title):
+            continue
+        if tokens and not all(tok in p.search_blob for tok in tokens):
+            continue
+        out.append(_product_card(p, role=p.category))
+    out.sort(key=lambda x: x["price"])
+    return out[: max(1, min(50, limit))]

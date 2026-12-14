@@ -196,19 +196,39 @@ def create_app(
         profile: str = Query(default="balanced"),
         flex_pct: float = Query(default=0.0, ge=0.0, le=10.0),
         top_n: int = Query(default=3, ge=1, le=5),
+        cpu_brand: str = Query(default="any"),
+        gpu_brand: str = Query(default="any"),
+        locked: str = Query(default=""),
     ) -> dict[str, Any]:
         from web.pc_recommender import recommend_pcs
 
         eng.reload_if_changed()
         with eng._index_lock:
             snapshot = list(eng._products)
+        locked_keys = [k.strip() for k in locked.split(",") if k.strip()] if locked else []
         return recommend_pcs(
             products=snapshot,
             budget=budget,
             profile=profile,
             flex_pct=flex_pct,
             top_n=top_n,
+            cpu_brand=cpu_brand,
+            gpu_brand=gpu_brand,
+            locked_keys=locked_keys,
         )
+
+    @app.get("/api/pc-parts")
+    def api_pc_parts(
+        q: str = Query(default=""),
+        category: str = Query(default=""),
+        limit: int = Query(default=16, ge=1, le=50),
+    ) -> dict[str, Any]:
+        from web.pc_recommender import search_pc_parts
+
+        eng.reload_if_changed()
+        with eng._index_lock:
+            snapshot = list(eng._products)
+        return {"items": search_pc_parts(snapshot, q=q, category=category, limit=limit)}
 
     @app.get("/api/search")
     def api_search(
