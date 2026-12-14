@@ -6,7 +6,7 @@
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" id="metaThemeColor" content="#09090b" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <meta name="apple-mobile-web-app-title" id="metaAppTitle" content="Deal Hunter" />
   <title>Deal Hunter — Fiyat &amp; Fırsat İndeksi</title>
   <link rel="manifest" href="/manifest.json" />
@@ -146,6 +146,14 @@
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
+    }
+
+    @media (display-mode: standalone) {
+      .topbar {
+        background: var(--bg);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+      }
     }
 
     .topbar-inner {
