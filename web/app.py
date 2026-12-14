@@ -142,6 +142,8 @@ class SiteConfigPayload(BaseModel):
     accent_color: str | None = Field(default=None, max_length=16)
     text_color: str | None = Field(default=None, max_length=16)
     card_radius: int | None = Field(default=None, ge=4, le=24)
+    logo_size: int | None = Field(default=None, ge=28, le=80)
+    pwa_logo_scale: int | None = Field(default=None, ge=55, le=100)
 
 
 class LoginPayload(BaseModel):

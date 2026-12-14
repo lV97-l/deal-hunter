@@ -243,7 +243,7 @@
       overflow: hidden;
       flex-shrink: 0;
     }
-    .logo-preview-sq img { width: 100%; height: 100%; object-fit: cover; }
+    .logo-preview-sq img { width: 78%; height: 78%; object-fit: contain; transition: width 120ms ease, height 120ms ease; }
     .logo-actions { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 180px; }
     .logo-hint { font-size: 0.75rem; color: var(--muted); line-height: 1.4; }
     .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -266,7 +266,7 @@
       padding-bottom: 10px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     }
-    .pv-top img { width: 30px; height: 30px; border-radius: 7px; object-fit: contain; }
+    .pv-top img { height: 38px; width: auto; max-width: 140px; border-radius: 7px; object-fit: contain; transition: height 120ms ease; }
     .pv-name { font-size: 0.92rem; font-weight: 700; }
     .pv-sub { font-size: 0.72rem; opacity: 0.65; }
     .pv-card {
@@ -366,6 +366,20 @@
                   <button class="btn btn-primary" type="button" id="uploadLogoBtn" onclick="document.getElementById('logoFile').click()">Yeni Logo Yükle</button>
                   <button class="btn" type="button" id="delLogoBtn" onclick="deleteCustomLogo()">Varsayılan Logoya Dön</button>
                 </div>
+              </div>
+            </div>
+            <div class="field">
+              <label>Üst Bar Logo Boyutu (Masaüstü &amp; Mobil)</label>
+              <div class="range-row">
+                <input type="range" id="fLogoSize" min="28" max="80" step="2" value="38" oninput="updateLivePreview()" />
+                <span class="range-val" id="logoSizeVal">38 px</span>
+              </div>
+            </div>
+            <div class="field">
+              <label>Ana Ekran (PWA) İkon Doluluğu</label>
+              <div class="range-row">
+                <input type="range" id="fPwaScale" min="55" max="100" step="1" value="78" oninput="updateLivePreview()" />
+                <span class="range-val" id="pwaScaleVal">%78</span>
               </div>
             </div>
           </section>
@@ -514,6 +528,8 @@
       currentCfg = cfg;
       document.getElementById("fName").value = cfg.site_name || "Deal Hunter";
       document.getElementById("fSub").value = cfg.site_subtitle || "";
+      document.getElementById("fLogoSize").value = cfg.logo_size || 38;
+      document.getElementById("fPwaScale").value = cfg.pwa_logo_scale || 78;
       applyPreset(
         cfg.bg_color || "#09090b",
         cfg.surface_color || "#111114",
@@ -524,7 +540,7 @@
       const v = cfg.logo_version || Date.now();
       document.getElementById("hdrLogo").src = `/static/pwa/logo.png?v=${v}`;
       document.getElementById("pvLogo").src = `/static/pwa/logo.png?v=${v}`;
-      document.getElementById("pwaPreviewImg").src = `/apple-touch-icon.png?v=${v}`;
+      document.getElementById("pwaPreviewImg").src = `/static/pwa/logo.png?v=${v}`;
       document.getElementById("delLogoBtn").style.display = cfg.has_custom_logo ? "" : "none";
     }
 
@@ -534,11 +550,20 @@
       const acc = document.getElementById("cAcc").value;
       const txt = document.getElementById("cTxt").value;
       const rad = Number(document.getElementById("fRad").value || 12);
+      const logoSize = Number(document.getElementById("fLogoSize").value || 38);
+      const pwaScale = Number(document.getElementById("fPwaScale").value || 78);
       const name = document.getElementById("fName").value.trim() || "Deal Hunter";
       const sub = document.getElementById("fSub").value.trim() || "27 mağaza · 24.956 ürün";
 
       document.getElementById("radVal").textContent = `${rad} px`;
+      document.getElementById("logoSizeVal").textContent = `${logoSize} px`;
+      document.getElementById("pwaScaleVal").textContent = `%${pwaScale}`;
       document.getElementById("pwaPreviewBg").style.background = bg;
+      const pwaImg = document.getElementById("pwaPreviewImg");
+      pwaImg.style.width = `${pwaScale}%`;
+      pwaImg.style.height = `${pwaScale}%`;
+      const pvLogo = document.getElementById("pvLogo");
+      pvLogo.style.height = `${logoSize}px`;
 
       const shell = document.getElementById("pvShell");
       shell.style.background = bg;
@@ -618,6 +643,8 @@
           accent_color: document.getElementById("cAcc").value,
           text_color: document.getElementById("cTxt").value,
           card_radius: Number(document.getElementById("fRad").value || 12),
+          logo_size: Number(document.getElementById("fLogoSize").value || 38),
+          pwa_logo_scale: Number(document.getElementById("fPwaScale").value || 78),
         };
         const res = await fetch("/api/admin/site-config", {
           method: "POST",

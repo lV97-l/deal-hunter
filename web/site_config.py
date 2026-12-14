@@ -35,6 +35,8 @@ DEFAULT_SITE_CONFIG: dict[str, Any] = {
     "accent_color": "#22c55e",
     "text_color": "#fafafa",
     "card_radius": 12,
+    "logo_size": 38,
+    "pwa_logo_scale": 78,
     "has_custom_logo": False,
     "logo_version": 1,
 }
@@ -69,6 +71,20 @@ def sanitize_site_config(raw: dict[str, Any], base: dict[str, Any] | None = None
         except (TypeError, ValueError):
             pass
 
+    if "logo_size" in raw:
+        try:
+            sz = int(raw["logo_size"])
+            cfg["logo_size"] = max(28, min(80, sz))
+        except (TypeError, ValueError):
+            pass
+
+    if "pwa_logo_scale" in raw:
+        try:
+            sc = int(raw["pwa_logo_scale"])
+            cfg["pwa_logo_scale"] = max(55, min(100, sc))
+        except (TypeError, ValueError):
+            pass
+
     if "has_custom_logo" in raw:
         cfg["has_custom_logo"] = bool(raw["has_custom_logo"])
     if "logo_version" in raw:
@@ -80,7 +96,11 @@ def sanitize_site_config(raw: dict[str, Any], base: dict[str, Any] | None = None
     return cfg
 
 
-def build_logo_variants(raw_bytes: bytes, bg_color: str = "#09090b") -> dict[str, bytes]:
+def build_logo_variants(
+    raw_bytes: bytes,
+    bg_color: str = "#09090b",
+    pwa_logo_scale: int = 78,
+) -> dict[str, bytes]:
     """Validate uploaded image and generate logo.png + opaque PWA Home Screen icons."""
     if not raw_bytes or len(raw_bytes) > MAX_LOGO_BYTES:
         raise ValueError("Logo dosyası boş veya 15 MB sınırını aşıyor.")
@@ -110,13 +130,14 @@ def build_logo_variants(raw_bytes: bytes, bg_color: str = "#09090b") -> dict[str
 
     # 2. Opaque padded PWA icons (180, 192, 512) for iOS & Android Home Screen
     bg_rgba = _hex_to_rgba(bg_color if HEX_COLOR_RE.match(bg_color) else "#09090b")
+    scale_ratio = max(55, min(100, int(pwa_logo_scale))) / 100.0
     for fname, size in (
         ("apple-touch-icon.png", 180),
         ("icon-192.png", 192),
         ("icon-512.png", 512),
     ):
         canvas = Image.new("RGBA", (size, size), bg_rgba)
-        inner = int(size * 0.72)
+        inner = max(16, int(size * scale_ratio))
         copy = im.copy()
         copy.thumbnail((inner, inner), Image.Resampling.LANCZOS)
         x = (size - copy.width) // 2
@@ -228,6 +249,34 @@ class SiteConfigStore:
     def update_config(self, updates: dict[str, Any]) -> dict[str, Any]:
         current = self.get_config()
         merged = sanitize_site_config(updates, base=current)
+
+        # Regenerate PWA icons automatically if scale or bg_color changed and custom logo exists
+        pwa_changed = (
+            merged.get("has_custom_logo")
+            and (
+                merged.get("pwa_logo_scale") != current.get("pwa_logo_scale")
+                or merged.get("bg_color") != current.get("bg_color")
+            )
+        )
+        if pwa_changed:
+            existing_logo = self._read_blob("logo.png")
+            if existing_logo:
+                try:
+                    variants = build_logo_variants(
+                        existing_logo,
+                        bg_color=merged.get("bg_color", "#09090b"),
+                        pwa_logo_scale=int(merged.get("pwa_logo_scale", 78)),
+                    )
+                    for fname in ("apple-touch-icon.png", "icon-192.png", "icon-512.png"):
+                        self._write_blob(fname, variants[fname], "image/png")
+                    merged["logo_version"] = int(time.time())
+                    with self._lock:
+                        now = time.monotonic()
+                        for fname in ("apple-touch-icon.png", "icon-192.png", "icon-512.png"):
+                            self._asset_cache[fname] = (now + self._cache_ttl, variants[fname])
+                except Exception as exc:
+                    logger.warning("PWA icon regeneration skipped: %s", exc)
+
         payload = json.dumps(merged, ensure_ascii=False, indent=2).encode("utf-8")
         self._write_blob("site_config.json", payload, "application/json")
         with self._lock:
@@ -236,7 +285,11 @@ class SiteConfigStore:
 
     def save_logo(self, raw_bytes: bytes) -> dict[str, Any]:
         current = self.get_config()
-        variants = build_logo_variants(raw_bytes, bg_color=current.get("bg_color", "#09090b"))
+        variants = build_logo_variants(
+            raw_bytes,
+            bg_color=current.get("bg_color", "#09090b"),
+            pwa_logo_scale=int(current.get("pwa_logo_scale", 78)),
+        )
         for fname, png_bytes in variants.items():
             self._write_blob(fname, png_bytes, "image/png")
 

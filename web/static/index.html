@@ -19,6 +19,7 @@
     :root {
       color-scheme: dark;
       --bg: #09090b;
+      --logo-size: 38px;
       --bg-elev: #0e0e11;
       --surface: #111114;
       --surface-2: #18181b;
@@ -110,8 +111,10 @@
       flex-shrink: 0;
     }
     .custom-icon.ico-brand {
-      width: 36px;
-      height: 36px;
+      height: var(--logo-size, 38px);
+      width: auto;
+      max-width: calc(var(--logo-size, 38px) * 2.8);
+      object-fit: contain;
     }
     .custom-icon.ico-cat {
       width: 28px;
@@ -172,6 +175,9 @@
       border-color: transparent;
       background: transparent;
       overflow: visible;
+      width: auto;
+      min-width: var(--logo-size, 38px);
+      height: var(--logo-size, 38px);
     }
 
     .brand-title {
@@ -1582,6 +1588,15 @@
       .brand { gap: 8px; min-width: 0; }
       .brand > div { min-width: 0; }
       .brand-icon { width: 32px; height: 32px; }
+      .brand-icon.has-img {
+        width: auto;
+        min-width: clamp(28px, calc(var(--logo-size, 38px) * 0.85), 60px);
+        height: clamp(28px, calc(var(--logo-size, 38px) * 0.85), 60px);
+      }
+      .custom-icon.ico-brand {
+        height: clamp(28px, calc(var(--logo-size, 38px) * 0.85), 60px);
+        max-width: 150px;
+      }
       .brand-title { font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .brand small { font-size: 0.65rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .search-shell {
@@ -3011,6 +3026,7 @@
       }
       if (cfg.text_color) root.style.setProperty("--text", cfg.text_color);
       if (cfg.card_radius) root.style.setProperty("--radius", `${cfg.card_radius}px`);
+      if (cfg.logo_size) root.style.setProperty("--logo-size", `${cfg.logo_size}px`);
       if (cfg.site_name) {
         const titleEl = document.querySelector(".brand-name");
         if (titleEl) titleEl.textContent = cfg.site_name;
