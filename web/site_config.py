@@ -104,6 +104,14 @@ def sanitize_site_config(raw: dict[str, Any], base: dict[str, Any] | None = None
     return cfg
 
 
+def _trim_transparent(im: Image.Image) -> Image.Image:
+    """Trim transparent margins while ignoring faint alpha<=12 edge specks."""
+    alpha = im.getchannel("A")
+    mask = alpha.point(lambda a: 255 if a > 12 else 0)
+    bbox = mask.getbbox() or im.getbbox()
+    return im.crop(bbox) if bbox else im
+
+
 def build_logo_variants(
     raw_bytes: bytes,
     bg_color: str = "#09090b",
@@ -123,9 +131,7 @@ def build_logo_variants(
     except Exception as exc:
         raise ValueError("Geçerli bir PNG, WEBP veya JPG görsel yükleyin.") from exc
 
-    bbox = im.getbbox()
-    if bbox:
-        im = im.crop(bbox)
+    im = _trim_transparent(im)
 
     out: dict[str, bytes] = {}
 
@@ -282,12 +288,17 @@ class SiteConfigStore:
                         bg_color=merged.get("bg_color", "#09090b"),
                         pwa_logo_scale=int(merged.get("pwa_logo_scale", 78)),
                     )
-                    for fname in ("apple-touch-icon.png", "icon-192.png", "icon-512.png"):
+                    to_save = (
+                        ("logo.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png")
+                        if merged.get("has_custom_logo")
+                        else ("apple-touch-icon.png", "icon-192.png", "icon-512.png")
+                    )
+                    for fname in to_save:
                         self._write_blob(fname, variants[fname], "image/png")
                     merged["logo_version"] = int(time.time())
                     with self._lock:
                         now = time.monotonic()
-                        for fname in ("apple-touch-icon.png", "icon-192.png", "icon-512.png"):
+                        for fname in to_save:
                             self._asset_cache[fname] = (now + self._cache_ttl, variants[fname])
                 except Exception as exc:
                     logger.warning("PWA icon regeneration skipped: %s", exc)
