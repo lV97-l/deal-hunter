@@ -1,0 +1,215 @@
+"""Security hardening tests for public Deal Hunter deployment."""
+
+from __future__ import annotations
+
+from pathlib import Path
+import sqlite3
+
+from fastapi.testclient import TestClient
+
+from web.app import create_app
+from web.engine import SearchEngine
+from web.security import is_safe_http_url
+
+
+def _make_empty_engine(tmp_path: Path) -> SearchEngine:
+    db = tmp_path / "test.db"
+    conn = sqlite3.connect(db)
+    conn.execute(
+        """
+        CREATE TABLE products (
+            id INTEGER PRIMARY KEY,
+            site TEXT, external_id TEXT, title TEXT, url TEXT,
+            image_url TEXT, category TEXT, current_price REAL,
+            in_stock INTEGER, last_seen_at TEXT
+        )
+        """
+    )
+    conn.execute(
+        """
+        CREATE TABLE price_history (
+            id INTEGER PRIMARY KEY,
+            product_id INTEGER, price REAL, in_stock INTEGER, recorded_at TEXT
+        )
+        """
+    )
+    conn.commit()
+    conn.close()
+    return SearchEngine(
+        local_db=db,
+        github_db=tmp_path / "gh.db",
+        watchlist_db=tmp_path / "wl.db",
+    )
+
+
+def test_is_safe_http_url():
+    assert is_safe_http_url("https://www.zara.com/tr/tr/item.html")
+    assert is_safe_http_url("http://example.com/p")
+    assert is_safe_http_url("")
+    assert not is_safe_http_url("javascript:alert(1)")
+    assert not is_safe_http_url("JAVASCRIPT:alert(1)")
+    assert not is_safe_http_url("data:text/html,<script>alert(1)</script>")
+    assert not is_safe_http_url("vbscript:msgbox(1)")
+
+
+def test_security_headers_and_hsts(tmp_path: Path):
+    eng = _make_empty_engine(tmp_path)
+    app = create_app(engine=eng, enable_background_sync=False, cloud_mode=True, app_password="")
+    client = TestClient(app)
+
+    r_html = client.get("/", headers={"X-Forwarded-Proto": "https"})
+    assert r_html.status_code == 200
+    assert r_html.headers["x-content-type-options"] == "nosniff"
+    assert r_html.headers["x-frame-options"] == "DENY"
+    assert r_html.headers["referrer-policy"] == "strict-origin-when-cross-origin"
+    assert "camera=()" in r_html.headers["permissions-policy"]
+    assert "frame-ancestors 'none'" in r_html.headers["content-security-policy"]
+    assert "max-age=31536000" in r_html.headers["strict-transport-security"]
+
+    r_api = client.get("/api/health")
+    assert r_api.status_code == 200
+    assert r_api.headers["content-security-policy"] == "default-src 'none'; frame-ancestors 'none';"
+
+
+def test_cloud_mode_disables_docs_and_server_watchlist_writes(tmp_path: Path):
+    eng = _make_empty_engine(tmp_path)
+    app = create_app(engine=eng, enable_background_sync=False, cloud_mode=True, app_password="")
+    client = TestClient(app)
+
+    assert client.get("/docs").status_code == 404
+    assert client.get("/redoc").status_code == 404
+    assert client.get("/openapi.json").status_code == 404
+
+    assert client.get("/api/watchlist").status_code == 403
+    assert (
+        client.post(
+            "/api/watchlist",
+            json={
+                "site": "itopya",
+                "external_id": "1",
+                "title": "Test",
+                "url": "https://example.com/1",
+            },
+        ).status_code
+        == 403
+    )
+    assert client.delete("/api/watchlist?site=itopya&external_id=1").status_code == 403
+
+    meta = client.get("/api/meta").json()
+    assert meta["can_sync"] is False
+    assert meta["watchlist_mode"] == "localstorage"
+
+
+def test_cloud_sync_requires_admin_key(tmp_path: Path, monkeypatch):
+    eng = _make_empty_engine(tmp_path)
+    monkeypatch.setattr(eng, "sync_github_db", lambda: {"ok": True, "synced": True})
+
+    # Fail-closed when ADMIN_API_KEY is not set
+    app_no_key = create_app(
+        engine=eng, enable_background_sync=False, cloud_mode=True, app_password="", admin_api_key=""
+    )
+    c1 = TestClient(app_no_key)
+    assert c1.post("/api/sync").status_code == 403
+
+    # Enforces exact X-Admin-Key when configured
+    app_key = create_app(
+        engine=eng,
+        enable_background_sync=False,
+        cloud_mode=True,
+        app_password="",
+        admin_api_key="super-secret-admin-key",
+    )
+    c2 = TestClient(app_key)
+    assert c2.post("/api/sync").status_code == 403
+    assert c2.post("/api/sync", headers={"X-Admin-Key": "wrong"}).status_code == 403
+    r_ok = c2.post("/api/sync", headers={"X-Admin-Key": "super-secret-admin-key"})
+    assert r_ok.status_code == 200
+    assert r_ok.json()["ok"] is True
+
+
+def test_watchlist_lookup_rejects_bad_urls_and_excessive_items(tmp_path: Path):
+    eng = _make_empty_engine(tmp_path)
+    app = create_app(engine=eng, enable_background_sync=False, cloud_mode=True, app_password="")
+    client = TestClient(app)
+
+    r_xss = client.post(
+        "/api/watchlist/lookup",
+        json={
+            "items": [
+                {
+                    "site": "itopya",
+                    "external_id": "1",
+                    "title": "XSS",
+                    "url": "javascript:alert(1)",
+                }
+            ]
+        },
+    )
+    assert r_xss.status_code == 422
+
+    too_many = [
+        {"site": "itopya", "external_id": str(i), "url": f"https://example.com/{i}"}
+        for i in range(105)
+    ]
+    r_cap = client.post("/api/watchlist/lookup", json={"items": too_many})
+    assert r_cap.status_code == 422
+
+
+def test_rate_limiting_and_payload_size_cap(tmp_path: Path):
+    eng = _make_empty_engine(tmp_path)
+    app = create_app(
+        engine=eng,
+        enable_background_sync=False,
+        cloud_mode=True,
+        app_password="TestPassword123!",
+        enable_rate_limit=True,
+    )
+    client = TestClient(app)
+
+    # 5 login attempts allowed per minute per IP; 6th returns 429
+    for _ in range(5):
+        r = client.post(
+            "/api/auth/login",
+            json={"password": "wrong"},
+            headers={"CF-Connecting-IP": "203.0.113.10"},
+        )
+        assert r.status_code == 401
+
+    r6 = client.post(
+        "/api/auth/login",
+        json={"password": "wrong"},
+        headers={"CF-Connecting-IP": "203.0.113.10"},
+    )
+    assert r6.status_code == 429
+    assert "retry-after" in r6.headers
+
+    # Different IP is unaffected
+    r_other = client.post(
+        "/api/auth/login",
+        json={"password": "wrong"},
+        headers={"CF-Connecting-IP": "203.0.113.11"},
+    )
+    assert r_other.status_code == 401
+
+    # Oversized POST payload (>64 KB) rejected with 413
+    r_big = client.post(
+        "/api/watchlist/lookup",
+        content=b"a" * (70 * 1024),
+        headers={"Content-Type": "application/json", "Content-Length": str(70 * 1024)},
+    )
+    assert r_big.status_code == 413
+
+
+def test_robots_and_security_txt(tmp_path: Path):
+    eng = _make_empty_engine(tmp_path)
+    app = create_app(engine=eng, enable_background_sync=False, cloud_mode=True, app_password="")
+    client = TestClient(app)
+
+    robots = client.get("/robots.txt")
+    assert robots.status_code == 200
+    assert "Disallow: /api/" in robots.text
+    assert "GPTBot" in robots.text
+
+    sec = client.get("/.well-known/security.txt")
+    assert sec.status_code == 200
+    assert "Contact:" in sec.text
