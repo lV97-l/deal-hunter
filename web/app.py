@@ -389,6 +389,12 @@ def create_app(
         cfg = cfg_store.get_config()
         v = int(cfg.get("logo_version") or 1)
         bg = cfg.get("bg_color") or "#09090b"
+        surface = cfg.get("surface_color") or "#111114"
+        accent = cfg.get("accent_color") or "#22c55e"
+        text_color = cfg.get("text_color") or "#fafafa"
+        radius = int(cfg.get("card_radius") or 10)
+        logo_size = int(cfg.get("logo_size") or 38)
+        logo_zoom = round((int(cfg.get("logo_zoom") or 100)) / 100.0, 4)
         name = (cfg.get("site_name") or "Deal Hunter").replace('"', "&quot;").replace("<", "&lt;")
         html = html_path.read_text(encoding="utf-8")
         html = html.replace(
@@ -411,6 +417,34 @@ def create_app(
             'id="metaAppTitle" content="Deal Hunter"',
             f'id="metaAppTitle" content="{name}"',
         )
+        html = html.replace(
+            '<div class="brand-title">Deal Hunter</div>',
+            f'<div class="brand-title">{name}</div>',
+        )
+        ssr_vars = (
+            f'<style id="ssrSiteVars">:root{{'
+            f'--bg:{bg};--surface:{surface};--green:{accent};--green-text:{accent};'
+            f'--text:{text_color};--radius:{radius}px;--logo-size:{logo_size}px;--logo-zoom:{logo_zoom};'
+            f'}}</style>\n</head>'
+        )
+        html = html.replace("</head>", ssr_vars, 1)
+        logo_url = (
+            f"/static/pwa/logo.png?v={v}"
+            if cfg.get("has_custom_logo")
+            else ("/static/icons/logo.png" if (ICONS_DIR / "logo.png").exists() else "")
+        )
+        if logo_url:
+            start_tag = "<!--SSR_BRAND_ICON-->"
+            end_tag = "<!--/SSR_BRAND_ICON-->"
+            s_idx = html.find(start_tag)
+            e_idx = html.find(end_tag)
+            if s_idx != -1 and e_idx != -1:
+                ssr_icon = (
+                    f'<div class="brand-icon has-img" id="brandIconSlot">'
+                    f'<img class="custom-icon ico-brand" src="{logo_url}" alt="{name}" />'
+                    f'</div>'
+                )
+                html = html[:s_idx] + ssr_icon + html[e_idx + len(end_tag):]
         return HTMLResponse(content=html, headers={"Cache-Control": "no-cache"})
 
     @app.get("/admin", response_class=HTMLResponse)
