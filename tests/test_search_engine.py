@@ -994,6 +994,32 @@ def test_smart_image_merge_rejects_swatches(tmp_path: Path) -> None:
     assert by_ext["p1"]["image_url"] is None
 
 
+def test_title_aware_fashion_recategorization() -> None:
+    from web.engine import canonicalize_category
+
+    # Misplaced Mavi items inside Erkek - Ceket
+    assert canonicalize_category("Erkek - Ceket", "fashion", title="Kahverengi İnterlok Eşofman Altı Loose") == "Pantolon & Jean"
+    assert canonicalize_category("Erkek - Ceket", "fashion", title="Yarı Dik Yakalı Kırmızı Kazak Boxy Fit") == "Kazak & Triko"
+    assert (
+        canonicalize_category(
+            "Erkek - Ceket",
+            "fashion",
+            title="SADECE ONLINE'DA MARCUS Slim Straight",
+            url="https://www.mavi.com/marcus-siyah-comfort-jean-pantolon/p/0035123313",
+        )
+        == "Pantolon & Jean"
+    )
+    # Combined store categories split accurately by title
+    assert canonicalize_category("Erkek - Tişört & Sweatshirt", "fashion", title="Gri Kapüşonlu Örme Sweatshirt") == "Sweatshirt"
+    assert canonicalize_category("Erkek - Ceket & Mont", "fashion", title="Siyah Slim Fit Blazer Ceket") == "Ceket & Blazer"
+    assert canonicalize_category("Kadın - Ceket", "fashion", title="Kısa Suni Deri Trençkot") == "Mont & Kaban"
+    # Collar / detail modifiers must NOT hijack garment type
+    assert canonicalize_category("Kadın - Elbise", "fashion", title="Gömlek Yaka Kapitone Kadın Ferace") == "Elbise & Etek"
+    assert canonicalize_category("Kadın - Elbise", "fashion", title="Gömlek Yaka Ekose Elbise") == "Elbise & Etek"
+    assert canonicalize_category("Erkek - Kazak", "fashion", title="Polo Yaka Yün Triko Kazak") == "Kazak & Triko"
+    assert canonicalize_category("Kadın - Ceket", "fashion", title="Kemer Detaylı Jean Ceket") == "Ceket & Blazer"
+
+
 
 
 

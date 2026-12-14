@@ -1503,7 +1503,7 @@ sites:
         max_pages: 2
         page_param: "page"
       - name: "Erkek - Ceket"
-        url: "https://www.mavi.com/erkek/ceket/c/2"
+        url: "https://www.mavi.com/erkek/dis%2Bgiyim/ceket/c/2"
         max_pages: 2
         page_param: "page"
 

@@ -63,10 +63,54 @@ def normalize_text(value: str | None) -> str:
     return text
 
 
-def canonicalize_category(category: str, domain: str) -> str:
+_TITLE_COLLAR_MODIFIERS_RE = re.compile(
+    r"\b(?:gomlek|polo|ceket|sal|fular|dik|hakim|bisiklet|v|degaje|kayik|balikci|bebe|madonna|kalp)\s+yaka(?:li)?\b"
+    r"|\b(?:canta|kemer|cep|fular|atki)\s+detay(?:li)?\b"
+)
+
+
+def _infer_fashion_category_from_text(text: str) -> str | None:
+    """Infer unambiguous fashion category from product title or URL slug, ignoring collar/detail modifiers."""
+    tn = normalize_text(text)
+    if not tn:
+        return None
+    cleaned = _TITLE_COLLAR_MODIFIERS_RE.sub(" ", tn)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+
+    # High-specificity garment nouns first (e.g., 'triko elbise' -> Elbise, 'jean ceket' -> Ceket)
+    if re.search(r"\b(?:elbise|etek|tulum|ferace)\b", cleaned):
+        return "Elbise & Etek"
+    if re.search(r"\b(?:ayakkabi|sneaker|bot|cizme|loafer|mokasen|sandalet|terlik|babet|stiletto|topuklu|espadril)\b", cleaned):
+        return "Ayakkabı"
+    if re.search(r"\b(?:canta|cantasi|valiz|clutch)\b", cleaned):
+        return "Çanta"
+    if re.search(r"\b(?:kaban|mont|parka|trenckot|palto|yagmurluk|pardesu|puffer)\b", cleaned):
+        return "Mont & Kaban"
+    if re.search(r"\b(?:ceket|blazer|bomber|biker|shacket)\b", cleaned):
+        return "Ceket & Blazer"
+    if re.search(r"\b(?:pantolon|esofman alti|jogger|chino|tayt|salopet|salvar)\b", cleaned):
+        return "Pantolon & Jean"
+    if re.search(r"\b(?:sort|bermuda|kapri|jort)\b", cleaned):
+        return "Şort"
+    if re.search(r"\b(?:sweatshirt|hoodie|kapusonlu ust|polar ust)\b", cleaned):
+        return "Sweatshirt"
+    if re.search(r"\b(?:kazak|hirka|suveter)\b", cleaned):
+        return "Kazak & Triko"
+    if re.search(r"\bgomlek\b", cleaned):
+        return "Gömlek"
+    if re.search(r"\b(?:tisort|t shirt|tshirt|bluz|atlet|bustiyer|crop top|body|polo)\b", cleaned):
+        return "Tişört & Bluz"
+    if re.search(r"\btriko\b", cleaned):
+        return "Kazak & Triko"
+    if re.search(r"\b(?:jean|jeans)\b", cleaned):
+        return "Pantolon & Jean"
+    return None
+
+
+def canonicalize_category(category: str, domain: str, title: str = "", url: str = "") -> str:
     """Merge store-specific synonym category names into clean unified labels."""
     norm = normalize_text(category)
-    if not norm:
+    if not norm and not title:
         return ""
     if domain == "pc":
         if "ekran kart" in norm:
@@ -89,6 +133,15 @@ def canonicalize_category(category: str, domain: str) -> str:
             return "Hazır Sistem"
         return category.strip()
     if domain == "fashion":
+        if title:
+            inferred = _infer_fashion_category_from_text(title)
+            if inferred:
+                return inferred
+        if url:
+            slug = urllib.parse.urlparse(url).path
+            inferred = _infer_fashion_category_from_text(slug)
+            if inferred:
+                return inferred
         if "ayakkabi" in norm:
             return "Ayakkabı"
         if "canta" in norm:
@@ -551,7 +604,7 @@ class SearchEngine:
                 raw_category = str(row["category"] or "")
                 if domain == "pc" and (price < 100.0 or is_unwanted_pc_accessory(title, raw_category)):
                     continue
-                category = canonicalize_category(raw_category, domain)
+                category = canonicalize_category(raw_category, domain, title=title, url=url)
                 gender = detect_fashion_gender(raw_category, url, title, domain)
                 url_path = urllib.parse.urlparse(url).path
                 specs = extract_pc_specs(title, url, raw_category) if domain == "pc" else {}
