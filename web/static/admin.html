@@ -394,7 +394,7 @@
             <div class="field">
               <label>Ana Ekran (PWA) İkon Doluluğu (%200'e kadar zoom)</label>
               <div class="range-row">
-                <input type="range" id="fPwaScale" min="55" max="200" step="2" value="78" oninput="updateLivePreview()" />
+                <input type="range" id="fPwaScale" min="55" max="200" step="2" value="78" oninput="previewPwaSlider()" />
                 <span class="range-val" id="pwaScaleVal">%78</span>
               </div>
             </div>
@@ -557,8 +557,21 @@
       const v = cfg.logo_version || Date.now();
       document.getElementById("hdrLogo").src = `/static/pwa/logo.png?v=${v}`;
       document.getElementById("pvLogo").src = `/static/pwa/logo.png?v=${v}`;
-      document.getElementById("pwaPreviewImg").src = `/static/pwa/logo.png?v=${v}`;
+      const pwaImg = document.getElementById("pwaPreviewImg");
+      pwaImg.dataset.mode = "rendered";
+      pwaImg.style.transform = "none";
+      pwaImg.src = `/static/pwa/apple-touch-icon-${v}.png`;
       document.getElementById("delLogoBtn").style.display = cfg.has_custom_logo ? "" : "none";
+    }
+
+    function previewPwaSlider() {
+      const pwaImg = document.getElementById("pwaPreviewImg");
+      if (pwaImg.dataset.mode === "rendered") {
+        const v = (currentCfg && currentCfg.logo_version) || Date.now();
+        pwaImg.dataset.mode = "live";
+        pwaImg.src = `/static/pwa/logo.png?v=${v}`;
+      }
+      updateLivePreview();
     }
 
     function updateLivePreview() {
@@ -579,7 +592,9 @@
       document.getElementById("pwaScaleVal").textContent = `%${pwaScale}`;
       document.getElementById("pwaPreviewBg").style.background = bg;
       const pwaImg = document.getElementById("pwaPreviewImg");
-      pwaImg.style.transform = `scale(${(pwaScale / 100).toFixed(2)})`;
+      if (pwaImg.dataset.mode !== "rendered") {
+        pwaImg.style.transform = `scale(${(pwaScale / 100).toFixed(2)})`;
+      }
       const pvLogoWrap = document.getElementById("pvLogoWrap");
       pvLogoWrap.style.height = `${logoSize}px`;
       const pvLogo = document.getElementById("pvLogo");

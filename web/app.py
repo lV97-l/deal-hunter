@@ -386,7 +386,32 @@ def create_app(
         html_path = STATIC_DIR / "index.html"
         if not html_path.exists():
             raise HTTPException(status_code=404, detail="index.html bulunamadı")
-        return FileResponse(html_path, headers={"Cache-Control": "no-cache"})
+        cfg = cfg_store.get_config()
+        v = int(cfg.get("logo_version") or 1)
+        bg = cfg.get("bg_color") or "#09090b"
+        name = (cfg.get("site_name") or "Deal Hunter").replace('"', "&quot;").replace("<", "&lt;")
+        html = html_path.read_text(encoding="utf-8")
+        html = html.replace(
+            'href="/apple-touch-icon.png"',
+            f'href="/static/pwa/apple-touch-icon-{v}.png"',
+        )
+        html = html.replace(
+            'href="/manifest.json"',
+            f'href="/manifest.json?v={v}"',
+        )
+        html = html.replace(
+            'href="/static/pwa/icon-192.png"',
+            f'href="/static/pwa/icon-192.png?v={v}"',
+        )
+        html = html.replace(
+            'id="metaThemeColor" content="#09090b"',
+            f'id="metaThemeColor" content="{bg}"',
+        )
+        html = html.replace(
+            'id="metaAppTitle" content="Deal Hunter"',
+            f'id="metaAppTitle" content="{name}"',
+        )
+        return HTMLResponse(content=html, headers={"Cache-Control": "no-cache"})
 
     @app.get("/admin", response_class=HTMLResponse)
     def admin_page():
@@ -455,6 +480,10 @@ def create_app(
 
     @app.get("/apple-touch-icon.png")
     def apple_touch_icon():
+        return _serve_pwa_asset("apple-touch-icon.png")
+
+    @app.get("/static/pwa/apple-touch-icon-{ver}.png")
+    def apple_touch_icon_versioned(ver: str):
         return _serve_pwa_asset("apple-touch-icon.png")
 
     @app.get("/static/pwa/{filename}")
