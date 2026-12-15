@@ -349,6 +349,15 @@ class WatchlistStore:
             return cur.rowcount > 0
 
 
+_INDITEX_CDN_HOSTS = (
+    "zara.net",
+    "bershka.net",
+    "pullandbear.net",
+    "stradivarius.net",
+    "massimodutti.net",
+    "oysho.net",
+    "inditex.com",
+)
 _INDITEX_SWATCH_RE = re.compile(
     r"(?:-r\.(?:jpe?g|png|webp)$|/color_[^/]+\.(?:jpe?g|png|webp)$)",
     re.IGNORECASE,
@@ -357,6 +366,10 @@ _INDITEX_BANNER_RE = re.compile(
     r"(?:-e|-h1?|-ult1)\.(?:jpe?g|png|webp)$",
     re.IGNORECASE,
 )
+
+
+def _is_inditex_image_url(low_url: str) -> bool:
+    return any(host in low_url for host in _INDITEX_CDN_HOSTS)
 
 
 def _is_bad_product_image(image_url: Any) -> bool:
@@ -368,7 +381,7 @@ def _is_bad_product_image(image_url: Any) -> bool:
     low = s.lower().split("?", 1)[0]
     if "/frontend/img/icon/" in s.lower() or low.endswith((".m3u8", ".mp4", ".webm", ".mov")):
         return True
-    if _INDITEX_SWATCH_RE.search(low):
+    if _is_inditex_image_url(low) and _INDITEX_SWATCH_RE.search(low):
         return True
     return False
 
@@ -378,7 +391,7 @@ def _image_quality_rank(image_url: Any) -> int:
     if _is_bad_product_image(image_url):
         return 0
     low = str(image_url).strip().lower().split("?", 1)[0]
-    if _INDITEX_BANNER_RE.search(low):
+    if _is_inditex_image_url(low) and _INDITEX_BANNER_RE.search(low):
         return 1
     return 2
 

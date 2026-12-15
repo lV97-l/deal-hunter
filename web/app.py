@@ -127,7 +127,7 @@ def _rate_limit_rule(path: str) -> tuple[str, int, float] | None:
     if path == "/api/recommend-pc":
         return ("recommend_pc", 15, 60.0)
     if path == "/api/img-proxy":
-        return ("img_proxy", 120, 60.0)
+        return ("img_proxy", 300, 60.0)
     if path in {
         "/api/search",
         "/api/pc-parts",
@@ -241,7 +241,7 @@ def create_app(
     rate_limiter = SlidingWindowRateLimiter(max_keys=10_000)
     recommend_cache = TTLCache(max_entries=256, ttl_sec=45.0)
     read_cache = TTLCache(max_entries=512, ttl_sec=60.0)
-    img_proxy_cache = TTLCache(max_entries=128, ttl_sec=1800.0)
+    img_proxy_cache = TTLCache(max_entries=512, ttl_sec=3600.0)
 
     def _cached_json_response(
         request: Request,
@@ -688,18 +688,28 @@ def create_app(
                 "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
             },
         )
-        try:
-            with urllib.request.urlopen(req, timeout=8) as resp:
-                ctype = (resp.headers.get("Content-Type") or "").split(";")[0].strip().lower()
-                if not ctype.startswith("image/"):
-                    raise HTTPException(status_code=502, detail="Görsel alınamadı.")
-                data = resp.read(2 * 1024 * 1024 + 1)
-                if not data or len(data) > 2 * 1024 * 1024:
-                    raise HTTPException(status_code=502, detail="Görsel boyutu geçersiz.")
-        except HTTPException:
-            raise
-        except Exception as exc:
-            raise HTTPException(status_code=502, detail="Görsel sunucusuna ulaşılamadı.") from exc
+        last_exc: Exception | None = None
+        data: bytes = b""
+        ctype = ""
+        for attempt in range(2):
+            try:
+                with urllib.request.urlopen(req, timeout=8) as resp:
+                    ctype = (resp.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+                    if not ctype.startswith("image/"):
+                        raise HTTPException(status_code=502, detail="Görsel alınamadı.")
+                    data = resp.read(2 * 1024 * 1024 + 1)
+                    if not data or len(data) > 2 * 1024 * 1024:
+                        raise HTTPException(status_code=502, detail="Görsel boyutu geçersiz.")
+                last_exc = None
+                break
+            except HTTPException:
+                raise
+            except Exception as exc:
+                last_exc = exc
+                if attempt == 0:
+                    continue
+        if last_exc is not None:
+            raise HTTPException(status_code=502, detail="Görsel sunucusuna ulaşılamadı.") from last_exc
 
         img_proxy_cache.set(target, (data, ctype))
         return Response(

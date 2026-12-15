@@ -368,3 +368,16 @@ def test_gzip_etag_read_cache_and_immutable_assets(tmp_path: Path):
     r_unver = client.get("/apple-touch-icon.png")
     assert r_unver.status_code == 200
     assert "immutable" not in r_unver.headers.get("cache-control", "")
+
+
+def test_inditex_swatch_filter_does_not_reject_gamegaraj_r_suffix():
+    from web.engine import _is_bad_product_image
+
+    # GameGaraj real laptop photo ending with -r.jpg MUST be allowed
+    assert _is_bad_product_image(
+        "https://gamegaraj.mncdn.com/mnresize/300/300/Products%2FLaptop%2FGamegaraj%2FNTBGRJUN456S0019%2FNTBGRJUN456S0019-cantali-r.jpg"
+    ) is False
+    # Inditex (Bershka / Zara) flat color swatch ending with -r.jpg MUST still be rejected
+    assert _is_bad_product_image(
+        "https://static.bershka.net/assets/public/1234/5678/02011234800-r.jpg"
+    ) is True
