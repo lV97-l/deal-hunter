@@ -628,8 +628,8 @@
     .cat-tile-ico {
       width: 28px;
       height: 28px;
-      border-radius: 6px;
-      background: #121215;
+      border-radius: var(--radius-xs);
+      background: var(--surface-2);
       border: 1px solid var(--border);
       display: grid;
       place-items: center;
@@ -998,8 +998,12 @@
       position: relative;
     }
     .card:hover {
-      border-color: var(--border-hover);
-      background: #131317;
+      border-color: var(--primary);
+      background: var(--surface);
+      box-shadow: 0 4px 14px rgba(22, 46, 81, 0.1);
+    }
+    :root[data-theme="dark"] .card:hover {
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
     }
     .card.target-hit {
       border-color: var(--green-border);
@@ -1025,11 +1029,11 @@
     }
     .card.is-fashion .card-img-wrap {
       aspect-ratio: 3 / 4;
-      background: #16161a;
+      background: var(--surface-2);
       padding: 0;
     }
     .card-img-wrap.is-empty {
-      background: #121215;
+      background: var(--surface-2);
       padding: 0;
     }
     .card-img-wrap img.prod-photo {
@@ -1431,7 +1435,7 @@
     }
     .skel {
       border-radius: 5px;
-      background: linear-gradient(90deg, #151518 25%, #1e1e22 50%, #151518 75%);
+      background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%);
       background-size: 200% 100%;
       animation: shimmer 1.4s infinite linear;
     }
@@ -1512,7 +1516,7 @@
       padding: 4px;
       border: 1px solid var(--border);
     }
-    .modal-thumb.is-empty { background: #141417; }
+    .modal-thumb.is-empty { background: var(--surface-2); }
     .modal-thumb img.prod-photo { max-width: 100%; max-height: 100%; object-fit: contain; }
 
     .modal-close {
@@ -1593,11 +1597,11 @@
       left: 0;
       pointer-events: none;
       opacity: 0;
-      background: #111114;
+      background: var(--surface);
       border: 1px solid var(--border-strong);
-      border-radius: 7px;
+      border-radius: var(--radius);
       padding: 8px 10px;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 10px 26px rgba(22, 46, 81, 0.18);
       z-index: 6;
       min-width: 154px;
       transition: opacity 0.08s ease;
@@ -2308,9 +2312,9 @@
       top: calc(100% + 4px);
       left: 0;
       right: 0;
-      background: #141417;
+      background: var(--surface);
       border: 1px solid var(--border-strong);
-      border-radius: 10px;
+      border-radius: var(--radius);
       max-height: 280px;
       overflow-y: auto;
       z-index: 40;
