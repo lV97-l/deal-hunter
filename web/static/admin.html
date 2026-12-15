@@ -11,23 +11,23 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
   <style>
     :root {
       color-scheme: light;
-      --bg: #f5f6f7;
+      --bg: #f8f7f4;
       --surface: #ffffff;
-      --surface-2: #eff1f3;
-      --border: #dfe1e2;
-      --border-strong: #c6cace;
-      --navy: #162e51;
-      --primary: #005ea2;
-      --primary-hover: #1a4480;
-      --text: #1b1b1b;
-      --muted: #565c65;
-      --green: #00a91c;
-      --red: #b50909;
-      --font: "Public Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      --surface-2: #f2f0eb;
+      --border: rgba(20, 20, 19, 0.08);
+      --border-strong: rgba(20, 20, 19, 0.14);
+      --navy: #141413;
+      --primary: #141413;
+      --primary-hover: #2c2b29;
+      --text: #141413;
+      --muted: #6b6a65;
+      --green: #0a7d4f;
+      --red: #c92a2a;
+      --font: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
       --mono: "JetBrains Mono", monospace;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -39,7 +39,6 @@
       touch-action: manipulation;
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
-      border-top: 4px solid var(--navy);
     }
     .wrap {
       max-width: 980px;
@@ -524,13 +523,13 @@
               <button type="button" class="mode-tab" id="tabDarkMode" onclick="switchEditMode('dark')">Koyu Tema (Dark Mode)</button>
             </div>
             <div class="presets">
-              <button type="button" class="preset-btn" onclick="applyPreset('#f5f6f7','#ffffff','#005ea2','#1b1b1b','#565c65',4)">
-                <span class="swatch-row"><span class="swatch" style="background:#ffffff"></span><span class="swatch" style="background:#005ea2"></span></span>
-                <span>USWDS Açık (Varsayılan)</span>
+              <button type="button" class="preset-btn" onclick="applyPreset('#f8f7f4','#ffffff','#141413','#141413','#6b6a65',12)">
+                <span class="swatch-row"><span class="swatch" style="background:#f8f7f4"></span><span class="swatch" style="background:#141413"></span></span>
+                <span>Editöryel Açık (Varsayılan)</span>
               </button>
-              <button type="button" class="preset-btn" onclick="applyPreset('#0b1623','#132236','#73b3e7','#f0f4f8','#a9aeb1',4)">
-                <span class="swatch-row"><span class="swatch" style="background:#0b1623"></span><span class="swatch" style="background:#73b3e7"></span></span>
-                <span>USWDS Koyu Lacivert</span>
+              <button type="button" class="preset-btn" onclick="applyPreset('#111110','#1a1917','#f5f4f0','#f5f4f0','#9c9990',12)">
+                <span class="swatch-row"><span class="swatch" style="background:#111110"></span><span class="swatch" style="background:#f5f4f0"></span></span>
+                <span>Editöryel Koyu Kömür</span>
               </button>
               <button type="button" class="preset-btn" onclick="applyPreset('#bdd3ff','#0d1b29','#22c55e','#2b4eda','#334155',12)">
                 <span class="swatch-row"><span class="swatch" style="background:#bdd3ff"></span><span class="swatch" style="background:#0d1b29"></span></span>
@@ -642,8 +641,8 @@
     let logoSourceImg = null;
     let editMode = "light";
     const themeDraft = {
-      light: { bg: "#f5f6f7", surf: "#ffffff", acc: "#005ea2", txt: "#1b1b1b", muted: "#565c65" },
-      dark:  { bg: "#0b1623", surf: "#132236", acc: "#73b3e7", txt: "#f0f4f8", muted: "#a9aeb1" },
+      light: { bg: "#f8f7f4", surf: "#ffffff", acc: "#141413", txt: "#141413", muted: "#6b6a65" },
+      dark:  { bg: "#111110", surf: "#1a1917", acc: "#f5f4f0", txt: "#f5f4f0", muted: "#9c9990" },
     };
 
     function pullInputsToDraft() {
