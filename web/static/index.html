@@ -3270,31 +3270,56 @@
       return `<div class="img-placeholder">${rendered.html}${labelHtml}</div>`;
     }
 
-    const DIRECT_PROXY_IMG_HOSTS = /(?:^|\.)gaming\.gen\.tr$/i;
+    const SLOW_CDN_WATCHDOG_HOSTS = /(?:^|\.)gaming\.gen\.tr$/i;
 
     function resolveCardImgUrl(url) {
       const safe = safeUrl(url);
-      if (!safe || safe === "#") return "";
+      return (!safe || safe === "#") ? "" : safe;
+    }
+
+    function armSlowImgFallback(imgEl) {
+      if (!imgEl || imgEl.dataset.proxied || (imgEl.complete && imgEl.naturalWidth > 0)) return;
+      const orig = imgEl.getAttribute("src") || "";
+      if (!/^https?:\/\//i.test(orig)) return;
       try {
-        const parsed = new URL(safe);
-        if (DIRECT_PROXY_IMG_HOSTS.test(parsed.hostname)) {
-          return `/api/img-proxy?url=${encodeURIComponent(safe)}`;
-        }
-      } catch {}
-      return safe;
+        if (!SLOW_CDN_WATCHDOG_HOSTS.test(new URL(orig).hostname)) return;
+      } catch {
+        return;
+      }
+      const timer = setTimeout(() => {
+        if (!imgEl.isConnected || imgEl.dataset.proxied || (imgEl.complete && imgEl.naturalWidth > 0)) return;
+        imgEl.dataset.proxied = "1";
+        imgEl.src = `/api/img-proxy?url=${encodeURIComponent(orig)}`;
+      }, 2500);
+      imgEl.dataset.fbTimer = String(timer);
     }
 
     function onCardImgLoad(imgEl) {
+      if (imgEl.dataset.fbTimer) {
+        clearTimeout(Number(imgEl.dataset.fbTimer));
+        delete imgEl.dataset.fbTimer;
+      }
       imgEl.classList.add("loaded");
       const wrap = imgEl.closest(".card-img-wrap");
       if (wrap) wrap.classList.remove("is-loading");
     }
 
     function onCardImgError(imgEl, cat, compact = false) {
+      if (imgEl.dataset.fbTimer) {
+        clearTimeout(Number(imgEl.dataset.fbTimer));
+        delete imgEl.dataset.fbTimer;
+      }
       const orig = imgEl.getAttribute("src") || "";
       if (!imgEl.dataset.proxied && /^https?:\/\//i.test(orig)) {
         imgEl.dataset.proxied = "1";
         imgEl.src = `/api/img-proxy?url=${encodeURIComponent(orig)}`;
+        return;
+      }
+      if (imgEl.dataset.proxied && !imgEl.dataset.proxyRetried && orig.startsWith("/api/img-proxy")) {
+        imgEl.dataset.proxyRetried = "1";
+        setTimeout(() => {
+          if (imgEl.isConnected) imgEl.src = `${orig}&_r=1`;
+        }, 600);
         return;
       }
       const wrap = imgEl.closest(".card-img-wrap, .modal-thumb, .pcb-sys-thumb");
@@ -3993,6 +4018,7 @@
       }).join("");
       grid.querySelectorAll("img.prod-photo").forEach(im => {
         if (im.complete && im.naturalWidth > 0) onCardImgLoad(im);
+        else armSlowImgFallback(im);
       });
     }
 

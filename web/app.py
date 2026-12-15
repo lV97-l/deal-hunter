@@ -292,13 +292,73 @@ def create_app(
             return Response(status_code=304, headers=headers)
         return Response(content=raw_bytes, media_type="application/json", headers=headers)
 
+    import threading as _threading
+    import time as _time
+
+    prewarm_stop = _threading.Event()
+
+    def _prewarm_gaminggen_loop() -> None:
+        """Gently pre-warm gaming.gen.tr thumbnails into img_proxy_cache (~3 req/s, zero throttling)."""
+        if img_http_client is None:
+            return
+        # Wait briefly for initial DB load/sync on startup
+        if prewarm_stop.wait(8.0):
+            return
+        while not prewarm_stop.is_set():
+            try:
+                with eng._index_lock:
+                    urls = [
+                        p.image_url
+                        for p in eng._products
+                        if p.image_url and "gaming.gen.tr" in p.image_url.lower()
+                    ]
+                # Deduplicate while preserving order
+                seen: set[str] = set()
+                unique_urls: list[str] = []
+                for u in urls:
+                    if u not in seen:
+                        seen.add(u)
+                        unique_urls.append(u)
+                warmed = 0
+                for u in unique_urls:
+                    if prewarm_stop.is_set():
+                        return
+                    if img_proxy_cache.get(u) is not None:
+                        continue
+                    try:
+                        resp = img_http_client.get(u)
+                        if resp.status_code == 200:
+                            ctype = (resp.headers.get("content-type") or "").split(";")[0].strip().lower()
+                            data = resp.content
+                            if ctype.startswith("image/") and 0 < len(data) <= 2 * 1024 * 1024:
+                                img_proxy_cache.set(u, (data, ctype))
+                                warmed += 1
+                    except Exception:
+                        pass
+                    # Gentle pace (~3-4 req/s) so GamingGen never rate-throttles
+                    if prewarm_stop.wait(0.28):
+                        return
+                if warmed:
+                    logger.info("Pre-warmed %d gaming.gen.tr images into RAM cache", warmed)
+            except Exception:
+                logger.debug("GamingGen image prewarm iteration failed", exc_info=True)
+            # Re-check for new products every 30 minutes
+            if prewarm_stop.wait(1800.0):
+                return
+
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         if enable_background_sync:
             eng.start_background_sync()
+            _threading.Thread(
+                target=_prewarm_gaminggen_loop,
+                name="gaminggen-img-prewarm",
+                daemon=True,
+            ).start()
         try:
             yield
         finally:
+            prewarm_stop.set()
             eng.stop_background_sync()
             if img_http_client is not None:
                 try:
