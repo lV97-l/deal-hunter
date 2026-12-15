@@ -241,7 +241,7 @@ def create_app(
     rate_limiter = SlidingWindowRateLimiter(max_keys=10_000)
     recommend_cache = TTLCache(max_entries=256, ttl_sec=45.0)
     read_cache = TTLCache(max_entries=512, ttl_sec=60.0)
-    img_proxy_cache = TTLCache(max_entries=512, ttl_sec=3600.0)
+    img_proxy_cache = TTLCache(max_entries=1024, ttl_sec=21600.0)
 
     def _cached_json_response(
         request: Request,
@@ -376,14 +376,14 @@ def create_app(
     def robots_txt():
         return PlainTextResponse(
             ROBOTS_TXT,
-            headers={"Cache-Control": "public, max-age=86400"},
+            headers={"Cache-Control": "public, max-age=86400, stale-while-revalidate=604800"},
         )
 
     @app.get("/.well-known/security.txt", response_class=PlainTextResponse)
     def security_txt():
         return PlainTextResponse(
             SECURITY_TXT,
-            headers={"Cache-Control": "public, max-age=86400"},
+            headers={"Cache-Control": "public, max-age=86400, stale-while-revalidate=604800"},
         )
 
     @app.get("/api/health")
@@ -675,7 +675,7 @@ def create_app(
             return Response(
                 content=data,
                 media_type=ctype,
-                headers={"Cache-Control": "public, max-age=86400"},
+                headers={"Cache-Control": "public, max-age=86400, stale-while-revalidate=604800"},
             )
 
         req = urllib.request.Request(
@@ -715,7 +715,7 @@ def create_app(
         return Response(
             content=data,
             media_type=ctype,
-            headers={"Cache-Control": "public, max-age=86400"},
+            headers={"Cache-Control": "public, max-age=86400, stale-while-revalidate=604800"},
         )
 
     @app.get("/api/meta")

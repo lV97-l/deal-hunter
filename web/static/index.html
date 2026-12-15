@@ -3274,6 +3274,20 @@
       return `<div class="img-placeholder">${rendered.html}${labelHtml}</div>`;
     }
 
+    const DIRECT_PROXY_IMG_HOSTS = /(?:^|\.)gaming\.gen\.tr$/i;
+
+    function resolveCardImgUrl(url) {
+      const safe = safeUrl(url);
+      if (!safe || safe === "#") return "";
+      try {
+        const parsed = new URL(safe);
+        if (DIRECT_PROXY_IMG_HOSTS.test(parsed.hostname)) {
+          return `/api/img-proxy?url=${encodeURIComponent(safe)}`;
+        }
+      } catch {}
+      return safe;
+    }
+
     function onCardImgLoad(imgEl) {
       imgEl.classList.add("loaded");
       const wrap = imgEl.closest(".card-img-wrap");
@@ -3940,7 +3954,7 @@
           <article class="card ${item.domain === "fashion" ? "is-fashion" : "is-pc"} ${item.target_reached ? "target-hit" : ""}" data-pkey="${esc(pkey)}">
             <div class="card-img-wrap ${hasImg ? "is-loading" : "is-empty"}" onclick="openModal('${esc(item.site)}','${esc(item.external_id)}')">
               ${hasImg
-                ? `<img class="prod-photo" src="${esc(safeUrl(item.image_url))}" alt="${esc(item.title)}" loading="${isAboveFold ? "eager" : "lazy"}" fetchpriority="${isAboveFold ? "high" : "low"}" decoding="async" referrerpolicy="no-referrer" onload="onCardImgLoad(this)" onerror="onCardImgError(this, '${catEsc}', false)" />`
+                ? `<img class="prod-photo" src="${esc(resolveCardImgUrl(item.image_url))}" alt="${esc(item.title)}" loading="${isAboveFold ? "eager" : "lazy"}" fetchpriority="${isAboveFold ? "high" : "low"}" decoding="async" referrerpolicy="no-referrer" onload="onCardImgLoad(this)" onerror="onCardImgError(this, '${catEsc}', false)" />`
                 : placeholderHtml(item.category, "Görsel Yok", "ico-stage")}
               <div class="badge-stack">${photoBadges.join("")}</div>
               <button
@@ -4133,7 +4147,7 @@
       const thumb = document.getElementById("mThumb");
       thumb.classList.toggle("is-empty", !p.image_url);
       thumb.innerHTML = p.image_url
-        ? `<img class="prod-photo" src="${esc(safeUrl(p.image_url))}" alt="${esc(p.title)}" referrerpolicy="no-referrer" onerror="onCardImgError(this, '${esc(p.category || "")}', true)" />`
+        ? `<img class="prod-photo" src="${esc(resolveCardImgUrl(p.image_url))}" alt="${esc(p.title)}" referrerpolicy="no-referrer" onerror="onCardImgError(this, '${esc(p.category || "")}', true)" />`
         : placeholderHtml(p.category, "", "ico-thumb");
 
       document.getElementById("mSite").textContent = p.site;
@@ -4937,7 +4951,7 @@
           const hlHtml = (item.highlights || []).map(t => `<span class="pcb-tag">${esc(t)}</span>`).join("");
           const sysCat = mode === "laptop" ? "Laptop" : "Hazır Sistem";
           const imgHtml = p.image_url
-            ? `<div class="pcb-sys-thumb"><img src="${esc(safeUrl(p.image_url))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="onCardImgError(this, '${esc(sysCat)}', false)" /></div>`
+            ? `<div class="pcb-sys-thumb"><img src="${esc(resolveCardImgUrl(p.image_url))}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="onCardImgError(this, '${esc(sysCat)}', false)" /></div>`
             : `<div class="pcb-sys-thumb is-empty">${placeholderHtml(sysCat, "Görsel Yok", "ico-stage")}</div>`;
           bodyHtml = `
             ${imgHtml}
