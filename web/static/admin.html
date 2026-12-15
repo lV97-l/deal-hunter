@@ -105,6 +105,31 @@
     }
     .btn-danger:hover { background: #fbd2c6; }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn:active:not(:disabled), .mode-tab:active, .preset-btn:active { transform: scale(0.97); }
+    button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid #2491ff; outline-offset: 2px; }
+    .drop-zone {
+      border: 2px dashed var(--border-strong);
+      border-radius: 4px;
+      background: var(--surface-2);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      cursor: pointer;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+    .drop-zone:hover, .drop-zone.drag-over {
+      border-color: var(--primary);
+      background: rgba(0, 94, 162, 0.07);
+    }
+    .drop-zone-title { font-size: 0.8rem; font-weight: 700; color: var(--text); }
+    .drop-zone-sub { font-size: 0.72rem; color: var(--muted); }
+    .drop-status { font-size: 0.74rem; font-weight: 600; display: none; padding: 6px 10px; border-radius: 4px; }
+    .drop-status.err { display: block; background: #f4e3db; color: var(--red); border: 1px solid #f4998d; }
+    .drop-status.ok { display: block; background: #ecf3ec; color: #007a14; border: 1px solid #70e17b; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
 
     /* Login Card */
     .login-wrap {
@@ -438,7 +463,16 @@
                 <canvas id="pwaCanvasSmall" width="180" height="180"></canvas>
               </div>
               <div class="logo-actions">
-                <div class="logo-hint">PNG, WEBP veya JPG (en fazla 15 MB — büyük dosyalar otomatik optimize edilir). Yüklendiğinde hem site logosu hem de iOS / Android "Ana Ekrana Ekle" ikonu otomatik üretilir.</div>
+                <div class="drop-zone" id="logoDropZone" tabindex="0" role="button" aria-label="Logo sürükle bırak veya seç"
+                     onclick="document.getElementById('logoFile').click()"
+                     onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('logoFile').click();}"
+                     ondragover="handleLogoDrag(event,true)"
+                     ondragleave="handleLogoDrag(event,false)"
+                     ondrop="handleLogoDrop(event)">
+                  <div class="drop-zone-title">Logoyu buraya sürükle-bırak veya tıkla</div>
+                  <div class="drop-zone-sub">PNG, WEBP veya JPG (en fazla 15 MB — 4K dosyalar otomatik optimize edilir)</div>
+                </div>
+                <div class="drop-status" id="logoDropStatus"></div>
                 <div class="btn-row">
                   <input type="file" id="logoFile" accept="image/png,image/webp,image/jpeg" style="display:none;" onchange="uploadLogoFile(this)" />
                   <button class="btn btn-primary" type="button" id="uploadLogoBtn" onclick="document.getElementById('logoFile').click()">Yeni Logo Yükle</button>
@@ -912,12 +946,42 @@
       return { buf: await file.arrayBuffer(), type: file.type || "application/octet-stream" };
     }
 
+    function setDropStatus(kind, msg) {
+      const el = document.getElementById("logoDropStatus");
+      if (!el) return;
+      el.className = kind ? `drop-status ${kind}` : "drop-status";
+      el.textContent = msg || "";
+    }
+
+    function handleLogoDrag(e, entering) {
+      e.preventDefault();
+      e.stopPropagation();
+      const dz = document.getElementById("logoDropZone");
+      if (dz) dz.classList.toggle("drag-over", !!entering);
+    }
+
+    function handleLogoDrop(e) {
+      handleLogoDrag(e, false);
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) processLogoFile(file);
+    }
+
     async function uploadLogoFile(input) {
       const file = input.files && input.files[0];
       if (!file) return;
+      await processLogoFile(file);
+      input.value = "";
+    }
+
+    async function processLogoFile(file) {
+      setDropStatus("", "");
+      const okTypes = ["image/png", "image/webp", "image/jpeg"];
+      if (file.type && !okTypes.includes(file.type)) {
+        setDropStatus("err", "Desteklenmeyen dosya türü. Lütfen PNG, WEBP veya JPG seç.");
+        return;
+      }
       if (file.size > 15 * 1024 * 1024) {
-        toast("Logo en fazla 15 MB olabilir");
-        input.value = "";
+        setDropStatus("err", "Dosya 15 MB sınırını aşıyor. Daha küçük bir görsel seç.");
         return;
       }
       const btn = document.getElementById("uploadLogoBtn");
@@ -934,15 +998,17 @@
         });
         const data = await res.json();
         if (!res.ok) {
-          toast(data.detail || "Logo yüklenemedi");
+          setDropStatus("err", data.detail || "Logo yüklenemedi. Tekrar dene.");
           return;
         }
         fillForm(data.config);
+        setDropStatus("ok", "Logo ve PWA ikonları güncellendi.");
         toast("Logo ve PWA ikonları güncellendi");
+      } catch {
+        setDropStatus("err", "Ağ hatası oluştu. Bağlantıyı kontrol edip tekrar dene.");
       } finally {
         btn.disabled = false;
         btn.textContent = origTxt;
-        input.value = "";
       }
     }
 

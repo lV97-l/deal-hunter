@@ -330,7 +330,7 @@
       place-items: center;
       transition: color 0.12s ease, background 0.12s ease;
     }
-    .search-clear:hover { background: #2e2e34; color: var(--text); }
+    .search-clear:hover { background: var(--surface-2); color: var(--text); }
     .search-clear.show { display: grid; }
 
     /* Sync controls */
@@ -384,11 +384,39 @@
       background: var(--green);
       flex-shrink: 0;
     }
-    .dot.warn { background: var(--amber); animation: pulseDot 1.5s infinite; }
+    .dot.warn { background: var(--amber); }
     .dot.err { background: var(--red); }
-    @keyframes pulseDot {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.35; }
+
+    /* Better Design: Tactile Press Feedback, Focus Rings & Reduced Motion */
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    summary:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+    .btn:active:not(:disabled),
+    .tab:active,
+    .chip:active,
+    .cat-pill:active,
+    .theme-toggle-btn:active,
+    .star-btn:active,
+    .view-btn:active,
+    .pcb-chip:active,
+    .pcb-prof-btn:active,
+    .pcb-run-btn:active:not(:disabled),
+    .pcb-alt-btn:active,
+    .pcb-switch-btn:active {
+      transform: scale(0.97);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
     }
 
     /* Buttons */
@@ -1244,7 +1272,7 @@
       letter-spacing: -0.005em;
       transition: color 0.12s ease;
     }
-    .card-title:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #52525b; }
+    .card-title:hover { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--primary); }
 
     .spec-tags {
       display: flex;
@@ -1279,10 +1307,10 @@
 
     .price {
       font-family: var(--font-mono);
-      font-size: 1.1rem;
+      font-size: 1.18rem;
       font-weight: 700;
       color: var(--text);
-      letter-spacing: -0.02em;
+      letter-spacing: -0.025em;
       font-variant-numeric: tabular-nums;
     }
     .price.discounted {
