@@ -327,3 +327,44 @@ def test_img_proxy_blocks_ssrf_and_arbitrary_urls(tmp_path: Path):
     assert client.get("/api/img-proxy?url=https://evil.example.com/pixel.png").status_code == 403
     # Non-http scheme must be blocked (403)
     assert client.get("/api/img-proxy?url=file:///etc/passwd").status_code == 403
+
+
+def test_gzip_etag_read_cache_and_immutable_assets(tmp_path: Path):
+    eng = _make_empty_engine(tmp_path)
+    app = create_app(engine=eng, enable_background_sync=False, cloud_mode=True, app_password="")
+    client = TestClient(app)
+
+    # 1) GZip compression active on HTML > 500 bytes
+    r_html = client.get("/", headers={"Accept-Encoding": "gzip"})
+    assert r_html.status_code == 200
+    assert r_html.headers.get("content-encoding") == "gzip"
+
+    # 2) /api/meta returns weak ETag + Cache-Control and honors If-None-Match -> 304
+    r_meta = client.get("/api/meta")
+    assert r_meta.status_code == 200
+    etag = r_meta.headers.get("etag")
+    assert etag and etag.startswith('W/"')
+    assert "stale-while-revalidate" in r_meta.headers.get("cache-control", "")
+
+    r_304 = client.get("/api/meta", headers={"If-None-Match": etag})
+    assert r_304.status_code == 304
+
+    # 3) /api/search returns ETag + honors 304
+    r_s = client.get("/api/search?domain=pc")
+    assert r_s.status_code == 200
+    s_etag = r_s.headers.get("etag")
+    assert s_etag
+    assert client.get("/api/search?domain=pc", headers={"If-None-Match": s_etag}).status_code == 304
+
+    # 4) Versioned PWA assets are immutable, unversioned are not
+    r_imm = client.get("/static/pwa/logo.png?v=12345")
+    assert r_imm.status_code == 200
+    assert "immutable" in r_imm.headers.get("cache-control", "")
+
+    r_imm2 = client.get("/static/pwa/apple-touch-icon-12345.png")
+    assert r_imm2.status_code == 200
+    assert "immutable" in r_imm2.headers.get("cache-control", "")
+
+    r_unver = client.get("/apple-touch-icon.png")
+    assert r_unver.status_code == 200
+    assert "immutable" not in r_unver.headers.get("cache-control", "")

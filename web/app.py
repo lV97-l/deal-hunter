@@ -5,12 +5,14 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 import hashlib
 import hmac
+import json
 import logging
 import os
 from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query, Request, Response
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field, field_validator
 
@@ -238,7 +240,35 @@ def create_app(
 
     rate_limiter = SlidingWindowRateLimiter(max_keys=10_000)
     recommend_cache = TTLCache(max_entries=256, ttl_sec=45.0)
+    read_cache = TTLCache(max_entries=512, ttl_sec=60.0)
     img_proxy_cache = TTLCache(max_entries=128, ttl_sec=1800.0)
+
+    def _cached_json_response(
+        request: Request,
+        cache_key: Any,
+        compute_fn,
+        max_age: int = 20,
+        swr: int = 60,
+    ) -> Response:
+        cached = read_cache.get(cache_key)
+        if cached is None:
+            payload = compute_fn()
+            if payload is None:
+                raise HTTPException(status_code=404, detail="Ürün bulunamadı")
+            raw_bytes = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+            etag = f'W/"{hashlib.sha256(raw_bytes).hexdigest()[:16]}"'
+            cached = (raw_bytes, etag)
+            read_cache.set(cache_key, cached)
+        raw_bytes, etag = cached
+        cc = (
+            f"private, max-age={max_age}"
+            if expected_token
+            else f"public, max-age={max_age}, stale-while-revalidate={swr}"
+        )
+        headers = {"ETag": etag, "Cache-Control": cc, "Vary": "Accept-Encoding"}
+        if request.headers.get("if-none-match") == etag:
+            return Response(status_code=304, headers=headers)
+        return Response(content=raw_bytes, media_type="application/json", headers=headers)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -258,6 +288,7 @@ def create_app(
     )
     app.state.engine = eng
     app.state.rate_limiter = rate_limiter
+    app.add_middleware(GZipMiddleware, minimum_size=500, compresslevel=6)
 
     @app.exception_handler(Exception)
     async def unhandled_exception_handler(request: Request, exc: Exception):
@@ -520,34 +551,35 @@ def create_app(
             media_type="application/manifest+json",
         )
 
-    def _serve_pwa_asset(filename: str) -> Response:
+    def _serve_pwa_asset(filename: str, immutable: bool = False) -> Response:
         if filename not in ALLOWED_ASSET_NAMES:
             raise HTTPException(status_code=404, detail="Dosya bulunamadı")
+        cc = "public, max-age=31536000, immutable" if immutable else "no-cache"
         custom_bytes = cfg_store.get_asset(filename)
         if custom_bytes is not None:
             return Response(
                 content=custom_bytes,
                 media_type="image/png",
-                headers={"Cache-Control": "no-cache"},
+                headers={"Cache-Control": cc},
             )
         fallback = ICONS_DIR / filename
         if not fallback.is_file():
             fallback = ICONS_DIR / "logo.png"
         if not fallback.is_file():
             raise HTTPException(status_code=404, detail="İkon bulunamadı")
-        return FileResponse(fallback, headers={"Cache-Control": "public, max-age=3600"})
+        return FileResponse(fallback, headers={"Cache-Control": cc if immutable else "public, max-age=3600"})
 
     @app.get("/apple-touch-icon.png")
     def apple_touch_icon():
-        return _serve_pwa_asset("apple-touch-icon.png")
+        return _serve_pwa_asset("apple-touch-icon.png", immutable=False)
 
     @app.get("/static/pwa/apple-touch-icon-{ver}.png")
     def apple_touch_icon_versioned(ver: str):
-        return _serve_pwa_asset("apple-touch-icon.png")
+        return _serve_pwa_asset("apple-touch-icon.png", immutable=True)
 
     @app.get("/static/pwa/{filename}")
-    def serve_pwa_icon(filename: str):
-        return _serve_pwa_asset(filename)
+    def serve_pwa_icon(filename: str, v: str | None = Query(default=None, max_length=32)):
+        return _serve_pwa_asset(filename, immutable=bool(v))
 
     @app.get("/api/site-config")
     def api_site_config() -> dict[str, Any]:
@@ -624,7 +656,10 @@ def create_app(
         icon_path = ICONS_DIR / safe_name
         if not icon_path.is_file():
             raise HTTPException(status_code=404, detail="İkon bulunamadı")
-        return FileResponse(icon_path, headers={"Cache-Control": "public, max-age=3600"})
+        return FileResponse(
+            icon_path,
+            headers={"Cache-Control": "public, max-age=86400, stale-while-revalidate=604800"},
+        )
 
     @app.get("/api/img-proxy")
     def api_img_proxy(url: str = Query(..., max_length=2048)) -> Response:
@@ -674,14 +709,26 @@ def create_app(
         )
 
     @app.get("/api/meta")
-    def api_meta() -> dict[str, Any]:
-        meta = eng.get_meta()
-        meta["icons"] = _discover_icons()
-        meta["watchlist_mode"] = "localstorage" if is_cloud else "server"
-        meta["auth_required"] = bool(expected_token)
-        meta["can_sync"] = not is_cloud
-        meta["site_config"] = cfg_store.get_config()
-        return meta
+    def api_meta(request: Request = None):  # type: ignore[assignment]
+        eng.reload_if_changed()
+        cfg = cfg_store.get_config()
+        cfg_sig = hashlib.sha256(json.dumps(cfg, sort_keys=True).encode("utf-8")).hexdigest()[:12]
+        sync_status = getattr(eng, "last_sync_status", None) or {}
+        sync_in_prog = bool(sync_status.get("in_progress")) if isinstance(sync_status, dict) else False
+        cache_key = ("meta", round(float(getattr(eng, "_last_reload_at", 0.0)), 3), cfg_sig, sync_in_prog)
+
+        def _compute():
+            meta = eng.get_meta()
+            meta["icons"] = _discover_icons()
+            meta["watchlist_mode"] = "localstorage" if is_cloud else "server"
+            meta["auth_required"] = bool(expected_token)
+            meta["can_sync"] = not is_cloud
+            meta["site_config"] = cfg
+            return meta
+
+        if request is None:
+            return _compute()
+        return _cached_json_response(request, cache_key, _compute, max_age=15, swr=45)
 
     @app.get("/api/recommend-pc")
     def api_recommend_pc(
@@ -741,6 +788,7 @@ def create_app(
 
     @app.get("/api/search")
     def api_search(
+        request: Request,
         q: str = Query(default="", max_length=200),
         domain: str = Query(default="all", max_length=32),
         site: str = Query(default="", max_length=200),
@@ -769,7 +817,8 @@ def create_app(
         case_form: str = Query(default="", max_length=200),
         brand: str = Query(default="", max_length=200),
         refresh_rate: str = Query(default="", max_length=200),
-    ) -> dict[str, Any]:
+    ) -> Response:
+        eng.reload_if_changed()
         raw_specs = {
             "product_type": product_type,
             "vram": vram,
@@ -790,34 +839,54 @@ def create_app(
             for k, raw in raw_specs.items()
             if raw.strip()
         }
-        return eng.search(
-            q=q,
-            domain=domain,
-            site=site,
-            category=category,
-            gender=gender,
-            min_price=min_price,
-            max_price=max_price,
-            in_stock_only=in_stock_only,
-            deals_only=deals_only,
-            hide_fake_deals=hide_fake_deals,
-            atl_only=atl_only,
-            genuine_only=genuine_only,
-            sort=sort,
-            page=page,
-            page_size=page_size,
-            spec_filters=spec_filters,
+        cache_key = (
+            "search",
+            round(float(getattr(eng, "_last_reload_at", 0.0)), 3),
+            q, domain, site, category, gender, min_price, max_price,
+            in_stock_only, deals_only, hide_fake_deals, atl_only, genuine_only,
+            sort, page, page_size,
+            tuple((k, tuple(v)) for k, v in sorted(spec_filters.items())),
+        )
+        return _cached_json_response(
+            request,
+            cache_key,
+            lambda: eng.search(
+                q=q,
+                domain=domain,
+                site=site,
+                category=category,
+                gender=gender,
+                min_price=min_price,
+                max_price=max_price,
+                in_stock_only=in_stock_only,
+                deals_only=deals_only,
+                hide_fake_deals=hide_fake_deals,
+                atl_only=atl_only,
+                genuine_only=genuine_only,
+                sort=sort,
+                page=page,
+                page_size=page_size,
+                spec_filters=spec_filters,
+            ),
+            max_age=20,
+            swr=60,
         )
 
     @app.get("/api/product/history")
     def api_product_history(
+        request: Request,
         site: str = Query(..., max_length=64),
         external_id: str = Query(..., max_length=128),
-    ) -> dict[str, Any]:
-        data = eng.get_price_history(site=site, external_id=external_id)
-        if data is None:
-            raise HTTPException(status_code=404, detail="Ürün bulunamadı")
-        return data
+    ) -> Response:
+        eng.reload_if_changed()
+        cache_key = ("history", round(float(getattr(eng, "_last_reload_at", 0.0)), 3), site, external_id)
+        return _cached_json_response(
+            request,
+            cache_key,
+            lambda: eng.get_price_history(site=site, external_id=external_id),
+            max_age=30,
+            swr=90,
+        )
 
     @app.get("/api/watchlist")
     def api_watchlist_list() -> dict[str, Any]:
