@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
-  <meta name="theme-color" id="metaThemeColor" content="#09090b" />
+  <meta name="theme-color" id="metaThemeColor" content="#ffffff" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <meta name="apple-mobile-web-app-title" id="metaAppTitle" content="Deal Hunter" />
@@ -14,47 +14,95 @@
   <link id="faviconLink" rel="icon" type="image/png" href="/static/pwa/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
+    /* USWDS (U.S. Web Design System) Civic Light (Default) + Dark Navy Tokens */
     :root {
-      color-scheme: dark;
-      --bg: #09090b;
-      --logo-size: 38px;
+      color-scheme: light;
+      --bg: #f5f6f7;
+      --logo-size: 42px;
       --logo-zoom: 1;
-      --bg-elev: #0e0e11;
-      --surface: #111114;
-      --surface-2: #18181b;
-      --surface-3: #222226;
-      --border: rgba(255, 255, 255, 0.08);
-      --border-strong: rgba(255, 255, 255, 0.14);
-      --border-hover: rgba(255, 255, 255, 0.24);
+      --bg-elev: #ffffff;
+      --surface: #ffffff;
+      --surface-2: #eff1f3;
+      --surface-3: #dfe1e2;
+      --border: #dfe1e2;
+      --border-strong: #c6cace;
+      --border-hover: #71767a;
 
-      --text: #fafafa;
-      --text-2: #d4d4d8;
-      --muted: #71717a;
-      --muted-2: #a1a1aa;
+      --navy: #162e51;
+      --primary: #005ea2;
+      --primary-hover: #1a4480;
+      --primary-ink: #ffffff;
+      --focus-ring: #2491ff;
 
-      /* Semantic-only accents (Linear / Vercel discipline) */
+      --text: #1b1b1b;
+      --text-2: #3d4551;
+      --text-soft: #3d4551;
+      --muted: #565c65;
+      --muted-2: #565c65;
+
+      /* USWDS Semantic Accents */
+      --green: #00a91c;
+      --green-text: #007a14;
+      --green-soft: #ecf3ec;
+      --green-border: #70e17b;
+
+      --amber: #e5a000;
+      --amber-text: #8a5a00;
+      --amber-soft: #faf3d1;
+      --amber-border: #e5a000;
+
+      --red: #d54309;
+      --red-text: #b50909;
+      --red-soft: #f4e3db;
+      --red-border: #f4998d;
+
+      --radius: 4px;
+      --radius-sm: 4px;
+      --radius-xs: 3px;
+      --font-sans: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --mono: var(--font-mono);
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0b1623;
+      --bg-elev: #101e30;
+      --surface: #132236;
+      --surface-2: #1b2f4a;
+      --surface-3: #243d5e;
+      --border: rgba(186, 214, 245, 0.14);
+      --border-strong: rgba(186, 214, 245, 0.24);
+      --border-hover: rgba(186, 214, 245, 0.42);
+
+      --navy: #2491ff;
+      --primary: #73b3e7;
+      --primary-hover: #97c8f0;
+      --primary-ink: #08121e;
+      --focus-ring: #73b3e7;
+
+      --text: #f0f4f8;
+      --text-2: #d2deeb;
+      --text-soft: #d2deeb;
+      --muted: #a9aeb1;
+      --muted-2: #c5d1de;
+
       --green: #22c55e;
       --green-text: #4ade80;
-      --green-soft: rgba(34, 197, 94, 0.12);
-      --green-border: rgba(34, 197, 94, 0.28);
+      --green-soft: rgba(34, 197, 94, 0.14);
+      --green-border: rgba(34, 197, 94, 0.34);
 
-      --amber: #eab308;
-      --amber-text: #facc15;
-      --amber-soft: rgba(234, 179, 8, 0.12);
-      --amber-border: rgba(234, 179, 8, 0.28);
+      --amber: #ffbe2e;
+      --amber-text: #ffd470;
+      --amber-soft: rgba(255, 190, 46, 0.14);
+      --amber-border: rgba(255, 190, 46, 0.34);
 
-      --red: #ef4444;
-      --red-text: #f87171;
-      --red-soft: rgba(239, 68, 68, 0.12);
-      --red-border: rgba(239, 68, 68, 0.28);
-
-      --radius: 10px;
-      --radius-sm: 7px;
-      --radius-xs: 5px;
-      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --red: #f87171;
+      --red-text: #fca5a5;
+      --red-soft: rgba(248, 113, 113, 0.14);
+      --red-border: rgba(248, 113, 113, 0.34);
     }
 
     * {
@@ -62,16 +110,16 @@
       margin: 0;
       padding: 0;
       scrollbar-width: thin;
-      scrollbar-color: #27272a transparent;
+      scrollbar-color: var(--border-strong) transparent;
     }
 
     *::-webkit-scrollbar { width: 6px; height: 6px; }
     *::-webkit-scrollbar-track { background: transparent; }
     *::-webkit-scrollbar-thumb {
-      background: #27272a;
+      background: var(--border-strong);
       border-radius: 3px;
     }
-    *::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+    *::-webkit-scrollbar-thumb:hover { background: var(--border-hover); }
 
     body {
       font-family: var(--font-sans);
@@ -133,7 +181,7 @@
       height: 44px;
     }
 
-    /* Sticky Matte Topbar */
+    /* Sticky USWDS Civic Header */
     .topbar {
       position: sticky;
       top: 0;
@@ -141,16 +189,15 @@
       padding-top: env(safe-area-inset-top, 0px);
       padding-left: env(safe-area-inset-left, 0px);
       padding-right: env(safe-area-inset-right, 0px);
-      background: rgba(9, 9, 11, 0.9);
-      background: color-mix(in srgb, var(--bg) 90%, transparent);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      border-top: 4px solid var(--navy);
+      border-bottom: 1px solid var(--border-strong);
+      box-shadow: 0 1px 2px rgba(22, 46, 81, 0.06);
     }
 
     @media (display-mode: standalone) {
       .topbar {
-        background: var(--bg);
+        background: var(--surface);
         backdrop-filter: none;
         -webkit-backdrop-filter: none;
       }
@@ -368,17 +415,17 @@
     }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    /* Vercel / Linear high-contrast monochrome primary button */
+    /* USWDS High-Contrast Primary Civic Button */
     .btn-primary {
-      background: var(--text);
-      color: #09090b;
-      border-color: var(--text);
-      font-weight: 600;
+      background: var(--primary);
+      color: var(--primary-ink);
+      border-color: var(--primary);
+      font-weight: 700;
     }
     .btn-primary:hover {
-      background: #e4e4e7;
-      border-color: #e4e4e7;
-      color: #09090b;
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+      color: var(--primary-ink);
     }
 
     .btn-ghost {
@@ -423,33 +470,33 @@
     .tabs {
       display: inline-flex;
       flex-wrap: wrap;
-      gap: 3px;
+      gap: 2px;
       background: var(--surface);
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-strong);
       padding: 3px;
-      border-radius: 9px;
+      border-radius: var(--radius);
     }
 
     .tab {
       background: transparent;
       border: 1px solid transparent;
-      color: var(--muted-2);
+      color: var(--text-2);
       padding: 6px 12px;
-      border-radius: 6px;
+      border-radius: var(--radius-xs);
       font-size: 0.82rem;
-      font-weight: 500;
+      font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 7px;
       transition: color 0.12s ease, background 0.12s ease, border-color 0.12s ease;
     }
-    .tab:hover { color: var(--text); background: rgba(255, 255, 255, 0.03); }
+    .tab:hover { color: var(--primary); background: var(--surface-2); }
     .tab.active {
-      background: var(--surface-3);
-      border-color: var(--border-strong);
-      color: var(--text);
-      font-weight: 600;
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-ink);
+      font-weight: 700;
     }
 
     .pill {
@@ -457,12 +504,13 @@
       font-size: 0.68rem;
       font-weight: 600;
       padding: 1px 6px;
-      border-radius: 4px;
-      background: rgba(255, 255, 255, 0.06);
-      color: var(--muted-2);
+      border-radius: var(--radius-xs);
+      background: var(--surface-2);
+      color: var(--text-2);
       font-variant-numeric: tabular-nums;
     }
-    .tab.active .pill { background: rgba(255, 255, 255, 0.1); color: var(--text); }
+    .tab.active .pill { background: rgba(255, 255, 255, 0.22); color: var(--primary-ink); }
+    :root[data-theme="dark"] .tab.active .pill { background: rgba(8, 18, 30, 0.24); color: var(--primary-ink); }
     .pill.green {
       background: var(--green-soft);
       border: 1px solid var(--green-border);
@@ -851,12 +899,12 @@
     }
     .chip:hover { border-color: var(--border-hover); color: var(--text); background: var(--surface-2); }
     .chip.active {
-      background: var(--text);
-      border-color: var(--text);
-      color: #ffffff;
-      font-weight: 600;
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-ink);
+      font-weight: 700;
     }
-    :root[data-theme="dark"] .chip.active { color: #09111a; }
+    :root[data-theme="dark"] .chip.active { color: var(--primary-ink); }
     .chip .cnt {
       font-family: var(--font-mono);
       color: var(--muted);
@@ -1018,14 +1066,14 @@
       align-items: center;
       gap: 4px;
     }
-    .badge-drop { background: #09090b; color: var(--green-text); border: 1px solid var(--green-border); }
-    .badge-atl  { background: #09090b; color: var(--amber-text); border: 1px solid var(--amber-border); }
-    .badge-hit  { background: #052e16; color: #86efac; border: 1px solid var(--green-border); }
-    .badge-oos  { background: #09090b; color: var(--red-text); border: 1px solid var(--red-border); }
-    .badge-genuine { background: #052e16; color: #86efac; border: 1px solid var(--green-border); }
-    .badge-market  { background: #18181b; color: #d4d4d8; border: 1px solid var(--border-strong); }
-    .badge-special { background: #18181b; color: #e4e4e7; border: 1px solid #52525b; }
-    .badge-fake    { background: #2a0a0d; color: #fca5a5; border: 1px solid var(--red-border); }
+    .badge-drop { background: var(--green-soft); color: var(--green-text); border: 1px solid var(--green-border); }
+    .badge-atl  { background: var(--amber-soft); color: var(--amber-text); border: 1px solid var(--amber-border); }
+    .badge-hit  { background: var(--green-soft); color: var(--green-text); border: 1px solid var(--green-border); }
+    .badge-oos  { background: var(--red-soft); color: var(--red-text); border: 1px solid var(--red-border); }
+    .badge-genuine { background: var(--green-soft); color: var(--green-text); border: 1px solid var(--green-border); }
+    .badge-market  { background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border-strong); }
+    .badge-special { background: var(--surface-2); color: var(--text); border: 1px solid var(--border-hover); }
+    .badge-fake    { background: var(--red-soft); color: var(--red-text); border: 1px solid var(--red-border); }
 
     /* Clean in-body status badge row (keeps product photos uncluttered) */
     .status-strip {
@@ -1126,21 +1174,19 @@
       right: 8px;
       width: 30px;
       height: 30px;
-      border-radius: 7px;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(9, 9, 11, 0.72);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-      color: #e4e4e7;
+      border-radius: var(--radius-xs);
+      border: 1px solid var(--border-strong);
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      color: var(--text-2);
       cursor: pointer;
       display: grid;
       place-items: center;
       transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
       z-index: 2;
     }
-    .star-btn:hover { background: #09090b; color: var(--text); border-color: rgba(255, 255, 255, 0.28); }
+    .star-btn:hover { background: var(--surface); color: var(--primary); border-color: var(--primary); }
     .star-btn.watched {
-      background: #09090b;
+      background: var(--amber-soft);
       color: var(--amber-text);
       border-color: var(--amber-border);
     }
@@ -1831,17 +1877,18 @@
     .pcb-chip {
       height: 32px;
       padding: 0 11px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
+      border-radius: var(--radius-xs);
+      border: 1px solid var(--border-strong);
       background: var(--surface-2);
-      color: var(--text-soft);
+      color: var(--text-2);
       font-family: var(--mono);
       font-size: 0.78rem;
+      font-weight: 600;
       cursor: pointer;
       transition: border-color 120ms ease, color 120ms ease, background 120ms ease;
     }
-    .pcb-chip:hover { border-color: var(--border-strong); color: var(--text); }
-    .pcb-chip.active { background: #f4f4f5; color: #09090b; border-color: #f4f4f5; font-weight: 600; }
+    .pcb-chip:hover { border-color: var(--primary); color: var(--primary); }
+    .pcb-chip.active { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); font-weight: 700; }
     .pcb-profiles {
       display: flex;
       flex-wrap: wrap;
@@ -1850,36 +1897,36 @@
     .pcb-prof-btn {
       height: 34px;
       padding: 0 13px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text-soft);
+      border-radius: var(--radius-xs);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-2);
       font-size: 0.82rem;
-      font-weight: 500;
+      font-weight: 600;
       cursor: pointer;
       transition: all 120ms ease;
     }
-    .pcb-prof-btn:hover { border-color: var(--border-strong); color: var(--text); }
+    .pcb-prof-btn:hover { border-color: var(--primary); color: var(--primary); }
     .pcb-prof-btn.active {
-      background: var(--surface-2);
-      border-color: #71717a;
-      color: var(--text);
-      font-weight: 600;
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-ink);
+      font-weight: 700;
     }
     .pcb-run-btn {
       height: 42px;
       padding: 0 18px;
-      border-radius: 10px;
-      border: 1px solid #f4f4f5;
-      background: #f4f4f5;
-      color: #09090b;
+      border-radius: var(--radius);
+      border: 1px solid var(--primary);
+      background: var(--primary);
+      color: var(--primary-ink);
       font-size: 0.86rem;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
       margin-left: auto;
-      transition: opacity 120ms ease;
+      transition: background 120ms ease;
     }
-    .pcb-run-btn:hover { opacity: 0.9; }
+    .pcb-run-btn:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
     .pcb-run-btn:disabled { opacity: 0.5; cursor: default; }
     .pcb-meta {
       display: flex;
@@ -2094,9 +2141,9 @@
       cursor: pointer;
     }
     .pcb-alt-btn.active {
-      background: var(--surface-2);
-      border-color: #71717a;
-      color: var(--text);
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-ink);
     }
     .pcb-empty {
       padding: 26px 14px;
@@ -2132,7 +2179,7 @@
       width: 34px;
       height: 18px;
       border-radius: 99px;
-      background: #27272a;
+      background: var(--border-strong);
       position: relative;
       transition: background 150ms ease;
       flex-shrink: 0;
@@ -2141,14 +2188,14 @@
       width: 14px;
       height: 14px;
       border-radius: 50%;
-      background: #a1a1aa;
+      background: var(--surface);
       position: absolute;
       top: 2px;
       left: 2px;
       transition: transform 150ms ease, background 150ms ease;
     }
-    .pcb-switch-btn.active .pcb-switch-track { background: #22c55e; }
-    .pcb-switch-btn.active .pcb-switch-thumb { transform: translateX(16px); background: #09090b; }
+    .pcb-switch-btn.active .pcb-switch-track { background: var(--primary); }
+    .pcb-switch-btn.active .pcb-switch-thumb { transform: translateX(16px); background: var(--primary-ink); }
 
     .pcb-prefs-row {
       display: flex;
@@ -3097,17 +3144,17 @@
     function applySiteConfig(cfg) {
       if (!cfg) return;
       _lastSiteCfg = cfg;
-      const bg = cfg.bg_color || "#bdd3ff";
-      const surface = cfg.surface_color || "#0d1b29";
-      const accent = cfg.accent_color || "#22c55e";
-      const text = cfg.text_color || "#2b4eda";
-      const muted = cfg.muted_color || "#334155";
-      const dBg = cfg.dark_bg_color || "#09111a";
-      const dSurface = cfg.dark_surface_color || "#0d1b29";
-      const dAccent = cfg.dark_accent_color || "#22c55e";
-      const dText = cfg.dark_text_color || "#e2e8f0";
-      const dMuted = cfg.dark_muted_color || "#94a3b8";
-      const rad = Number(cfg.card_radius || 12);
+      const bg = cfg.bg_color || "#f5f6f7";
+      const surface = cfg.surface_color || "#ffffff";
+      const accent = cfg.accent_color || "#005ea2";
+      const text = cfg.text_color || "#1b1b1b";
+      const muted = cfg.muted_color || "#565c65";
+      const dBg = cfg.dark_bg_color || "#0b1623";
+      const dSurface = cfg.dark_surface_color || "#132236";
+      const dAccent = cfg.dark_accent_color || "#73b3e7";
+      const dText = cfg.dark_text_color || "#f0f4f8";
+      const dMuted = cfg.dark_muted_color || "#a9aeb1";
+      const rad = Number(cfg.card_radius || 4);
       const logoSize = Number(cfg.logo_size || 42);
       const logoZoom = (Number(cfg.logo_zoom || 100) / 100).toFixed(4);
 
@@ -3118,8 +3165,8 @@
         document.head.appendChild(styleEl);
       }
       styleEl.textContent =
-        `:root{--bg:${bg};--surface:${surface};--green:${accent};--green-text:${accent};--text:${text};--muted:${muted};--muted-2:#94a3b8;--radius:${rad}px;--logo-size:${logoSize}px;--logo-zoom:${logoZoom};}` +
-        `:root[data-theme="dark"]{--bg:${dBg};--surface:${dSurface};--green:${dAccent};--green-text:${dAccent};--text:${dText};--muted:${dMuted};--muted-2:#cbd5e1;}`;
+        `:root{--bg:${bg};--surface:${surface};--primary:${accent};--text:${text};--muted:${muted};--muted-2:${muted};--radius:${rad}px;--logo-size:${logoSize}px;--logo-zoom:${logoZoom};}` +
+        `:root[data-theme="dark"]{--bg:${dBg};--surface:${dSurface};--primary:${dAccent};--text:${dText};--muted:${dMuted};--muted-2:${dMuted};}`;
 
       if (cfg.logo_version) {
         const atl = document.getElementById("appleTouchLink");

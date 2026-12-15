@@ -396,17 +396,17 @@ def create_app(
         cfg = cfg_store.get_config()
         v = int(cfg.get("logo_version") or 1)
         default_theme = cfg.get("default_theme") if cfg.get("default_theme") in ("light", "dark") else "light"
-        bg = cfg.get("bg_color") or "#bdd3ff"
-        surface = cfg.get("surface_color") or "#0d1b29"
-        accent = cfg.get("accent_color") or "#22c55e"
-        text_color = cfg.get("text_color") or "#2b4eda"
-        muted_color = cfg.get("muted_color") or "#334155"
-        dark_bg = cfg.get("dark_bg_color") or "#09111a"
-        dark_surface = cfg.get("dark_surface_color") or "#0d1b29"
-        dark_accent = cfg.get("dark_accent_color") or "#22c55e"
-        dark_text = cfg.get("dark_text_color") or "#e2e8f0"
-        dark_muted = cfg.get("dark_muted_color") or "#94a3b8"
-        radius = int(cfg.get("card_radius") or 12)
+        bg = cfg.get("bg_color") or "#f5f6f7"
+        surface = cfg.get("surface_color") or "#ffffff"
+        accent = cfg.get("accent_color") or "#005ea2"
+        text_color = cfg.get("text_color") or "#1b1b1b"
+        muted_color = cfg.get("muted_color") or "#565c65"
+        dark_bg = cfg.get("dark_bg_color") or "#0b1623"
+        dark_surface = cfg.get("dark_surface_color") or "#132236"
+        dark_accent = cfg.get("dark_accent_color") or "#73b3e7"
+        dark_text = cfg.get("dark_text_color") or "#f0f4f8"
+        dark_muted = cfg.get("dark_muted_color") or "#a9aeb1"
+        radius = int(cfg.get("card_radius") or 4)
         logo_size = int(cfg.get("logo_size") or 42)
         logo_zoom = round((int(cfg.get("logo_zoom") or 100)) / 100.0, 4)
         name = (cfg.get("site_name") or "Deal Hunter").replace('"', "&quot;").replace("<", "&lt;")
@@ -424,8 +424,8 @@ def create_app(
             f'href="/static/pwa/icon-192.png?v={v}"',
         )
         html = html.replace(
-            'id="metaThemeColor" content="#09090b"',
-            f'id="metaThemeColor" content="{dark_bg if default_theme == "dark" else bg}"',
+            'id="metaThemeColor" content="#ffffff"',
+            f'id="metaThemeColor" content="{dark_bg if default_theme == "dark" else surface}"',
         )
         html = html.replace(
             'id="metaAppTitle" content="Deal Hunter"',
@@ -438,13 +438,13 @@ def create_app(
         ssr_vars = (
             f'<style id="ssrSiteVars">'
             f':root{{'
-            f'--bg:{bg};--surface:{surface};--green:{accent};--green-text:{accent};'
-            f'--text:{text_color};--muted:{muted_color};--muted-2:#94a3b8;'
+            f'--bg:{bg};--surface:{surface};--primary:{accent};'
+            f'--text:{text_color};--muted:{muted_color};--muted-2:{muted_color};'
             f'--radius:{radius}px;--logo-size:{logo_size}px;--logo-zoom:{logo_zoom};'
             f'}}'
             f':root[data-theme="dark"]{{'
-            f'--bg:{dark_bg};--surface:{dark_surface};--green:{dark_accent};--green-text:{dark_accent};'
-            f'--text:{dark_text};--muted:{dark_muted};--muted-2:#cbd5e1;'
+            f'--bg:{dark_bg};--surface:{dark_surface};--primary:{dark_accent};'
+            f'--text:{dark_text};--muted:{dark_muted};--muted-2:{dark_muted};'
             f'}}'
             f'</style>\n'
             f'<script>(function(){{try{{var t=localStorage.getItem("dh_theme");'
