@@ -14,6 +14,21 @@
   <link id="faviconLink" rel="icon" type="image/png" href="/static/pwa/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="dns-prefetch" href="//cdn.vatanbilgisayar.com" />
+  <link rel="dns-prefetch" href="//percdn.com" />
+  <link rel="dns-prefetch" href="//static.sinerji.gen.tr" />
+  <link rel="dns-prefetch" href="//www.gaming.gen.tr" />
+  <link rel="dns-prefetch" href="//inventus.com.tr" />
+  <link rel="dns-prefetch" href="//assets.mmsrg.com" />
+  <link rel="dns-prefetch" href="//www.tebilon.com" />
+  <link rel="dns-prefetch" href="//cdn.itopya.com" />
+  <link rel="dns-prefetch" href="//www.incehesap.com" />
+  <link rel="dns-prefetch" href="//img-lcwaikiki.mncdn.com" />
+  <link rel="dns-prefetch" href="//sky-static.mavi.com" />
+  <link rel="dns-prefetch" href="//static.zara.net" />
+  <link rel="dns-prefetch" href="//static.bershka.net" />
+  <link rel="dns-prefetch" href="//static.pullandbear.net" />
+  <link rel="dns-prefetch" href="//dfcdn.defacto.com.tr" />
   <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
     /* USWDS (U.S. Web Design System) Civic Light (Default) + Dark Navy Tokens */
@@ -1036,12 +1051,21 @@
       background: var(--surface-2);
       padding: 0;
     }
+    .card-img-wrap.is-loading {
+      background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.2s ease-in-out infinite;
+    }
     .card-img-wrap img.prod-photo {
       width: 100%;
       height: 100%;
       object-fit: contain;
       display: block;
-      transition: transform 0.24s ease;
+      opacity: 0;
+      transition: opacity 160ms ease, transform 0.24s ease;
+    }
+    .card-img-wrap img.prod-photo.loaded {
+      opacity: 1;
     }
     .card.is-fashion .card-img-wrap img.prod-photo {
       object-fit: cover;
@@ -3250,6 +3274,12 @@
       return `<div class="img-placeholder">${rendered.html}${labelHtml}</div>`;
     }
 
+    function onCardImgLoad(imgEl) {
+      imgEl.classList.add("loaded");
+      const wrap = imgEl.closest(".card-img-wrap");
+      if (wrap) wrap.classList.remove("is-loading");
+    }
+
     function onCardImgError(imgEl, cat, compact = false) {
       const orig = imgEl.getAttribute("src") || "";
       if (!imgEl.dataset.proxied && /^https?:\/\//i.test(orig)) {
@@ -3259,6 +3289,7 @@
       }
       const wrap = imgEl.closest(".card-img-wrap, .modal-thumb, .pcb-sys-thumb");
       if (!wrap) return;
+      wrap.classList.remove("is-loading");
       wrap.classList.add("is-empty");
       imgEl.outerHTML = placeholderHtml(cat, compact ? "" : "Görsel Yok", compact ? "ico-thumb" : "ico-stage");
     }
@@ -3842,7 +3873,7 @@
       }
 
       state.itemsByKey.clear();
-      grid.innerHTML = items.map(item => {
+      grid.innerHTML = items.map((item, idx) => {
         applyLocalWatchOverlay(item);
         const pkey = `${item.site}::${item.external_id}`;
         state.itemsByKey.set(pkey, item);
@@ -3904,11 +3935,12 @@
         const catDisplay = esc(genderPrefix + (item.category || ""));
         const hasDrop = item.drop_pct >= 5;
 
+        const isAboveFold = idx < 8;
         return `
           <article class="card ${item.domain === "fashion" ? "is-fashion" : "is-pc"} ${item.target_reached ? "target-hit" : ""}" data-pkey="${esc(pkey)}">
-            <div class="card-img-wrap ${hasImg ? "" : "is-empty"}" onclick="openModal('${esc(item.site)}','${esc(item.external_id)}')">
+            <div class="card-img-wrap ${hasImg ? "is-loading" : "is-empty"}" onclick="openModal('${esc(item.site)}','${esc(item.external_id)}')">
               ${hasImg
-                ? `<img class="prod-photo" src="${esc(safeUrl(item.image_url))}" alt="${esc(item.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="onCardImgError(this, '${catEsc}', false)" />`
+                ? `<img class="prod-photo" src="${esc(safeUrl(item.image_url))}" alt="${esc(item.title)}" loading="${isAboveFold ? "eager" : "lazy"}" fetchpriority="${isAboveFold ? "high" : "low"}" decoding="async" referrerpolicy="no-referrer" onload="onCardImgLoad(this)" onerror="onCardImgError(this, '${catEsc}', false)" />`
                 : placeholderHtml(item.category, "Görsel Yok", "ico-stage")}
               <div class="badge-stack">${photoBadges.join("")}</div>
               <button
@@ -3949,6 +3981,9 @@
           </article>
         `;
       }).join("");
+      grid.querySelectorAll("img.prod-photo").forEach(im => {
+        if (im.complete && im.naturalWidth > 0) onCardImgLoad(im);
+      });
     }
 
     function renderPagination(page, totalPages) {
