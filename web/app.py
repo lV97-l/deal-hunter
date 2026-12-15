@@ -249,11 +249,11 @@ def create_app(
         img_http_client = _httpx.Client(
             follow_redirects=True,
             limits=_httpx.Limits(
-                max_connections=32,
-                max_keepalive_connections=16,
+                max_connections=8,
+                max_keepalive_connections=8,
                 keepalive_expiry=60.0,
             ),
-            timeout=_httpx.Timeout(connect=2.0, read=2.5, write=2.0, pool=2.0),
+            timeout=_httpx.Timeout(connect=3.0, read=5.0, write=3.0, pool=10.0),
             headers={
                 "User-Agent": (
                     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
