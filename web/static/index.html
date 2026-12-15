@@ -529,7 +529,7 @@
       background: var(--surface-2);
       border: 1px solid var(--border);
       padding: 4px;
-      border-radius: var(--radius-pill);
+      border-radius: 16px;
     }
 
     .tab {
@@ -544,6 +544,8 @@
       display: inline-flex;
       align-items: center;
       gap: 7px;
+      white-space: nowrap;
+      flex-shrink: 0;
       transition: color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
     }
     .tab:hover { color: var(--text); background: color-mix(in srgb, var(--surface) 60%, transparent); }
@@ -1018,40 +1020,42 @@
     }
     .spotlight-head {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 12px;
-      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
     }
     .spotlight-head-left {
       display: flex;
-      align-items: baseline;
-      gap: 10px;
-      flex-wrap: wrap;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
     }
     .spotlight-title {
-      font-size: 1.02rem;
+      font-size: 0.98rem;
       font-weight: 700;
       letter-spacing: -0.02em;
       color: var(--text);
+      line-height: 1.25;
     }
     .spotlight-sub {
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       color: var(--muted);
     }
     .spotlight-more {
       background: transparent;
       border: none;
       color: var(--text-2);
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      padding: 2px 4px;
+      gap: 3px;
+      padding: 4px 6px;
       border-radius: var(--radius-xs);
+      white-space: nowrap;
+      flex-shrink: 0;
       transition: color 0.14s ease;
     }
     .spotlight-more:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
@@ -1966,6 +1970,28 @@
       #syncBtn span:last-child { display: none; }
 
       .container { padding: 10px 10px 44px; }
+      .nav-row {
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .tabs {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        width: 100%;
+        border-radius: 12px;
+        padding: 4px;
+        gap: 4px;
+      }
+      .tabs::-webkit-scrollbar { display: none; }
+      .tab {
+        padding: 6px 11px;
+        font-size: 0.78rem;
+        gap: 5px;
+      }
+      .view-toggle { display: none; }
       .grid:not(.list-view) {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 9px;
@@ -3860,11 +3886,13 @@
       const workspace = document.querySelector(".workspace");
       const builderView = document.getElementById("pcBuilderView");
       const viewToggle = document.querySelector(".view-toggle");
+      const spotlightEl = document.getElementById("spotlightSection");
 
       if (tab === "builder") {
         controls.style.display = "none";
         const ribbon = document.getElementById("catRibbon");
         if (ribbon) { ribbon.innerHTML = ""; ribbon.style.display = "none"; }
+        if (spotlightEl) spotlightEl.style.display = "none";
         document.getElementById("activePills").innerHTML = "";
         if (workspace) workspace.style.display = "none";
         if (viewToggle) viewToggle.style.display = "none";
@@ -3880,6 +3908,7 @@
       if (tab === "watchlist") {
         controls.style.display = "none";
         document.getElementById("catRibbon").innerHTML = "";
+        if (spotlightEl) spotlightEl.style.display = "none";
         document.getElementById("activePills").innerHTML = "";
         loadWatchlist();
       } else {
@@ -4102,6 +4131,10 @@
           el.style.display = "none";
           return;
         }
+      }
+      if (state.tab !== "pc" && state.tab !== "fashion") {
+        el.style.display = "none";
+        return;
       }
       if (!items || !items.length) {
         el.style.display = "none";
