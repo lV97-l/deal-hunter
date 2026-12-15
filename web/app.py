@@ -242,6 +242,28 @@ def create_app(
     recommend_cache = TTLCache(max_entries=256, ttl_sec=45.0)
     read_cache = TTLCache(max_entries=512, ttl_sec=60.0)
     img_proxy_cache = TTLCache(max_entries=1024, ttl_sec=21600.0)
+    img_http_client = None
+    try:
+        import httpx as _httpx
+
+        img_http_client = _httpx.Client(
+            follow_redirects=True,
+            limits=_httpx.Limits(
+                max_connections=32,
+                max_keepalive_connections=16,
+                keepalive_expiry=60.0,
+            ),
+            timeout=_httpx.Timeout(connect=2.0, read=2.5, write=2.0, pool=2.0),
+            headers={
+                "User-Agent": (
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+                ),
+                "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+            },
+        )
+    except Exception:
+        img_http_client = None
 
     def _cached_json_response(
         request: Request,
@@ -278,6 +300,11 @@ def create_app(
             yield
         finally:
             eng.stop_background_sync()
+            if img_http_client is not None:
+                try:
+                    img_http_client.close()
+                except Exception:
+                    pass
 
     app = FastAPI(
         title="Deal Hunter Arama Motoru",
@@ -678,28 +705,37 @@ def create_app(
                 headers={"Cache-Control": "public, max-age=86400, stale-while-revalidate=604800"},
             )
 
-        req = urllib.request.Request(
-            target,
-            headers={
-                "User-Agent": (
-                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-                ),
-                "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
-            },
-        )
         last_exc: Exception | None = None
         data: bytes = b""
         ctype = ""
         for attempt in range(2):
             try:
-                with urllib.request.urlopen(req, timeout=8) as resp:
-                    ctype = (resp.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+                if img_http_client is not None:
+                    resp = img_http_client.get(target)
+                    if resp.status_code != 200:
+                        raise RuntimeError(f"HTTP {resp.status_code}")
+                    ctype = (resp.headers.get("content-type") or "").split(";")[0].strip().lower()
                     if not ctype.startswith("image/"):
                         raise HTTPException(status_code=502, detail="Görsel alınamadı.")
-                    data = resp.read(2 * 1024 * 1024 + 1)
-                    if not data or len(data) > 2 * 1024 * 1024:
-                        raise HTTPException(status_code=502, detail="Görsel boyutu geçersiz.")
+                    data = resp.content
+                else:
+                    req = urllib.request.Request(
+                        target,
+                        headers={
+                            "User-Agent": (
+                                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                                "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+                            ),
+                            "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+                        },
+                    )
+                    with urllib.request.urlopen(req, timeout=3) as resp:
+                        ctype = (resp.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+                        if not ctype.startswith("image/"):
+                            raise HTTPException(status_code=502, detail="Görsel alınamadı.")
+                        data = resp.read(2 * 1024 * 1024 + 1)
+                if not data or len(data) > 2 * 1024 * 1024:
+                    raise HTTPException(status_code=502, detail="Görsel boyutu geçersiz.")
                 last_exc = None
                 break
             except HTTPException:
