@@ -4343,6 +4343,14 @@
     function _glidePillTo(pill, x, y, w, h, instant = false) {
       if (!pill) return;
       const hadPos = pill.classList.contains("ready") && pill.dataset.gx !== undefined;
+      const sameTarget =
+        hadPos &&
+        Math.abs(Number(pill.dataset.gx) - x) < 1 &&
+        Math.abs(Number(pill.dataset.gw) - w) < 1 &&
+        (y === null || Math.abs(Number(pill.dataset.gy || 0) - y) < 1);
+      // Never cancel an in-flight glide when re-called with the exact same target (e.g. after runSearch)
+      if (sameTarget) return;
+
       let fromRect = null;
       if (hadPos && !instant && !_prefersReducedMotion() && typeof pill.animate === "function") {
         fromRect = pill.getBoundingClientRect();
@@ -4357,6 +4365,7 @@
       if (h !== null) pill.style.height = `${h}px`;
       pill.style.transform = "translate3d(0, 0, 0)";
       pill.dataset.gx = String(x);
+      pill.dataset.gy = String(y ?? 0);
       pill.dataset.gw = String(w);
       pill.classList.add("ready");
 
@@ -4372,8 +4381,8 @@
               { transform: "translate3d(0, 0, 0) scaleX(1)" },
             ],
             {
-              duration: 420,
-              easing: "cubic-bezier(0.32, 0.72, 0, 1)",
+              duration: 480,
+              easing: "cubic-bezier(0.4, 0, 0.2, 1)",
               fill: "none",
             }
           );
