@@ -1450,20 +1450,22 @@
     .shake { animation: dhShake 320ms cubic-bezier(0.36, 0.07, 0.19, 0.97); }
 
     @keyframes knobSquashOn {
-      0%   { left: 2px; width: 14px; }
-      45%  { left: 5px; width: 23px; }
-      100% { left: 18px; width: 14px; }
+      0%   { transform: translate3d(0px, 0, 0) scaleX(1) scaleY(1); }
+      38%  { transform: translate3d(8px, 0, 0) scaleX(1.38) scaleY(0.84); }
+      74%  { transform: translate3d(16.6px, 0, 0) scaleX(0.94) scaleY(1.05); }
+      100% { transform: translate3d(16px, 0, 0) scaleX(1) scaleY(1); }
     }
     @keyframes knobSquashOff {
-      0%   { left: 18px; width: 14px; }
-      45%  { left: 6px; width: 23px; }
-      100% { left: 2px; width: 14px; }
+      0%   { transform: translate3d(16px, 0, 0) scaleX(1) scaleY(1); }
+      38%  { transform: translate3d(8px, 0, 0) scaleX(1.38) scaleY(0.84); }
+      74%  { transform: translate3d(-0.6px, 0, 0) scaleX(0.94) scaleY(1.05); }
+      100% { transform: translate3d(0px, 0, 0) scaleX(1) scaleY(1); }
     }
     .pcb-switch-btn.squash-on .pcb-switch-thumb {
-      animation: knobSquashOn 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: knobSquashOn 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     .pcb-switch-btn.squash-off .pcb-switch-thumb {
-      animation: knobSquashOff 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: knobSquashOff 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     /* Button to Progress (PC Bulucu Run CTA) */
@@ -2826,11 +2828,13 @@
       position: absolute;
       top: 2px;
       left: 2px;
+      will-change: transform;
+      transform: translate3d(0, 0, 0);
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
-      transition: left 240ms cubic-bezier(0.22, 1.35, 0.36, 1), width 200ms ease, background 160ms ease;
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), background 160ms ease;
     }
     .pcb-switch-btn.active .pcb-switch-track { background: var(--primary); }
-    .pcb-switch-btn.active .pcb-switch-thumb { left: 18px; background: var(--primary-ink); }
+    .pcb-switch-btn.active .pcb-switch-thumb { transform: translate3d(16px, 0, 0); background: var(--primary-ink); }
 
     .pcb-prefs-row {
       display: flex;
