@@ -1347,41 +1347,38 @@
       color: var(--primary-ink) !important;
     }
 
-    /* Expanding Secondary Action Button (reveals "Grafik" on hover/focus) */
+    /* Steady Icon-Only Chart Button (zero layout shift next to Ürüne Git) */
     .card-actions .btn-chart-ico {
-      width: auto;
-      min-width: 32px;
+      width: 32px;
       height: 32px;
-      padding: 0 8px;
+      padding: 0;
       border-radius: var(--radius-pill);
       background: var(--surface-2);
       border: 1px solid transparent;
       color: var(--muted-2);
-      flex: 0 0 auto;
-      gap: 0;
-      overflow: hidden;
-      transition: padding 220ms cubic-bezier(0.22, 1, 0.36, 1), gap 220ms cubic-bezier(0.22, 1, 0.36, 1), background 140ms ease, color 140ms ease, border-color 140ms ease;
+      flex: 0 0 32px;
+      transition: background 140ms ease, color 140ms ease, border-color 140ms ease, transform 120ms ease;
     }
     .card-actions .btn-chart-ico .expand-lbl {
-      max-width: 0;
-      opacity: 0;
-      overflow: hidden;
-      white-space: nowrap;
-      font-size: 0.72rem;
-      font-weight: 600;
-      transition: max-width 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+      display: none;
     }
-    @media (hover: hover) and (pointer: fine) {
-      .card-actions .btn-chart-ico:hover,
-      .card-actions .btn-chart-ico:focus-visible {
-        padding: 0 11px;
-        gap: 5px;
-      }
-      .card-actions .btn-chart-ico:hover .expand-lbl,
-      .card-actions .btn-chart-ico:focus-visible .expand-lbl {
-        max-width: 56px;
-        opacity: 1;
-      }
+    .card-actions .btn-chart-ico:hover {
+      background: var(--surface-3);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    /* Background Scroll Lock when Modal is Open */
+    html.modal-open,
+    body.modal-open {
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+    .modal-backdrop {
+      overscroll-behavior: contain;
+    }
+    .modal {
+      overscroll-behavior: contain;
     }
 
     /* Watchlist Drag & Drop */
@@ -3788,19 +3785,19 @@
           card.style.setProperty("--mx", `${(e.clientX - r.left).toFixed(1)}px`);
           card.style.setProperty("--my", `${(e.clientY - r.top).toFixed(1)}px`);
         }
-        const mag = e.target.closest(".card-actions .btn-go, .pcb-run-btn");
+        const mag = e.target.closest(".pcb-run-btn");
         if (mag) {
           const r = mag.getBoundingClientRect();
-          const dx = Math.max(-8, Math.min(8, ((e.clientX - r.left) / r.width - 0.5) * 16));
-          const dy = Math.max(-6, Math.min(6, ((e.clientY - r.top) / r.height - 0.5) * 12));
+          const dx = Math.max(-5, Math.min(5, ((e.clientX - r.left) / r.width - 0.5) * 10));
+          const dy = Math.max(-4, Math.min(4, ((e.clientY - r.top) / r.height - 0.5) * 8));
           mag.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
           mag.querySelectorAll(":scope > span").forEach(sp => {
-            sp.style.transform = `translate3d(${(dx * 0.4).toFixed(1)}px, ${(dy * 0.4).toFixed(1)}px, 0)`;
+            sp.style.transform = `translate3d(${(dx * 0.35).toFixed(1)}px, ${(dy * 0.35).toFixed(1)}px, 0)`;
           });
         }
       }, { passive: true });
       document.addEventListener("pointerout", (e) => {
-        const mag = e.target.closest(".card-actions .btn-go, .pcb-run-btn");
+        const mag = e.target.closest(".pcb-run-btn");
         if (mag && !mag.contains(e.relatedTarget)) {
           mag.style.transform = "";
           mag.querySelectorAll(":scope > span").forEach(sp => { sp.style.transform = ""; });
@@ -4382,7 +4379,6 @@
         if (viewToggle) viewToggle.style.display = "none";
         if (builderView) builderView.style.display = "flex";
         requestAnimationFrame(updateAllSegmentedGlides);
-        if (!pcbState.data) runPcBuilder();
         return;
       }
 
@@ -5108,6 +5104,8 @@
       const bd = document.getElementById("modalBackdrop");
       const modalEl = bd.querySelector(".modal");
       const srcCard = document.querySelector(`article.card[data-pkey="${CSS.escape(`${site}::${externalId}`)}"]`);
+      document.documentElement.classList.add("modal-open");
+      document.body.classList.add("modal-open");
       bd.classList.add("open");
       if (modalEl && srcCard && !_prefersReducedMotion()) {
         const cr = srcCard.getBoundingClientRect();
@@ -5505,6 +5503,8 @@
 
     function closeModal() {
       document.getElementById("modalBackdrop").classList.remove("open");
+      document.documentElement.classList.remove("modal-open");
+      document.body.classList.remove("modal-open");
     }
 
     function closeModalOnBackdrop(e) {
@@ -5615,7 +5615,6 @@
       document.querySelectorAll("#pcbBudgetChips .pcb-chip").forEach(b => {
         b.classList.toggle("active", Number(b.dataset.val) === pcbState.budget);
       });
-      schedulePcBuilder();
     }
 
     function setPcbProfile(prof) {
@@ -5624,7 +5623,6 @@
         b.classList.toggle("active", b.dataset.prof === prof);
       });
       requestAnimationFrame(() => updateAllSegmentedGlides());
-      schedulePcBuilder();
     }
 
     let _pcbSquashTimer = null;
@@ -5640,7 +5638,6 @@
         btn.classList.add(pcbState.flex ? "squash-on" : "squash-off");
         _pcbSquashTimer = setTimeout(() => btn.classList.remove("squash-on", "squash-off"), 280);
       }
-      schedulePcBuilder();
     }
 
     function setPcbBrand(kind, val) {
@@ -5656,7 +5653,6 @@
         });
       }
       requestAnimationFrame(() => updateAllSegmentedGlides());
-      schedulePcBuilder();
     }
 
     let _pcbLockTimer = null;
