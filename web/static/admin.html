@@ -40,6 +40,35 @@
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
     }
+    @keyframes dhShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(3px); }
+    }
+    .shake { animation: dhShake 320ms cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+    .btn-hold {
+      position: relative;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .btn-hold .hold-fill {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      background: rgba(201, 42, 42, 0.24);
+      transform-origin: left center;
+      transform: scaleX(0);
+      pointer-events: none;
+      transition: transform 180ms ease-out;
+    }
+    .btn-hold.holding .hold-fill {
+      transform: scaleX(1);
+      transition: transform 850ms linear;
+    }
+    .btn-hold > span:last-child { position: relative; z-index: 1; }
     .wrap {
       max-width: 980px;
       margin: 0 auto;
@@ -589,7 +618,10 @@
 
             <div class="btn-row" style="padding-top:6px;">
               <button class="btn btn-primary" type="button" id="saveCfgBtn" onclick="saveThemeConfig()" style="flex:1; height:42px;">Kaydet ve Canlıya Al</button>
-              <button class="btn btn-danger" type="button" onclick="resetAllConfig()" style="height:42px;">Varsayılana Sıfırla</button>
+              <button class="btn btn-danger btn-hold" type="button" id="resetHoldBtn" style="height:42px;" title="Sıfırlamak için 1 saniye basılı tut">
+                <span class="hold-fill" aria-hidden="true"></span>
+                <span>Basılı Tut: Sıfırla</span>
+              </button>
             </div>
           </section>
         </div>
@@ -865,6 +897,12 @@
         const data = await res.json();
         if (!res.ok) {
           err.textContent = data.detail || "Giriş başarısız.";
+          const card = document.querySelector("#loginView .card, #loginView form");
+          if (card) {
+            card.classList.remove("shake");
+            void card.offsetWidth;
+            card.classList.add("shake");
+          }
           return;
         }
         await boot();
@@ -1021,7 +1059,6 @@
     }
 
     async function resetAllConfig() {
-      if (!confirm("Tüm renkler, başlık ve logo varsayılan ayarlara sıfırlansın mı?")) return;
       const res = await fetch("/api/admin/site-config/reset", { method: "POST" });
       const data = await res.json();
       if (res.ok) {
@@ -1029,6 +1066,34 @@
         toast("Varsayılan ayarlara sıfırlandı");
       }
     }
+
+    (function initHoldToReset() {
+      const btn = document.getElementById("resetHoldBtn");
+      if (!btn) return;
+      let timer = null;
+      const cancel = () => {
+        if (timer) { clearTimeout(timer); timer = null; }
+        btn.classList.remove("holding");
+      };
+      const start = (e) => {
+        if (e.type === "pointerdown" && e.button !== 0) return;
+        cancel();
+        btn.classList.add("holding");
+        timer = setTimeout(() => {
+          timer = null;
+          btn.classList.remove("holding");
+          resetAllConfig();
+        }, 860);
+      };
+      btn.addEventListener("pointerdown", start);
+      btn.addEventListener("pointerup", cancel);
+      btn.addEventListener("pointerleave", cancel);
+      btn.addEventListener("pointercancel", cancel);
+      btn.addEventListener("keydown", (e) => {
+        if ((e.key === "Enter" || e.key === " ") && !timer) start(e);
+      });
+      btn.addEventListener("keyup", cancel);
+    })();
 
     async function triggerAdminSync() {
       const btn = document.getElementById("manualSyncBtn");

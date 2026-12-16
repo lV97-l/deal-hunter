@@ -5,26 +5,38 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 import hashlib
 import hmac
+import html as _html
 import json
 import logging
 import os
 from pathlib import Path
 from typing import Any
+from urllib.parse import urljoin
 
 from fastapi import FastAPI, HTTPException, Query, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from pydantic import BaseModel, Field, field_validator
 
 from web.engine import SearchEngine
 from web.security import (
+    ALLOWED_PROXY_IMAGE_TYPES,
     MAX_JSON_BODY_BYTES,
     SlidingWindowRateLimiter,
     TTLCache,
     apply_security_headers,
+    create_signed_token,
     extract_client_ip,
     is_https_request,
     is_safe_http_url,
+    is_safe_public_url,
+    is_suspicious_path,
+    log_security_event,
+    parse_allowed_origins,
+    validate_csrf_origin,
+    verify_secret,
+    verify_signed_token,
 )
 from web.site_config import ALLOWED_ASSET_NAMES, MAX_LOGO_BYTES, SiteConfigStore
 
@@ -70,44 +82,31 @@ SECURITY_TXT = (
 )
 
 
-def _make_auth_token(password: str) -> str:
-    return hmac.new(
-        password.encode("utf-8"),
-        b"deal-hunter-session-v1",
-        hashlib.sha256,
-    ).hexdigest()
+AUTH_TOKEN_PURPOSE = "deal-hunter-session-v2"
+ADMIN_TOKEN_PURPOSE = "deal-hunter-admin-v2"
 
 
-def _make_admin_token(admin_key: str) -> str:
-    return hmac.new(
-        admin_key.encode("utf-8"),
-        b"deal-hunter-admin-v1",
-        hashlib.sha256,
-    ).hexdigest()
-
-
-def _is_authenticated(request: Request, expected_token: str | None) -> bool:
-    if not expected_token:
+def _is_authenticated(request: Request, auth_secret: str) -> bool:
+    if not auth_secret:
         return True
     cookie = request.cookies.get(AUTH_COOKIE_NAME, "")
-    return bool(cookie) and hmac.compare_digest(cookie, expected_token)
+    return verify_signed_token(cookie, auth_secret, AUTH_TOKEN_PURPOSE)
 
 
 def _is_admin_request(
     request: Request,
     raw_admin_key: str,
-    admin_token: str | None,
     is_cloud: bool,
 ) -> bool:
     if not is_cloud and not raw_admin_key:
         return True
-    if not raw_admin_key or not admin_token:
+    if not raw_admin_key:
         return False
     hdr = (request.headers.get("x-admin-key") or "").strip()
-    if hdr and hmac.compare_digest(hdr, raw_admin_key):
+    if hdr and verify_secret(hdr, raw_admin_key):
         return True
     cookie = request.cookies.get(ADMIN_COOKIE_NAME, "")
-    return bool(cookie) and hmac.compare_digest(cookie, admin_token)
+    return verify_signed_token(cookie, raw_admin_key, ADMIN_TOKEN_PURPOSE)
 
 
 def _is_cloud_mode() -> bool:
@@ -126,6 +125,8 @@ def _rate_limit_rule(path: str) -> tuple[str, int, float] | None:
         return ("admin_cfg", 20, 60.0)
     if path == "/api/recommend-pc":
         return ("recommend_pc", 15, 60.0)
+    if path == "/api/watchlist":
+        return ("watchlist_write", 30, 60.0)
     if path == "/api/img-proxy":
         return ("img_proxy", 300, 60.0)
     if path in {
@@ -135,6 +136,8 @@ def _rate_limit_rule(path: str) -> tuple[str, int, float] | None:
         "/api/watchlist/lookup",
     }:
         return ("api_read", 90, 60.0)
+    if path in {"/api/meta", "/api/site-config", "/api/auth/status", "/api/admin/status"}:
+        return ("api_status", 120, 60.0)
     return None
 
 
@@ -227,16 +230,17 @@ def create_app(
     raw_pw = (
         app_password
         if app_password is not None
-        else os.environ.get("APP_PASSWORD", "")
+        else os.environ.get("APP_PASSWORD_HASH") or os.environ.get("APP_PASSWORD", "")
     ).strip()
-    expected_token = _make_auth_token(raw_pw) if raw_pw else None
+    auth_required = bool(raw_pw)
     is_cloud = _is_cloud_mode() if cloud_mode is None else bool(cloud_mode)
     raw_admin_key = (
         admin_api_key
         if admin_api_key is not None
-        else os.environ.get("ADMIN_API_KEY", "")
+        else os.environ.get("ADMIN_API_KEY_HASH") or os.environ.get("ADMIN_API_KEY", "")
     ).strip()
-    admin_token = _make_admin_token(raw_admin_key) if raw_admin_key else None
+    allowed_origins = parse_allowed_origins()
+    force_https = is_cloud or os.environ.get("FORCE_HTTPS", "").strip().lower() in {"1", "true", "yes"}
 
     rate_limiter = SlidingWindowRateLimiter(max_keys=10_000)
     recommend_cache = TTLCache(max_entries=256, ttl_sec=45.0)
@@ -247,7 +251,7 @@ def create_app(
         import httpx as _httpx
 
         img_http_client = _httpx.Client(
-            follow_redirects=True,
+            follow_redirects=False,
             limits=_httpx.Limits(
                 max_connections=8,
                 max_keepalive_connections=8,
@@ -284,7 +288,7 @@ def create_app(
         raw_bytes, etag = cached
         cc = (
             f"private, max-age={max_age}"
-            if expected_token
+            if auth_required
             else f"public, max-age={max_age}, stale-while-revalidate={swr}"
         )
         headers = {"ETag": etag, "Cache-Control": cc, "Vary": "Accept-Encoding"}
@@ -330,7 +334,7 @@ def create_app(
                         if resp.status_code == 200:
                             ctype = (resp.headers.get("content-type") or "").split(";")[0].strip().lower()
                             data = resp.content
-                            if ctype.startswith("image/") and 0 < len(data) <= 2 * 1024 * 1024:
+                            if ctype in ALLOWED_PROXY_IMAGE_TYPES and 0 < len(data) <= 2 * 1024 * 1024:
                                 img_proxy_cache.set(u, (data, ctype))
                                 warmed += 1
                     except Exception:
@@ -375,6 +379,14 @@ def create_app(
     )
     app.state.engine = eng
     app.state.rate_limiter = rate_limiter
+    if allowed_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=sorted(allowed_origins),
+            allow_credentials=True,
+            allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+            allow_headers=["Content-Type", "X-Admin-Key"],
+        )
     app.add_middleware(GZipMiddleware, minimum_size=500, compresslevel=6)
 
     @app.exception_handler(Exception)
@@ -391,7 +403,7 @@ def create_app(
 
     @app.middleware("http")
     async def auth_middleware(request: Request, call_next):
-        if expected_token:
+        if auth_required:
             path = request.url.path
             if (
                 path.startswith("/api/")
@@ -399,7 +411,7 @@ def create_app(
                 and not path.startswith("/api/admin/")
                 and path not in {"/api/health", "/api/site-config"}
             ):
-                if not _is_authenticated(request, expected_token):
+                if not _is_authenticated(request, raw_pw):
                     return JSONResponse(
                         status_code=401,
                         content={"detail": "Giriş gerekli", "auth_required": True},
@@ -408,16 +420,44 @@ def create_app(
 
     @app.middleware("http")
     async def rate_limit_and_size_middleware(request: Request, call_next):
+        path = request.url.path
+
+        # 1. Suspicious path probing detection (log & return 404 immediately)
+        if is_suspicious_path(path):
+            log_security_event("suspicious_path", request, detail=path)
+            return JSONResponse(status_code=404, content={"detail": "Bulunamadı."})
+
+        # 2. Enforce HTTPS behind reverse proxy when cloud/force_https is enabled
+        if force_https and path != "/api/health":
+            xfp = (request.headers.get("x-forwarded-proto") or "").split(",")[0].strip().lower()
+            if xfp == "http":
+                https_url = str(request.url.replace(scheme="https"))
+                return RedirectResponse(url=https_url, status_code=308)
+
+        # 3. CSRF Origin / Referer / Sec-Fetch-Site validation on state-changing requests
+        if not validate_csrf_origin(request, allowed_origins=allowed_origins):
+            log_security_event(
+                "csrf_blocked",
+                request,
+                detail=f"origin={request.headers.get('origin') or '-'} sfs={request.headers.get('sec-fetch-site') or '-'}",
+            )
+            return JSONResponse(
+                status_code=403,
+                content={"detail": "Geçersiz istek kaynağı (CSRF koruması)."},
+            )
+
+        # 4. Request payload size cap (both Content-Length and chunked bodies)
         if request.method in {"POST", "PUT", "PATCH"}:
             max_bytes = (
                 MAX_LOGO_BYTES + 4096
-                if request.url.path == "/api/admin/logo"
+                if path == "/api/admin/logo"
                 else MAX_JSON_BODY_BYTES
             )
             cl = request.headers.get("content-length")
             if cl:
                 try:
                     if int(cl) > max_bytes:
+                        log_security_event("payload_too_large", request, detail=f"cl={cl}")
                         return JSONResponse(
                             status_code=413,
                             content={"detail": "İstek boyutu çok büyük."},
@@ -427,9 +467,18 @@ def create_app(
                         status_code=400,
                         content={"detail": "Geçersiz Content-Length başlığı."},
                     )
+            elif path != "/api/admin/logo":
+                raw_body = await request.body()
+                if len(raw_body) > max_bytes:
+                    log_security_event("payload_too_large", request, detail=f"chunked={len(raw_body)}")
+                    return JSONResponse(
+                        status_code=413,
+                        content={"detail": "İstek boyutu çok büyük."},
+                    )
 
+        # 5. Sliding-window per-IP rate limiting
         if enable_rate_limit:
-            rule = _rate_limit_rule(request.url.path)
+            rule = _rate_limit_rule(path)
             if rule is not None:
                 bucket, limit, window = rule
                 client_ip = extract_client_ip(request)
@@ -440,6 +489,7 @@ def create_app(
                     window_sec=window,
                 )
                 if not allowed:
+                    log_security_event("rate_limited", request, detail=f"bucket={bucket}")
                     return JSONResponse(
                         status_code=429,
                         content={
@@ -458,6 +508,107 @@ def create_app(
     async def security_headers_middleware(request: Request, call_next):
         response = await call_next(request)
         return apply_security_headers(request, response)
+
+    def _render_legal_page(title: str, subtitle: str, sections: list[tuple[str, str]]) -> HTMLResponse:
+        cfg = cfg_store.get_config()
+        site_name = (cfg.get("site_name") or "Deal Hunter").replace("<", "&lt;").replace('"', "&quot;")
+        body_html = "".join(
+            f'<section class="card"><h2>{h}</h2><p>{p}</p></section>' for h, p in sections
+        )
+        page_html = f"""<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="{site_name} — {title}" />
+  <title>{title} — {site_name}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {{ --bg:#f8f7f4; --surface:#ffffff; --text:#141413; --muted:#575651; --border:rgba(20,20,19,.1); }}
+    * {{ box-sizing:border-box; margin:0; padding:0; }}
+    body {{ font-family:"Plus Jakarta Sans",-apple-system,sans-serif; background:var(--bg); color:var(--text); line-height:1.65; -webkit-font-smoothing:antialiased; }}
+    main {{ max-width:740px; margin:0 auto; padding:36px 20px 64px; }}
+    .back {{ display:inline-flex; align-items:center; gap:6px; color:var(--muted); text-decoration:none; font-size:.86rem; font-weight:600; margin-bottom:24px; }}
+    .back:hover {{ color:var(--text); text-decoration:underline; text-underline-offset:3px; }}
+    h1 {{ font-size:1.7rem; letter-spacing:-.03em; margin-bottom:6px; }}
+    .sub {{ color:var(--muted); font-size:.92rem; margin-bottom:28px; }}
+    .card {{ background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:20px 22px; margin-bottom:14px; box-shadow:0 1px 2px rgba(20,20,19,.04); }}
+    h2 {{ font-size:1.02rem; margin-bottom:8px; letter-spacing:-.01em; }}
+    p {{ font-size:.92rem; color:#3f3e3a; }}
+    footer {{ margin-top:32px; padding-top:16px; border-top:1px solid var(--border); font-size:.82rem; color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; }}
+    footer a {{ color:var(--text); text-decoration:underline; text-underline-offset:3px; }}
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="/">&larr; {site_name} Ana Sayfaya Dön</a>
+    <h1>{title}</h1>
+    <p class="sub">{subtitle}</p>
+    {body_html}
+    <footer>
+      <span>&copy; {site_name}</span>
+      <a href="/gizlilik">Gizlilik &amp; Çerez Politikası</a>
+      <a href="/kullanim-kosullari">Kullanım Koşulları</a>
+    </footer>
+  </main>
+</body>
+</html>"""
+        return HTMLResponse(
+            content=page_html,
+            headers={"Cache-Control": "public, max-age=3600, stale-while-revalidate=86400"},
+        )
+
+    @app.get("/gizlilik", response_class=HTMLResponse)
+    def privacy_page():
+        return _render_legal_page(
+            "Gizlilik & Çerez Politikası",
+            "Kişisel verileriniz ve tarayıcı depolama kullanımı hakkında şeffaf bilgilendirme.",
+            [
+                (
+                    "1. Toplanan Veriler",
+                    "Deal Hunter herkese açık, üyelik gerektirmeyen bir fiyat karşılaştırma ve fırsat dizinidir. Ziyaretçilerden ad, e-posta, telefon veya ödeme bilgisi talep edilmez ve saklanmaz.",
+                ),
+                (
+                    "2. Çerezler ve Yerel Depolama (localStorage)",
+                    "Sitede üçüncü parti reklam, profilleme veya takip (analytics) çerezi kullanılmaz. Yalnızca tema tercihiniz (Açık/Koyu Mod) ve İzleme Listeniz tarayıcınızın yerel depolama alanında (localStorage) cihazınızda saklanır; dilediğiniz zaman tarayıcı ayarlarından silebilirsiniz. Yönetim paneli yalnızca yetkili oturumlar için zorunlu HttpOnly güvenlik çerezi kullanır.",
+                ),
+                (
+                    "3. Üçüncü Parti Mağaza Bağlantıları",
+                    "Ürün kartlarındaki 'Ürüne Git' bağlantıları sizi doğrudan ilgili e-ticaret mağazasına yönlendirir. Bu mağazaların kendi gizlilik ve çerez politikaları geçerlidir.",
+                ),
+                (
+                    "4. Güvenlik Kayıtları",
+                    "Hizmet sürekliliği ve kötüye kullanım (DDoS / aşırı istek) önleme amacıyla sunucu katmanında standart erişim ve güvenlik günlükleri kısa süreli tutulabilir.",
+                ),
+            ],
+        )
+
+    @app.get("/kullanim-kosullari", response_class=HTMLResponse)
+    def terms_page():
+        return _render_legal_page(
+            "Kullanım Koşulları & Sorumluluk Reddi",
+            "Fiyat dizini, gerçek indirim analizi ve mağaza yönlendirmeleri hakkında bilgilendirme.",
+            [
+                (
+                    "1. Hizmetin Niteliği",
+                    "Deal Hunter bir e-ticaret mağazası değildir; doğrudan ürün satışı, kargo, garanti veya iade işlemi yürütmez. 27 farklı mağazanın kamuya açık fiyat ve stok verilerini periyodik olarak derleyen bağımsız bir fiyat takip aracıdır.",
+                ),
+                (
+                    "2. Fiyat ve Stok Doğruluğu",
+                    "Fiyatlar ve stok durumları mağazalarda anlık değişebilir. Satın alma öncesinde nihai fiyat, kargo, taksit ve iade koşullarını ilgili mağazanın ürün sayfasından doğrulamanız gerekir.",
+                ),
+                (
+                    "3. İndirim ve Piyasa Analizi",
+                    "Sitedeki 'Gerçek Fırsat', 'En Düşük' veya 'Sahte İndirim' etiketleri geçmiş fiyat kayıtları ve emsal piyasa medyanına dayalı otomatik istatistiksel göstergelerdir; kesin yatırım veya ticari taahhüt niteliği taşımaz.",
+                ),
+                (
+                    "4. Marka ve Görsel Hakları",
+                    "Listelenen tüm marka adları, logolar ve ürün görselleri ilgili hak sahiplerine ve mağazalara aittir; yalnızca bilgilendirme ve fiyat karşılaştırma amacıyla kaynak linkiyle birlikte sunulur.",
+                ),
+            ],
+        )
 
     @app.get("/robots.txt", response_class=PlainTextResponse)
     def robots_txt():
@@ -480,19 +631,21 @@ def create_app(
     @app.get("/api/auth/status")
     def api_auth_status(request: Request) -> dict[str, Any]:
         return {
-            "auth_required": bool(expected_token),
-            "authenticated": _is_authenticated(request, expected_token),
+            "auth_required": auth_required,
+            "authenticated": _is_authenticated(request, raw_pw),
         }
 
     @app.post("/api/auth/login")
     def api_auth_login(payload: LoginPayload, request: Request, response: Response) -> dict[str, Any]:
-        if not expected_token:
+        if not auth_required:
             return {"ok": True, "authenticated": True}
-        if not hmac.compare_digest(payload.password.strip(), raw_pw):
+        if not verify_secret(payload.password.strip(), raw_pw):
+            log_security_event("auth_failed", request)
             raise HTTPException(status_code=401, detail="Şifre hatalı")
+        token = create_signed_token(raw_pw, AUTH_TOKEN_PURPOSE, AUTH_COOKIE_MAX_AGE)
         response.set_cookie(
             key=AUTH_COOKIE_NAME,
-            value=expected_token,
+            value=token,
             max_age=AUTH_COOKIE_MAX_AGE,
             httponly=True,
             samesite="lax",
@@ -502,8 +655,14 @@ def create_app(
         return {"ok": True, "authenticated": True}
 
     @app.post("/api/auth/logout")
-    def api_auth_logout(response: Response) -> dict[str, Any]:
-        response.delete_cookie(key=AUTH_COOKIE_NAME, path="/")
+    def api_auth_logout(request: Request, response: Response) -> dict[str, Any]:
+        response.delete_cookie(
+            key=AUTH_COOKIE_NAME,
+            path="/",
+            httponly=True,
+            samesite="lax",
+            secure=is_https_request(request),
+        )
         return {"ok": True}
 
     @app.get("/", response_class=HTMLResponse)
@@ -527,7 +686,7 @@ def create_app(
         radius = int(cfg.get("card_radius") or 12)
         logo_size = int(cfg.get("logo_size") or 42)
         logo_zoom = round((int(cfg.get("logo_zoom") or 100)) / 100.0, 4)
-        name = (cfg.get("site_name") or "Deal Hunter").replace('"', "&quot;").replace("<", "&lt;")
+        name = _html.escape(cfg.get("site_name") or "Deal Hunter", quote=True)
         html = html_path.read_text(encoding="utf-8")
         html = html.replace(
             'href="/apple-touch-icon.png"',
@@ -676,62 +835,77 @@ def create_app(
     def api_admin_status(request: Request) -> dict[str, Any]:
         return {
             "admin_configured": bool(raw_admin_key) or (not is_cloud),
-            "authenticated": _is_admin_request(request, raw_admin_key, admin_token, is_cloud),
+            "authenticated": _is_admin_request(request, raw_admin_key, is_cloud),
         }
 
     @app.post("/api/admin/login")
     def api_admin_login(payload: LoginPayload, request: Request, response: Response) -> dict[str, Any]:
         if not is_cloud and not raw_admin_key:
             return {"ok": True, "authenticated": True}
-        if not raw_admin_key or not admin_token:
+        if not raw_admin_key:
+            log_security_event("admin_unconfigured", request)
             raise HTTPException(status_code=403, detail="Yönetici anahtarı tanımlı değil.")
-        if not hmac.compare_digest(payload.password.strip(), raw_admin_key):
+        if not verify_secret(payload.password.strip(), raw_admin_key):
+            log_security_event("admin_auth_failed", request)
             raise HTTPException(status_code=401, detail="Yönetici şifresi hatalı.")
+        token = create_signed_token(raw_admin_key, ADMIN_TOKEN_PURPOSE, ADMIN_COOKIE_MAX_AGE)
         response.set_cookie(
             key=ADMIN_COOKIE_NAME,
-            value=admin_token,
+            value=token,
             max_age=ADMIN_COOKIE_MAX_AGE,
             httponly=True,
-            samesite="lax",
+            samesite="strict",
             secure=is_https_request(request),
             path="/",
         )
         return {"ok": True, "authenticated": True}
 
     @app.post("/api/admin/logout")
-    def api_admin_logout(response: Response) -> dict[str, Any]:
-        response.delete_cookie(key=ADMIN_COOKIE_NAME, path="/")
+    def api_admin_logout(request: Request, response: Response) -> dict[str, Any]:
+        response.delete_cookie(
+            key=ADMIN_COOKIE_NAME,
+            path="/",
+            httponly=True,
+            samesite="strict",
+            secure=is_https_request(request),
+        )
         return {"ok": True}
 
     @app.post("/api/admin/site-config")
     def api_admin_update_config(payload: SiteConfigPayload, request: Request) -> dict[str, Any]:
-        if not _is_admin_request(request, raw_admin_key, admin_token, is_cloud):
+        if not _is_admin_request(request, raw_admin_key, is_cloud):
+            log_security_event("admin_forbidden", request)
             raise HTTPException(status_code=403, detail="Yönetici yetkisi gerekli.")
         updates = {k: v for k, v in payload.model_dump().items() if v is not None}
         return {"ok": True, "config": cfg_store.update_config(updates)}
 
     @app.post("/api/admin/site-config/reset")
     def api_admin_reset_config(request: Request) -> dict[str, Any]:
-        if not _is_admin_request(request, raw_admin_key, admin_token, is_cloud):
+        if not _is_admin_request(request, raw_admin_key, is_cloud):
+            log_security_event("admin_forbidden", request)
             raise HTTPException(status_code=403, detail="Yönetici yetkisi gerekli.")
         return {"ok": True, "config": cfg_store.reset_all()}
 
     @app.post("/api/admin/logo")
     async def api_admin_upload_logo(request: Request) -> dict[str, Any]:
-        if not _is_admin_request(request, raw_admin_key, admin_token, is_cloud):
+        if not _is_admin_request(request, raw_admin_key, is_cloud):
+            log_security_event("admin_forbidden", request)
             raise HTTPException(status_code=403, detail="Yönetici yetkisi gerekli.")
         raw = await request.body()
         if len(raw) > MAX_LOGO_BYTES:
+            log_security_event("payload_too_large", request, detail=f"logo={len(raw)}")
             raise HTTPException(status_code=413, detail="Logo dosyası en fazla 15 MB olabilir.")
         try:
             cfg = cfg_store.save_logo(raw)
         except ValueError as exc:
+            log_security_event("invalid_upload", request, detail=str(exc))
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         return {"ok": True, "config": cfg}
 
     @app.delete("/api/admin/logo")
     def api_admin_delete_logo(request: Request) -> dict[str, Any]:
-        if not _is_admin_request(request, raw_admin_key, admin_token, is_cloud):
+        if not _is_admin_request(request, raw_admin_key, is_cloud):
+            log_security_event("admin_forbidden", request)
             raise HTTPException(status_code=403, detail="Yönetici yetkisi gerekli.")
         return {"ok": True, "config": cfg_store.delete_logo()}
 
@@ -749,11 +923,12 @@ def create_app(
         )
 
     @app.get("/api/img-proxy")
-    def api_img_proxy(url: str = Query(..., max_length=2048)) -> Response:
+    def api_img_proxy(request: Request, url: str = Query(..., max_length=2048)) -> Response:
         import urllib.request
 
         target = url.strip()
-        if not is_safe_http_url(target) or not eng.has_image_url(target):
+        if not is_safe_public_url(target) or not eng.has_image_url(target):
+            log_security_event("ssrf_blocked", request, detail=target[:120])
             raise HTTPException(status_code=403, detail="İzin verilmeyen görsel adresi.")
 
         cached = img_proxy_cache.get(target)
@@ -765,19 +940,38 @@ def create_app(
                 headers={"Cache-Control": "public, max-age=86400, stale-while-revalidate=604800"},
             )
 
+        max_img_bytes = 2 * 1024 * 1024
         last_exc: Exception | None = None
         data: bytes = b""
         ctype = ""
         for attempt in range(2):
             try:
                 if img_http_client is not None:
-                    resp = img_http_client.get(target)
-                    if resp.status_code != 200:
-                        raise RuntimeError(f"HTTP {resp.status_code}")
-                    ctype = (resp.headers.get("content-type") or "").split(";")[0].strip().lower()
-                    if not ctype.startswith("image/"):
-                        raise HTTPException(status_code=502, detail="Görsel alınamadı.")
-                    data = resp.content
+                    current_url = target
+                    for _hop in range(3):
+                        with img_http_client.stream("GET", current_url) as resp:
+                            if resp.status_code in {301, 302, 303, 307, 308}:
+                                loc = resp.headers.get("location") or ""
+                                next_url = urljoin(current_url, loc)
+                                if not is_safe_public_url(next_url):
+                                    log_security_event("ssrf_redirect_blocked", request, detail=next_url[:120])
+                                    raise HTTPException(status_code=403, detail="Güvensiz yönlendirme engellendi.")
+                                current_url = next_url
+                                continue
+                            if resp.status_code != 200:
+                                raise RuntimeError(f"HTTP {resp.status_code}")
+                            ctype = (resp.headers.get("content-type") or "").split(";")[0].strip().lower()
+                            if ctype not in ALLOWED_PROXY_IMAGE_TYPES:
+                                raise HTTPException(status_code=502, detail="Görsel türü desteklenmiyor.")
+                            chunks = bytearray()
+                            for chunk in resp.iter_bytes():
+                                chunks.extend(chunk)
+                                if len(chunks) > max_img_bytes:
+                                    raise HTTPException(status_code=502, detail="Görsel boyutu geçersiz.")
+                            data = bytes(chunks)
+                            break
+                    else:
+                        raise HTTPException(status_code=502, detail="Çok fazla yönlendirme.")
                 else:
                     req = urllib.request.Request(
                         target,
@@ -790,11 +984,14 @@ def create_app(
                         },
                     )
                     with urllib.request.urlopen(req, timeout=3) as resp:
+                        if not is_safe_public_url(resp.geturl()):
+                            log_security_event("ssrf_redirect_blocked", request, detail=resp.geturl()[:120])
+                            raise HTTPException(status_code=403, detail="Güvensiz yönlendirme engellendi.")
                         ctype = (resp.headers.get("Content-Type") or "").split(";")[0].strip().lower()
-                        if not ctype.startswith("image/"):
-                            raise HTTPException(status_code=502, detail="Görsel alınamadı.")
-                        data = resp.read(2 * 1024 * 1024 + 1)
-                if not data or len(data) > 2 * 1024 * 1024:
+                        if ctype not in ALLOWED_PROXY_IMAGE_TYPES:
+                            raise HTTPException(status_code=502, detail="Görsel türü desteklenmiyor.")
+                        data = resp.read(max_img_bytes + 1)
+                if not data or len(data) > max_img_bytes:
                     raise HTTPException(status_code=502, detail="Görsel boyutu geçersiz.")
                 last_exc = None
                 break
@@ -827,7 +1024,7 @@ def create_app(
             meta = eng.get_meta()
             meta["icons"] = _discover_icons()
             meta["watchlist_mode"] = "localstorage" if is_cloud else "server"
-            meta["auth_required"] = bool(expected_token)
+            meta["auth_required"] = auth_required
             meta["can_sync"] = not is_cloud
             meta["site_config"] = cfg
             return meta
@@ -1045,7 +1242,8 @@ def create_app(
 
     @app.post("/api/sync")
     def api_sync(request: Request) -> dict[str, Any]:
-        if is_cloud and not _is_admin_request(request, raw_admin_key, admin_token, is_cloud):
+        if is_cloud and not _is_admin_request(request, raw_admin_key, is_cloud):
+            log_security_event("admin_forbidden", request)
             raise HTTPException(status_code=403, detail="Yönetici yetkisi gerekli.")
         return eng.sync_github_db()
 

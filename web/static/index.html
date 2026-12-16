@@ -9,6 +9,15 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <meta name="apple-mobile-web-app-title" id="metaAppTitle" content="Deal Hunter" />
   <title>Deal Hunter — Fiyat &amp; Fırsat İndeksi</title>
+  <meta name="description" content="Türkiye'deki 27 mağazadan 25.000+ bilgisayar parçası ve giyim ürününü anlık fiyat geçmişi, gerçek indirim analizi ve Bütçe PC Bulucu ile takip et." />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="tr_TR" />
+  <meta property="og:title" content="Deal Hunter — Gerçek İndirim &amp; Fiyat İndeksi" />
+  <meta property="og:description" content="27 mağazadan 25.000+ ürünün gerçek fiyat geçmişini incele, sahte indirimleri ayıkla ve bütçene en uygun bilgisayarı bul." />
+  <meta property="og:image" content="/static/pwa/icon-512.png" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Deal Hunter — Gerçek İndirim &amp; Fiyat İndeksi" />
+  <meta name="twitter:description" content="27 mağazadan 25.000+ ürünün anlık fiyat geçmişi ve gerçek indirim analizi." />
   <link rel="manifest" href="/manifest.json" />
   <link id="appleTouchLink" rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="/static/pwa/icon-192.png" />
@@ -149,7 +158,8 @@
       font-family: var(--font-sans);
       background-color: var(--bg);
       color: var(--text);
-      min-height: 100vh;
+      min-height: 100svh;
+      overflow-x: clip;
       line-height: 1.45;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
@@ -160,7 +170,98 @@
 
     .mono {
       font-family: var(--font-mono);
-      font-variant-numeric: tabular-nums;
+      font-variant-numeric: tabular-nums slashed-zero;
+    }
+
+    /* Mathematical Optical Pill Buttons (lh / cap / pi concentric alignment) */
+    @supports (border-radius: calc(0.5em + 0.5lh)) {
+      .card-actions .btn-go,
+      .qtoggle,
+      .tab {
+        --py: 0.48em;
+        --px: 1em;
+        --pill: calc(var(--py) + 0.5lh);
+        --r: var(--pill);
+        padding: var(--py) var(--px);
+        border-radius: var(--r);
+        gap: max(var(--py), calc(var(--px) - (1lh - 1cap) / 2));
+      }
+      .card-actions .btn-go > .ui-ico,
+      .qtoggle > .ui-ico,
+      .tab > .ui-ico {
+        --edge: calc(var(--py) - var(--px));
+      }
+      .card-actions .btn-go > span:not(.ui-ico):not(.pill),
+      .qtoggle > span:not(.ui-ico):not(.qt-dot),
+      .tab > span:not(.ui-ico):not(.pill) {
+        --edge: calc(var(--r) * (1 - pi / 4) * var(--r) / var(--pill));
+      }
+      .card-actions .btn-go > :first-child,
+      .qtoggle > :first-child,
+      .tab > :first-child {
+        margin-inline-start: var(--edge, 0px);
+      }
+      .card-actions .btn-go > :last-child,
+      .qtoggle > :last-child,
+      .tab > :last-child {
+        margin-inline-end: var(--edge, 0px);
+      }
+    }
+
+    /* Bigger Hit Areas (44x44px minimum touch target without altering visual size) */
+    .star-btn,
+    .btn-chart-ico,
+    .theme-toggle-btn,
+    .modal-close {
+      position: relative;
+    }
+    .star-btn { position: absolute; }
+    .star-btn::after,
+    .btn-chart-ico::after,
+    .theme-toggle-btn::after,
+    .modal-close::after {
+      content: "";
+      position: absolute;
+      inset: -7px;
+      border-radius: inherit;
+    }
+
+    /* Law of Similarity: dotted underline exclusively for explanatory hover tooltips */
+    .status-strip .badge[title] {
+      text-decoration: underline dotted currentColor;
+      text-underline-offset: 2px;
+      cursor: help;
+    }
+
+    /* Editorial Legal Footer */
+    .site-footer {
+      margin-top: 48px;
+      padding: 20px 0 8px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+    .site-footer-links {
+      display: inline-flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .site-footer a {
+      color: var(--text-2);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-color: var(--border-strong);
+      transition: color 0.14s ease, text-decoration-color 0.14s ease;
+    }
+    .site-footer a:hover {
+      color: var(--text);
+      text-decoration-color: var(--text);
     }
 
     .ui-ico {
@@ -523,6 +624,7 @@
     }
 
     .tabs {
+      position: relative;
       display: inline-flex;
       flex-wrap: wrap;
       gap: 4px;
@@ -532,7 +634,25 @@
       border-radius: 16px;
     }
 
+    .tab-glide-pill {
+      position: absolute;
+      top: 4px;
+      left: 0;
+      height: calc(100% - 8px);
+      border-radius: var(--radius-pill);
+      background: var(--primary);
+      box-shadow: 0 2px 8px color-mix(in srgb, var(--primary) 22%, transparent);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0;
+      will-change: transform, width;
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), width 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease;
+    }
+    .tab-glide-pill.ready { opacity: 1; }
+
     .tab {
+      position: relative;
+      z-index: 1;
       background: transparent;
       border: 1px solid transparent;
       color: var(--text-2);
@@ -546,15 +666,20 @@
       gap: 7px;
       white-space: nowrap;
       flex-shrink: 0;
-      transition: color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+      transition: color 0.16s ease, background 0.14s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .tab:hover { color: var(--text); background: color-mix(in srgb, var(--surface) 60%, transparent); }
+    .tab:hover { color: var(--text); background: color-mix(in srgb, var(--surface) 55%, transparent); }
     .tab.active {
       background: var(--primary);
       border-color: var(--primary);
       color: var(--primary-ink);
       font-weight: 700;
       box-shadow: 0 2px 6px rgba(20, 20, 19, 0.14);
+    }
+    .tabs.has-glide .tab.active {
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
     }
 
     .pill {
@@ -1170,6 +1295,106 @@
       }
     }
 
+    /* Apple/Linear Motion: Mouse Spotlight, Magnetic Parallax, Liquid Bookmark, Directional Slide, Toggle Squash, Shake & Undo Toast */
+    @media (hover: hover) and (pointer: fine) {
+      .card::before,
+      .spot-card::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        opacity: 0;
+        background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(20, 20, 19, 0.045), transparent 65%);
+        transition: opacity 220ms ease;
+        z-index: 1;
+      }
+      :root[data-theme="dark"] .card::before,
+      :root[data-theme="dark"] .spot-card::before {
+        background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(245, 244, 240, 0.06), transparent 65%);
+      }
+      .card:hover::before,
+      .spot-card:hover::before { opacity: 1; }
+    }
+
+    .card-actions .btn-go,
+    .pcb-run-btn {
+      will-change: transform;
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), background 0.14s ease, border-color 0.14s ease, box-shadow 0.16s ease;
+    }
+    .card-actions .btn-go > span,
+    .pcb-run-btn > span {
+      display: inline-flex;
+      align-items: center;
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes bookmarkLiquidPop {
+      0%   { transform: scale(0.84); }
+      45%  { transform: scale(1.14) translateY(-1px); }
+      75%  { transform: scale(0.96); }
+      100% { transform: scale(1); }
+    }
+    .star-btn.just-watched {
+      animation: bookmarkLiquidPop 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes cardCrossFade {
+      from { opacity: 0; transform: translateY(4px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slideFromRight {
+      from { opacity: 0; transform: translateX(18px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes slideFromLeft {
+      from { opacity: 0; transform: translateX(-18px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    .grid.anim-fade { animation: cardCrossFade 180ms cubic-bezier(0.22, 1, 0.36, 1); }
+    .grid.anim-slide-right { animation: slideFromRight 210ms cubic-bezier(0.22, 1, 0.36, 1); }
+    .grid.anim-slide-left  { animation: slideFromLeft 210ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+    @keyframes dhShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(3px); }
+    }
+    .shake { animation: dhShake 320ms cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+
+    @keyframes knobSquash {
+      0%   { transform: scaleX(1) scaleY(1); }
+      45%  { transform: scaleX(1.28) scaleY(0.86); }
+      100% { transform: scaleX(1) scaleY(1); }
+    }
+    .pcb-switch-btn.squashing .pcb-switch-thumb {
+      animation: knobSquash 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .card.exiting {
+      opacity: 0;
+      transform: scale(0.94);
+      transition: opacity 180ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    .toast-undo-btn {
+      margin-left: 10px;
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.14);
+      color: inherit;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.14s ease, transform 0.12s ease;
+    }
+    .toast-undo-btn:hover { background: rgba(255, 255, 255, 0.24); }
+    .toast-undo-btn:active { transform: scale(0.95); }
+
     /* Product Grid */
     .grid {
       display: grid;
@@ -1472,6 +1697,7 @@
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
+      overflow-wrap: anywhere;
       min-height: 2.55em;
       cursor: pointer;
       line-height: 1.38;
@@ -1523,7 +1749,7 @@
       font-weight: 700;
       color: var(--text);
       letter-spacing: -0.03em;
-      font-variant-numeric: tabular-nums;
+      font-variant-numeric: tabular-nums slashed-zero;
       line-height: 1.15;
     }
     .price.discounted {
@@ -2879,7 +3105,8 @@
   <div class="container">
     <!-- Domain Tabs + View Switcher -->
     <div class="nav-row">
-      <nav class="tabs">
+      <nav class="tabs" id="mainTabs" role="tablist">
+        <span class="tab-glide-pill" id="tabGlidePill" aria-hidden="true"></span>
         <button class="tab active" data-tab="pc" onclick="switchTab('pc')">
           <span class="ui-ico">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
@@ -3130,6 +3357,14 @@
       </div>
       <div class="pcb-grid" id="pcbGrid"></div>
     </section>
+
+    <footer class="site-footer" role="contentinfo">
+      <span>Deal Hunter — Bağımsız fiyat takip ve karşılaştırma dizini. Fiyatlar ilgili mağazalardan otomatik derlenir.</span>
+      <nav class="site-footer-links" aria-label="Yasal Bilgiler">
+        <a href="/gizlilik">Gizlilik &amp; Çerez Politikası</a>
+        <a href="/kullanim-kosullari">Kullanım Koşulları</a>
+      </nav>
+    </footer>
   </div>
 
   <!-- Product Detail & Price History Modal -->
@@ -3345,12 +3580,104 @@
       return "#";
     }
 
-    function showToast(msg) {
+    let _toastTimer = null;
+    function showToast(msg, onUndo = null) {
       const el = document.getElementById("toast");
-      el.textContent = msg;
+      if (_toastTimer) clearTimeout(_toastTimer);
+      el.innerHTML = "";
+      const txt = document.createElement("span");
+      txt.textContent = msg;
+      el.appendChild(txt);
+      if (typeof onUndo === "function") {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "toast-undo-btn";
+        btn.textContent = "Geri Al";
+        btn.onclick = () => {
+          el.classList.remove("show");
+          onUndo();
+        };
+        el.appendChild(btn);
+      }
       el.classList.add("show");
-      setTimeout(() => el.classList.remove("show"), 2500);
+      _toastTimer = setTimeout(() => el.classList.remove("show"), onUndo ? 4800 : 2500);
     }
+
+    const _prefersReducedMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    function updateTabGlidePill() {
+      const nav = document.getElementById("mainTabs");
+      const pill = document.getElementById("tabGlidePill");
+      if (!nav || !pill) return;
+      const active = nav.querySelector(".tab.active");
+      if (!active) return;
+      const firstTop = nav.querySelector(".tab")?.offsetTop ?? 0;
+      const multiRow = Array.from(nav.querySelectorAll(".tab")).some(t => Math.abs(t.offsetTop - firstTop) > 4);
+      if (multiRow) {
+        nav.classList.remove("has-glide");
+        pill.classList.remove("ready");
+        return;
+      }
+      nav.classList.add("has-glide");
+      pill.style.width = `${active.offsetWidth}px`;
+      pill.style.transform = `translateX(${active.offsetLeft}px)`;
+      pill.classList.add("ready");
+    }
+
+    let _lastResultCount = null;
+    function animateResultSummary(target) {
+      const el = document.getElementById("resultSummary");
+      if (!el) return;
+      if (_prefersReducedMotion() || _lastResultCount === null || _lastResultCount === target) {
+        _lastResultCount = target;
+        el.innerHTML = `<strong>${target.toLocaleString("tr-TR")}</strong> ürün bulundu`;
+        return;
+      }
+      const start = _lastResultCount;
+      _lastResultCount = target;
+      const dur = 220;
+      const t0 = performance.now();
+      const step = (now) => {
+        const p = Math.min(1, (now - t0) / dur);
+        const eased = 1 - Math.pow(1 - p, 3);
+        const cur = Math.round(start + (target - start) * eased);
+        el.innerHTML = `<strong>${cur.toLocaleString("tr-TR")}</strong> ürün bulundu`;
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+
+    // Delegated Desktop Mouse Spotlight & Subtle Magnetic CTA Parallax (zero per-card listeners)
+    (function initPointerMotion() {
+      if (!window.matchMedia || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+      document.addEventListener("pointermove", (e) => {
+        if (_prefersReducedMotion()) return;
+        const card = e.target.closest(".card, .spot-card");
+        if (card) {
+          const r = card.getBoundingClientRect();
+          card.style.setProperty("--mx", `${(e.clientX - r.left).toFixed(1)}px`);
+          card.style.setProperty("--my", `${(e.clientY - r.top).toFixed(1)}px`);
+        }
+        const mag = e.target.closest(".card-actions .btn-go, .pcb-run-btn");
+        if (mag) {
+          const r = mag.getBoundingClientRect();
+          const dx = Math.max(-5, Math.min(5, ((e.clientX - r.left) / r.width - 0.5) * 10));
+          const dy = Math.max(-4, Math.min(4, ((e.clientY - r.top) / r.height - 0.5) * 8));
+          mag.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+          mag.querySelectorAll(":scope > span").forEach(sp => {
+            sp.style.transform = `translate3d(${(dx * 0.35).toFixed(1)}px, ${(dy * 0.35).toFixed(1)}px, 0)`;
+          });
+        }
+      }, { passive: true });
+      document.addEventListener("pointerout", (e) => {
+        const mag = e.target.closest(".card-actions .btn-go, .pcb-run-btn");
+        if (mag && !mag.contains(e.relatedTarget)) {
+          mag.style.transform = "";
+          mag.querySelectorAll(":scope > span").forEach(sp => { sp.style.transform = ""; });
+        }
+      }, { passive: true });
+      window.addEventListener("resize", () => requestAnimationFrame(updateTabGlidePill), { passive: true });
+    })();
 
     function slugForCategory(cat) {
       if (!cat) return "all";
@@ -3879,6 +4206,7 @@
       document.querySelectorAll(".tab").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.tab === tab);
       });
+      requestAnimationFrame(updateTabGlidePill);
 
       syncSidebarVisibility();
 
@@ -4087,14 +4415,14 @@
       const data = await res.json();
       clearTimeout(skelTimer);
 
-      document.getElementById("resultSummary").innerHTML =
-        `<strong>${data.total.toLocaleString("tr-TR")}</strong> ürün bulundu`;
+      animateResultSummary(data.total);
       document.getElementById("pageInfo").textContent =
         data.total > 0 ? `${data.page} / ${data.total_pages}` : "";
 
       renderFacets(data.facets);
       renderCards(data.items);
       renderPagination(data.page, data.total_pages);
+      requestAnimationFrame(updateTabGlidePill);
       updateSpotlightStrip({ q, site, category, minPrice, maxPrice, atlOnly, genuineOnly, effectiveDomain });
     }
 
@@ -4344,6 +4672,15 @@
         if (im.complete && im.naturalWidth > 0) onCardImgLoad(im);
         else armSlowImgFallback(im);
       });
+      if (!_prefersReducedMotion()) {
+        const animCls = state.pageDir > 0 ? "anim-slide-right" : (state.pageDir < 0 ? "anim-slide-left" : "anim-fade");
+        state.pageDir = 0;
+        grid.classList.remove("anim-fade", "anim-slide-right", "anim-slide-left");
+        void grid.offsetWidth;
+        grid.classList.add(animCls);
+      } else {
+        state.pageDir = 0;
+      }
     }
 
     function renderPagination(page, totalPages) {
@@ -4366,6 +4703,7 @@
     }
 
     function goPage(p) {
+      state.pageDir = p > state.page ? 1 : (p < state.page ? -1 : 0);
       state.page = p;
       runSearch();
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -4422,8 +4760,23 @@
 
       // Instant 0ms optimistic UI update — zero grid re-render
       applyCardWatchState(pkey, nextWatched, nextWatched ? prevTarget : null);
+      if (nextWatched) {
+        const star = document.querySelector(`article.card[data-pkey="${CSS.escape(pkey)}"] .star-btn`);
+        if (star) {
+          star.classList.remove("just-watched");
+          void star.offsetWidth;
+          star.classList.add("just-watched");
+        }
+      }
       bumpWatchCounter(nextWatched ? 1 : -1);
-      showToast(nextWatched ? "İzleme listesine eklendi" : "İzleme listesinden çıkarıldı");
+      if (nextWatched) {
+        showToast("İzleme listesine eklendi");
+      } else {
+        showToast("İzleme listesinden çıkarıldı", () => {
+          state.itemsByKey.set(pkey, { ...item, watched: false, target_price: prevTarget });
+          quickToggleWatch(pkey);
+        });
+      }
 
       if (isLocalWatchlistMode()) {
         const map = getLocalWatchlistMap();
@@ -5028,6 +5381,10 @@
       if (btn) {
         btn.classList.toggle("active", pcbState.flex);
         btn.setAttribute("aria-checked", pcbState.flex ? "true" : "false");
+        btn.classList.remove("squashing");
+        void btn.offsetWidth;
+        btn.classList.add("squashing");
+        setTimeout(() => btn.classList.remove("squashing"), 260);
       }
       runPcBuilder();
     }

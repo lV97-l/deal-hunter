@@ -381,3 +381,187 @@ def test_inditex_swatch_filter_does_not_reject_gamegaraj_r_suffix():
     assert _is_bad_product_image(
         "https://static.bershka.net/assets/public/1234/5678/02011234800-r.jpg"
     ) is True
+
+
+def test_csrf_protection_blocks_cross_site_mutations(tmp_path: Path):
+    eng = _make_empty_engine(tmp_path)
+    app = create_app(
+        engine=eng,
+        enable_background_sync=False,
+        cloud_mode=True,
+        app_password="",
+        admin_api_key="AdminSecret99!",
+    )
+    client = TestClient(app)
+
+    # Cross-site Origin on state-changing POST is rejected with 403
+    r_origin = client.post(
+        "/api/admin/login",
+        json={"password": "AdminSecret99!"},
+        headers={"Origin": "https://evil.example.com"},
+    )
+    assert r_origin.status_code == 403
+
+    # Sec-Fetch-Site: cross-site is rejected with 403
+    r_sfs = client.post(
+        "/api/admin/site-config/reset",
+        headers={"Sec-Fetch-Site": "cross-site"},
+    )
+    assert r_sfs.status_code == 403
+
+    # Origin: null is rejected with 403
+    r_null = client.post(
+        "/api/admin/login",
+        json={"password": "AdminSecret99!"},
+        headers={"Origin": "null"},
+    )
+    assert r_null.status_code == 403
+
+    # Same-origin request succeeds
+    r_ok = client.post(
+        "/api/admin/login",
+        json={"password": "AdminSecret99!"},
+        headers={"Origin": "http://testserver", "Sec-Fetch-Site": "same-origin"},
+    )
+    assert r_ok.status_code == 200
+    assert "samesite=strict" in r_ok.headers.get("set-cookie", "").lower()
+    assert "httponly" in r_ok.headers.get("set-cookie", "").lower()
+    assert r_ok.headers.get("cache-control") == "no-store"
+
+
+def test_scrypt_hashing_and_signed_expiring_tokens(tmp_path: Path):
+    from web.security import create_signed_token, hash_secret, verify_secret, verify_signed_token
+
+    hashed = hash_secret("MyUltraSecret!42")
+    assert hashed.startswith("scrypt$")
+    assert verify_secret("MyUltraSecret!42", hashed)
+    assert not verify_secret("WrongSecret", hashed)
+
+    # App accepts scrypt-hashed password and issues expiring signed tokens
+    eng = _make_empty_engine(tmp_path)
+    app = create_app(
+        engine=eng,
+        enable_background_sync=False,
+        cloud_mode=True,
+        app_password=hashed,
+    )
+    client = TestClient(app)
+    assert client.get("/api/meta").status_code == 401
+    r_login = client.post("/api/auth/login", json={"password": "MyUltraSecret!42"})
+    assert r_login.status_code == 200
+    assert client.get("/api/meta").status_code == 200
+
+    # Signed token verification rejects tampering and expiration
+    tok = create_signed_token(hashed, "test-purpose", ttl_seconds=60)
+    assert verify_signed_token(tok, hashed, "test-purpose")
+    assert not verify_signed_token(tok + "0", hashed, "test-purpose")
+    assert not verify_signed_token(tok, hashed, "test-purpose", now=9_999_999_999)
+
+
+def test_https_redirect_suspicious_paths_and_headers(tmp_path: Path, caplog):
+    import logging
+
+    eng = _make_empty_engine(tmp_path)
+    app = create_app(engine=eng, enable_background_sync=False, cloud_mode=True, app_password="")
+    client = TestClient(app, follow_redirects=False)
+
+    # HTTP behind reverse proxy in cloud mode redirects 308 -> HTTPS
+    r_redir = client.get("/", headers={"X-Forwarded-Proto": "http"})
+    assert r_redir.status_code == 308
+    assert r_redir.headers["location"].startswith("https://")
+
+    # /api/health stays 200 for internal platform healthchecks
+    assert client.get("/api/health", headers={"X-Forwarded-Proto": "http"}).status_code == 200
+
+    # Extra security headers present on HTTPS
+    r_https = client.get("/", headers={"X-Forwarded-Proto": "https"})
+    assert r_https.headers["cross-origin-resource-policy"] == "same-origin"
+    assert r_https.headers["x-permitted-cross-domain-policies"] == "none"
+    assert "preload" in r_https.headers["strict-transport-security"]
+    assert "upgrade-insecure-requests" in r_https.headers["content-security-policy"]
+
+    # Suspicious path probing returns 404 and emits security audit log
+    with caplog.at_level(logging.WARNING, logger="deal_hunter.security"):
+        r_probe = client.get("/.env")
+    assert r_probe.status_code == 404
+    assert any("suspicious_path" in rec.message for rec in caplog.records)
+
+
+def test_ssrf_public_url_validator_and_upload_format_restriction(tmp_path: Path):
+    import io
+    from PIL import Image
+    from web.security import is_safe_public_url
+    from web.site_config import build_logo_variants
+
+    # SSRF private/loopback/metadata/internal host checks
+    assert is_safe_public_url("https://cdn.example.com/img.jpg")
+    assert not is_safe_public_url("http://127.0.0.1/admin")
+    assert not is_safe_public_url("http://10.0.0.1/secret")
+    assert not is_safe_public_url("http://192.168.1.1/")
+    assert not is_safe_public_url("http://169.254.169.254/latest/meta-data/")
+    assert not is_safe_public_url("http://localhost:8000/")
+    assert not is_safe_public_url("http://metadata.google.internal/")
+    assert not is_safe_public_url("https://user:pass@example.com/a.png")
+
+    # Upload validation blocks disallowed formats like BMP/GIF
+    buf = io.BytesIO()
+    Image.new("RGB", (64, 64), (255, 0, 0)).save(buf, format="BMP")
+    try:
+        build_logo_variants(buf.getvalue())
+        assert False, "BMP upload should be rejected"
+    except ValueError as exc:
+        assert "PNG" in str(exc)
+
+
+def test_cloud_run_ip_spoofing_cannot_bypass_rate_limit(tmp_path: Path, monkeypatch):
+    monkeypatch.setenv("K_SERVICE", "deal-hunter")
+    monkeypatch.delenv("TRUST_CF_HEADER", raising=False)
+    monkeypatch.setenv("TRUSTED_PROXY_HOPS", "1")
+
+    eng = _make_empty_engine(tmp_path)
+    app = create_app(engine=eng, app_password="SecretPassword123!", enable_rate_limit=True)
+    client = TestClient(app)
+
+    # Attacker rotates fake leftmost XFF and fake CF-Connecting-IP while real rightmost GFE IP is constant
+    for i in range(5):
+        r = client.post(
+            "/api/auth/login",
+            json={"password": "wrong"},
+            headers={
+                "CF-Connecting-IP": f"198.51.100.{i + 1}",
+                "X-Forwarded-For": f"198.51.100.{i + 10}, 203.0.113.77",
+            },
+        )
+        assert r.status_code == 401
+
+    r6 = client.post(
+        "/api/auth/login",
+        json={"password": "wrong"},
+        headers={
+            "CF-Connecting-IP": "198.51.100.99",
+            "X-Forwarded-For": "198.51.100.99, 203.0.113.77",
+        },
+    )
+    assert r6.status_code == 429
+
+
+def test_seo_og_meta_and_legal_pages(tmp_path: Path):
+    eng = _make_empty_engine(tmp_path)
+    app = create_app(engine=eng, enable_rate_limit=False)
+    client = TestClient(app)
+
+    r_home = client.get("/")
+    assert r_home.status_code == 200
+    assert 'name="description"' in r_home.text
+    assert 'property="og:title"' in r_home.text
+    assert 'property="og:image"' in r_home.text
+    assert 'href="/gizlilik"' in r_home.text
+    assert 'href="/kullanim-kosullari"' in r_home.text
+
+    r_priv = client.get("/gizlilik")
+    assert r_priv.status_code == 200
+    assert "Gizlilik" in r_priv.text
+
+    r_terms = client.get("/kullanim-kosullari")
+    assert r_terms.status_code == 200
+    assert "Kullanım Koşulları" in r_terms.text
