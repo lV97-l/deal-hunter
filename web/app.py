@@ -124,7 +124,7 @@ def _rate_limit_rule(path: str) -> tuple[str, int, float] | None:
     if path.startswith("/api/admin/site-config"):
         return ("admin_cfg", 20, 60.0)
     if path == "/api/recommend-pc":
-        return ("recommend_pc", 15, 60.0)
+        return ("recommend_pc", 45, 60.0)
     if path == "/api/watchlist":
         return ("watchlist_write", 30, 60.0)
     if path == "/api/img-proxy":

@@ -1305,16 +1305,104 @@
         border-radius: inherit;
         pointer-events: none;
         opacity: 0;
-        background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(20, 20, 19, 0.045), transparent 65%);
-        transition: opacity 220ms ease;
+        background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 50%), rgba(20, 20, 19, 0.095), transparent 62%);
+        transition: opacity 200ms ease;
         z-index: 1;
       }
       :root[data-theme="dark"] .card::before,
       :root[data-theme="dark"] .spot-card::before {
-        background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(245, 244, 240, 0.06), transparent 65%);
+        background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 50%), rgba(245, 244, 240, 0.12), transparent 62%);
       }
       .card:hover::before,
       .spot-card:hover::before { opacity: 1; }
+    }
+
+    /* Global Segmented Control Glide Pill (Gender, CPU Brand, GPU Brand) */
+    .gender-seg,
+    .pcb-seg {
+      position: relative;
+    }
+    .seg-glide-pill {
+      position: absolute;
+      top: 2px;
+      left: 0;
+      height: calc(100% - 4px);
+      border-radius: var(--radius-pill);
+      background: var(--primary);
+      box-shadow: 0 2px 6px color-mix(in srgb, var(--primary) 22%, transparent);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0;
+      will-change: transform, width;
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), width 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 120ms ease;
+    }
+    .pcb-seg .seg-glide-pill { border-radius: 6px; }
+    .seg-glide-pill.ready { opacity: 1; }
+    .gender-seg > button,
+    .pcb-seg > button { position: relative; z-index: 1; }
+    .gender-seg.has-glide .gender-btn.active,
+    .pcb-seg.has-glide .pcb-seg-btn.active {
+      background: transparent !important;
+      border-color: transparent !important;
+      color: var(--primary-ink) !important;
+    }
+
+    /* Expanding Secondary Action Button (reveals "Grafik" on hover/focus) */
+    .card-actions .btn-chart-ico {
+      width: auto;
+      min-width: 32px;
+      height: 32px;
+      padding: 0 8px;
+      border-radius: var(--radius-pill);
+      background: var(--surface-2);
+      border: 1px solid transparent;
+      color: var(--muted-2);
+      flex: 0 0 auto;
+      gap: 0;
+      overflow: hidden;
+      transition: padding 220ms cubic-bezier(0.22, 1, 0.36, 1), gap 220ms cubic-bezier(0.22, 1, 0.36, 1), background 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+    .card-actions .btn-chart-ico .expand-lbl {
+      max-width: 0;
+      opacity: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      font-size: 0.72rem;
+      font-weight: 600;
+      transition: max-width 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .card-actions .btn-chart-ico:hover,
+      .card-actions .btn-chart-ico:focus-visible {
+        padding: 0 11px;
+        gap: 5px;
+      }
+      .card-actions .btn-chart-ico:hover .expand-lbl,
+      .card-actions .btn-chart-ico:focus-visible .expand-lbl {
+        max-width: 56px;
+        opacity: 1;
+      }
+    }
+
+    /* Watchlist Drag & Drop */
+    .card.is-draggable { cursor: grab; }
+    .card.is-dragging {
+      opacity: 0.45;
+      transform: scale(0.97);
+      cursor: grabbing;
+    }
+    .card.drag-over {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 28%, transparent);
+    }
+
+    /* Origin-Aware Modal bloom animation */
+    @keyframes modalOriginIn {
+      from { opacity: 0; transform: scale(0.92); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+    .modal.origin-bloom {
+      animation: modalOriginIn 220ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .card-actions .btn-go,
@@ -1364,13 +1452,51 @@
     }
     .shake { animation: dhShake 320ms cubic-bezier(0.36, 0.07, 0.19, 0.97); }
 
-    @keyframes knobSquash {
-      0%   { transform: scaleX(1) scaleY(1); }
-      45%  { transform: scaleX(1.28) scaleY(0.86); }
-      100% { transform: scaleX(1) scaleY(1); }
+    @keyframes knobSquashOn {
+      0%   { left: 2px; width: 14px; }
+      45%  { left: 5px; width: 23px; }
+      100% { left: 18px; width: 14px; }
     }
-    .pcb-switch-btn.squashing .pcb-switch-thumb {
-      animation: knobSquash 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    @keyframes knobSquashOff {
+      0%   { left: 18px; width: 14px; }
+      45%  { left: 6px; width: 23px; }
+      100% { left: 2px; width: 14px; }
+    }
+    .pcb-switch-btn.squash-on .pcb-switch-thumb {
+      animation: knobSquashOn 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .pcb-switch-btn.squash-off .pcb-switch-thumb {
+      animation: knobSquashOff 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Button to Progress (PC Bulucu Run CTA) */
+    .pcb-run-btn {
+      position: relative;
+      overflow: hidden;
+    }
+    .pcb-run-btn .btn-prog-bar {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.24);
+      transform-origin: left center;
+      transform: scaleX(0);
+      pointer-events: none;
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    :root[data-theme="dark"] .pcb-run-btn .btn-prog-bar {
+      background: rgba(17, 17, 16, 0.22);
+    }
+    .pcb-run-btn .btn-prog-label {
+      position: relative;
+      z-index: 1;
+    }
+    .pcb-grid {
+      transition: opacity 180ms ease;
+    }
+    .pcb-grid.is-updating {
+      opacity: 0.58;
+      pointer-events: none;
     }
 
     .card.exiting {
@@ -2698,15 +2824,16 @@
     .pcb-switch-thumb {
       width: 14px;
       height: 14px;
-      border-radius: 50%;
+      border-radius: 999px;
       background: var(--surface);
       position: absolute;
       top: 2px;
       left: 2px;
-      transition: transform 150ms ease, background 150ms ease;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+      transition: left 240ms cubic-bezier(0.22, 1.35, 0.36, 1), width 200ms ease, background 160ms ease;
     }
     .pcb-switch-btn.active .pcb-switch-track { background: var(--primary); }
-    .pcb-switch-btn.active .pcb-switch-thumb { transform: translateX(16px); background: var(--primary-ink); }
+    .pcb-switch-btn.active .pcb-switch-thumb { left: 18px; background: var(--primary-ink); }
 
     .pcb-prefs-row {
       display: flex;
@@ -3297,7 +3424,10 @@
             <button class="pcb-chip" data-val="100000" onclick="setPcbBudget(100000)">100K</button>
             <button class="pcb-chip" data-val="150000" onclick="setPcbBudget(150000)">150K</button>
           </div>
-          <button class="pcb-run-btn" id="pcbRunBtn" onclick="runPcBuilder()">En İyisini Bul</button>
+          <button class="pcb-run-btn" id="pcbRunBtn" onclick="runPcBuilder(true)">
+            <span class="btn-prog-bar" id="pcbProgBar" aria-hidden="true"></span>
+            <span class="btn-prog-label" id="pcbRunLbl">En İyisini Bul</span>
+          </button>
         </div>
         <div class="pcb-row" style="justify-content: space-between;">
           <div class="pcb-profiles" id="pcbProfiles">
@@ -3661,11 +3791,11 @@
         const mag = e.target.closest(".card-actions .btn-go, .pcb-run-btn");
         if (mag) {
           const r = mag.getBoundingClientRect();
-          const dx = Math.max(-5, Math.min(5, ((e.clientX - r.left) / r.width - 0.5) * 10));
-          const dy = Math.max(-4, Math.min(4, ((e.clientY - r.top) / r.height - 0.5) * 8));
+          const dx = Math.max(-8, Math.min(8, ((e.clientX - r.left) / r.width - 0.5) * 16));
+          const dy = Math.max(-6, Math.min(6, ((e.clientY - r.top) / r.height - 0.5) * 12));
           mag.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
           mag.querySelectorAll(":scope > span").forEach(sp => {
-            sp.style.transform = `translate3d(${(dx * 0.35).toFixed(1)}px, ${(dy * 0.35).toFixed(1)}px, 0)`;
+            sp.style.transform = `translate3d(${(dx * 0.4).toFixed(1)}px, ${(dy * 0.4).toFixed(1)}px, 0)`;
           });
         }
       }, { passive: true });
@@ -3676,8 +3806,33 @@
           mag.querySelectorAll(":scope > span").forEach(sp => { sp.style.transform = ""; });
         }
       }, { passive: true });
-      window.addEventListener("resize", () => requestAnimationFrame(updateTabGlidePill), { passive: true });
+      window.addEventListener("resize", () => requestAnimationFrame(updateAllSegmentedGlides), { passive: true });
     })();
+
+    function _syncSegGlide(containerId, btnSelector) {
+      const box = document.getElementById(containerId);
+      if (!box || box.offsetParent === null) return;
+      let pill = box.querySelector(":scope > .seg-glide-pill");
+      if (!pill) {
+        pill = document.createElement("span");
+        pill.className = "seg-glide-pill";
+        pill.setAttribute("aria-hidden", "true");
+        box.prepend(pill);
+      }
+      const active = box.querySelector(btnSelector + ".active");
+      if (!active) return;
+      box.classList.add("has-glide");
+      pill.style.width = `${active.offsetWidth}px`;
+      pill.style.transform = `translateX(${active.offsetLeft}px)`;
+      pill.classList.add("ready");
+    }
+
+    function updateAllSegmentedGlides() {
+      updateTabGlidePill();
+      _syncSegGlide("genderSeg", ".gender-btn");
+      _syncSegGlide("pcbCpuBrandSeg", ".pcb-seg-btn");
+      _syncSegGlide("pcbGpuBrandSeg", ".pcb-seg-btn");
+    }
 
     function slugForCategory(cat) {
       if (!cat) return "all";
@@ -4066,6 +4221,7 @@
     function setGenderFilter(g) {
       state.gender = g;
       document.querySelectorAll(".gender-btn").forEach(b => b.classList.toggle("active", b.dataset.gender === g));
+      requestAnimationFrame(() => _syncSegGlide("genderSeg", ".gender-btn"));
       onFilterChange();
     }
 
@@ -4206,7 +4362,7 @@
       document.querySelectorAll(".tab").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.tab === tab);
       });
-      requestAnimationFrame(updateTabGlidePill);
+      requestAnimationFrame(updateAllSegmentedGlides);
 
       syncSidebarVisibility();
 
@@ -4225,6 +4381,7 @@
         if (workspace) workspace.style.display = "none";
         if (viewToggle) viewToggle.style.display = "none";
         if (builderView) builderView.style.display = "flex";
+        requestAnimationFrame(updateAllSegmentedGlides);
         if (!pcbState.data) runPcBuilder();
         return;
       }
@@ -4537,9 +4694,39 @@
       renderCards(data.items, true);
     }
 
+    const WATCH_ORDER_KEY = "dh_watch_order_v1";
+    function _getWatchOrder() {
+      try { return JSON.parse(localStorage.getItem(WATCH_ORDER_KEY) || "[]"); } catch { return []; }
+    }
+    function _saveWatchOrder(keys) {
+      try { localStorage.setItem(WATCH_ORDER_KEY, JSON.stringify(keys)); } catch {}
+    }
+
     function renderCards(items, isWatchlistView = false) {
       const grid = document.getElementById("grid");
       grid.classList.toggle("list-view", state.view === "list");
+
+      // Snapshot existing card positions for FLIP sorting animation
+      const prevRects = new Map();
+      if (!_prefersReducedMotion() && !state.pageDir) {
+        grid.querySelectorAll("article.card[data-pkey]").forEach(el => {
+          prevRects.set(el.dataset.pkey, el.getBoundingClientRect());
+        });
+      }
+
+      if (isWatchlistView && items && items.length > 1) {
+        const savedOrder = _getWatchOrder();
+        if (savedOrder.length) {
+          const rank = new Map(savedOrder.map((k, i) => [k, i]));
+          items = [...items].sort((a, b) => {
+            const ka = `${a.site}::${a.external_id}`;
+            const kb = `${b.site}::${b.external_id}`;
+            const ra = rank.has(ka) ? rank.get(ka) : 9999;
+            const rb = rank.has(kb) ? rank.get(kb) : 9999;
+            return ra - rb;
+          });
+        }
+      }
 
       if (!items.length) {
         const emptySlug = isWatchlistView ? "empty_watchlist" : "empty_search";
@@ -4622,7 +4809,7 @@
 
         const isAboveFold = idx < 8;
         return `
-          <article class="card ${item.domain === "fashion" ? "is-fashion" : "is-pc"} ${item.target_reached ? "target-hit" : ""}" data-pkey="${esc(pkey)}" onclick="openModal('${esc(item.site)}','${esc(item.external_id)}')">
+          <article class="card ${item.domain === "fashion" ? "is-fashion" : "is-pc"} ${item.target_reached ? "target-hit" : ""} ${isWatchlistView ? "is-draggable" : ""}" data-pkey="${esc(pkey)}" ${isWatchlistView ? 'draggable="true"' : ""} onclick="openModal('${esc(item.site)}','${esc(item.external_id)}')">
             <div class="card-img-wrap ${hasImg ? "is-loading" : "is-empty"}">
               ${hasImg
                 ? `<img class="prod-photo" src="${esc(resolveCardImgUrl(item.image_url))}" alt="${esc(item.title)}" loading="${isAboveFold ? "eager" : "lazy"}" fetchpriority="${isAboveFold ? "high" : "low"}" decoding="async" referrerpolicy="no-referrer" onload="onCardImgLoad(this)" onerror="onCardImgError(this, '${catEsc}', false)" />`
@@ -4657,6 +4844,7 @@
                 <div class="card-actions">
                   <button class="btn btn-chart-ico" title="Fiyat Geçmişi Grafiği" aria-label="Fiyat Geçmişi Grafiği" onclick="event.stopPropagation(); openModal('${esc(item.site)}','${esc(item.external_id)}')">
                     <span class="ui-ico">${SVG_ICONS.chart}</span>
+                    <span class="expand-lbl">Grafik</span>
                   </button>
                   <a class="btn btn-primary btn-go" href="${esc(safeUrl(item.url))}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">
                     <span>Ürüne Git</span>
@@ -4673,13 +4861,63 @@
         else armSlowImgFallback(im);
       });
       if (!_prefersReducedMotion()) {
-        const animCls = state.pageDir > 0 ? "anim-slide-right" : (state.pageDir < 0 ? "anim-slide-left" : "anim-fade");
+        // FLIP animation for cards that moved to new sorted positions
+        let flipCount = 0;
+        if (prevRects.size > 0 && !state.pageDir) {
+          grid.querySelectorAll("article.card[data-pkey]").forEach(el => {
+            const oldR = prevRects.get(el.dataset.pkey);
+            if (!oldR) return;
+            const newR = el.getBoundingClientRect();
+            const dx = oldR.left - newR.left;
+            const dy = oldR.top - newR.top;
+            if (Math.abs(dx) > 2 || Math.abs(dy) > 2) {
+              flipCount++;
+              el.style.transition = "none";
+              el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+              requestAnimationFrame(() => {
+                el.style.transition = "transform 300ms cubic-bezier(0.22, 1, 0.36, 1)";
+                el.style.transform = "";
+                setTimeout(() => { el.style.transition = ""; }, 320);
+              });
+            }
+          });
+        }
+        if (flipCount === 0) {
+          const animCls = state.pageDir > 0 ? "anim-slide-right" : (state.pageDir < 0 ? "anim-slide-left" : "anim-fade");
+          grid.classList.remove("anim-fade", "anim-slide-right", "anim-slide-left");
+          void grid.offsetWidth;
+          grid.classList.add(animCls);
+        }
         state.pageDir = 0;
-        grid.classList.remove("anim-fade", "anim-slide-right", "anim-slide-left");
-        void grid.offsetWidth;
-        grid.classList.add(animCls);
       } else {
         state.pageDir = 0;
+      }
+
+      // Interactive Drag & Drop reordering on Watchlist view
+      if (isWatchlistView) {
+        let dragEl = null;
+        grid.querySelectorAll("article.card.is-draggable").forEach(card => {
+          card.addEventListener("dragstart", () => {
+            dragEl = card;
+            requestAnimationFrame(() => card.classList.add("is-dragging"));
+          });
+          card.addEventListener("dragend", () => {
+            card.classList.remove("is-dragging");
+            grid.querySelectorAll(".drag-over").forEach(c => c.classList.remove("drag-over"));
+            const keys = Array.from(grid.querySelectorAll("article.card[data-pkey]")).map(c => c.dataset.pkey);
+            _saveWatchOrder(keys);
+            dragEl = null;
+          });
+          card.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            if (!dragEl || dragEl === card) return;
+            card.classList.add("drag-over");
+            const r = card.getBoundingClientRect();
+            const before = (e.clientX - r.left) < r.width / 2;
+            grid.insertBefore(dragEl, before ? card : card.nextSibling);
+          });
+          card.addEventListener("dragleave", () => card.classList.remove("drag-over"));
+        });
       }
     }
 
@@ -4867,7 +5105,20 @@
 
       renderChart(data.history, p.target_price, data.price_unchanged);
       renderModalMarketBox(p.market_check, data.peer_alternatives || []);
-      document.getElementById("modalBackdrop").classList.add("open");
+      const bd = document.getElementById("modalBackdrop");
+      const modalEl = bd.querySelector(".modal");
+      const srcCard = document.querySelector(`article.card[data-pkey="${CSS.escape(`${site}::${externalId}`)}"]`);
+      bd.classList.add("open");
+      if (modalEl && srcCard && !_prefersReducedMotion()) {
+        const cr = srcCard.getBoundingClientRect();
+        const mr = modalEl.getBoundingClientRect();
+        const ox = Math.max(10, Math.min(90, ((cr.left + cr.width / 2 - mr.left) / Math.max(1, mr.width)) * 100));
+        const oy = Math.max(10, Math.min(90, ((cr.top + cr.height / 2 - mr.top) / Math.max(1, mr.height)) * 100));
+        modalEl.style.transformOrigin = `${ox.toFixed(1)}% ${oy.toFixed(1)}%`;
+        modalEl.classList.remove("origin-bloom");
+        void modalEl.offsetWidth;
+        modalEl.classList.add("origin-bloom");
+      }
     }
 
     function renderModalMarketBox(mc, peers) {
@@ -5364,7 +5615,7 @@
       document.querySelectorAll("#pcbBudgetChips .pcb-chip").forEach(b => {
         b.classList.toggle("active", Number(b.dataset.val) === pcbState.budget);
       });
-      runPcBuilder();
+      schedulePcBuilder();
     }
 
     function setPcbProfile(prof) {
@@ -5372,21 +5623,24 @@
       document.querySelectorAll("#pcbProfiles .pcb-prof-btn").forEach(b => {
         b.classList.toggle("active", b.dataset.prof === prof);
       });
-      runPcBuilder();
+      requestAnimationFrame(() => updateAllSegmentedGlides());
+      schedulePcBuilder();
     }
 
+    let _pcbSquashTimer = null;
     function togglePcbFlex() {
       pcbState.flex = !pcbState.flex;
       const btn = document.getElementById("pcbFlexBtn");
       if (btn) {
+        if (_pcbSquashTimer) clearTimeout(_pcbSquashTimer);
+        btn.classList.remove("squash-on", "squash-off");
         btn.classList.toggle("active", pcbState.flex);
         btn.setAttribute("aria-checked", pcbState.flex ? "true" : "false");
-        btn.classList.remove("squashing");
         void btn.offsetWidth;
-        btn.classList.add("squashing");
-        setTimeout(() => btn.classList.remove("squashing"), 260);
+        btn.classList.add(pcbState.flex ? "squash-on" : "squash-off");
+        _pcbSquashTimer = setTimeout(() => btn.classList.remove("squash-on", "squash-off"), 280);
       }
-      runPcBuilder();
+      schedulePcBuilder();
     }
 
     function setPcbBrand(kind, val) {
@@ -5401,7 +5655,8 @@
           b.classList.toggle("active", b.dataset.val === val);
         });
       }
-      runPcBuilder();
+      requestAnimationFrame(() => updateAllSegmentedGlides());
+      schedulePcBuilder();
     }
 
     let _pcbLockTimer = null;
@@ -5516,9 +5771,45 @@
       renderPcBuilder();
     }
 
-    async function runPcBuilder() {
+    const _pcbCache = new Map();
+    let _pcbAbort = null;
+    let _pcbReqId = 0;
+    let _pcbDebounceTimer = null;
+
+    function _buildPcbParams(budget) {
+      const params = new URLSearchParams({
+        budget: String(budget),
+        profile: pcbState.profile,
+        flex_pct: pcbState.flex ? "5" : "0",
+        top_n: "3",
+        cpu_brand: pcbState.cpuBrand,
+        gpu_brand: pcbState.gpuBrand,
+      });
+      if (pcbState.locked.length) {
+        params.set("locked", pcbState.locked.map(x => x.product_key).join(","));
+      }
+      return params;
+    }
+
+    function schedulePcBuilder() {
+      const inp = document.getElementById("pcbBudgetInput");
+      const budget = Math.max(5000, Math.min(2000000, Number(inp ? inp.value : pcbState.budget) || 60000));
+      const key = _buildPcbParams(budget).toString();
+      if (_pcbDebounceTimer) clearTimeout(_pcbDebounceTimer);
+      // 0ms instant swap when cached (e.g. toggling +%5 back and forth or switching 60K <-> 80K)
+      if (_pcbCache.has(key)) {
+        runPcBuilder(false);
+        return;
+      }
+      _pcbDebounceTimer = setTimeout(() => runPcBuilder(false), 150);
+    }
+
+    async function runPcBuilder(forceFresh = false) {
+      if (_pcbDebounceTimer) { clearTimeout(_pcbDebounceTimer); _pcbDebounceTimer = null; }
       const inp = document.getElementById("pcbBudgetInput");
       const btn = document.getElementById("pcbRunBtn");
+      const lbl = document.getElementById("pcbRunLbl");
+      const prog = document.getElementById("pcbProgBar");
       const metaEl = document.getElementById("pcbMeta");
       const grid = document.getElementById("pcbGrid");
       const warnEl = document.getElementById("pcbLockWarn");
@@ -5528,25 +5819,12 @@
         b.classList.toggle("active", Number(b.dataset.val) === budget);
       });
 
-      if (btn) { btn.disabled = true; btn.textContent = "Hesaplanıyor..."; }
-      if (metaEl) metaEl.innerHTML = "<span>Stoktaki parçalar, hazır sistemler ve laptoplar taranıyor...</span>";
+      const params = _buildPcbParams(budget);
+      const cacheKey = params.toString();
 
-      try {
-        const params = new URLSearchParams({
-          budget: String(budget),
-          profile: pcbState.profile,
-          flex_pct: pcbState.flex ? "5" : "0",
-          top_n: "3",
-          cpu_brand: pcbState.cpuBrand,
-          gpu_brand: pcbState.gpuBrand,
-        });
-        if (pcbState.locked.length) {
-          params.set("locked", pcbState.locked.map(x => x.product_key).join(","));
-        }
-        const res = await fetch(`/api/recommend-pc?${params.toString()}`);
-        if (res.status === 401) { showAuthGate(); return; }
-        if (!res.ok) throw new Error("API hatası");
-        pcbState.data = await res.json();
+      if (!forceFresh && _pcbCache.has(cacheKey)) {
+        if (_pcbAbort) { _pcbAbort.abort(); _pcbAbort = null; }
+        pcbState.data = _pcbCache.get(cacheKey);
         pcbState.altIdx = { custom: 0, prebuilt: 0, laptop: 0 };
         if (warnEl) {
           if (pcbState.data.lock_warning) {
@@ -5557,10 +5835,62 @@
           }
         }
         renderPcBuilder();
+        return;
+      }
+
+      if (_pcbAbort) _pcbAbort.abort();
+      _pcbAbort = new AbortController();
+      const myReqId = ++_pcbReqId;
+
+      if (grid && grid.children.length > 0) grid.classList.add("is-updating");
+      if (btn) btn.disabled = true;
+      if (lbl) lbl.textContent = "Hesaplanıyor %35";
+      if (prog) prog.style.transform = "scaleX(0.35)";
+      const progMid = setTimeout(() => {
+        if (myReqId === _pcbReqId) {
+          if (lbl) lbl.textContent = "Hesaplanıyor %78";
+          if (prog) prog.style.transform = "scaleX(0.78)";
+        }
+      }, 140);
+
+      try {
+        const res = await fetch(`/api/recommend-pc?${cacheKey}`, { signal: _pcbAbort.signal });
+        if (myReqId !== _pcbReqId) return;
+        if (res.status === 401) { showAuthGate(); return; }
+        if (!res.ok) throw new Error("API hatası");
+        const data = await res.json();
+        if (myReqId !== _pcbReqId) return;
+        if (_pcbCache.size > 40) _pcbCache.delete(_pcbCache.keys().next().value);
+        _pcbCache.set(cacheKey, data);
+        pcbState.data = data;
+        pcbState.altIdx = { custom: 0, prebuilt: 0, laptop: 0 };
+        if (warnEl) {
+          if (pcbState.data.lock_warning) {
+            warnEl.textContent = pcbState.data.lock_warning;
+            warnEl.style.display = "block";
+          } else {
+            warnEl.style.display = "none";
+          }
+        }
+        if (prog) prog.style.transform = "scaleX(1)";
+        if (lbl) lbl.textContent = "Hazır";
+        renderPcBuilder();
       } catch (err) {
-        if (grid) grid.innerHTML = `<div class="pcb-empty" style="grid-column:1/-1;">Hesaplama sırasında hata oluştu. Tekrar dene.</div>`;
+        if (err && err.name === "AbortError") return;
+        if (myReqId !== _pcbReqId) return;
+        if (metaEl) metaEl.innerHTML = `<span style="color:var(--red-text)">Hesaplama sırasında hata oluştu. Tekrar dene.</span>`;
       } finally {
-        if (btn) { btn.disabled = false; btn.textContent = "En İyisini Bul"; }
+        clearTimeout(progMid);
+        if (myReqId === _pcbReqId) {
+          if (grid) grid.classList.remove("is-updating");
+          setTimeout(() => {
+            if (myReqId === _pcbReqId) {
+              if (btn) btn.disabled = false;
+              if (lbl) lbl.textContent = "En İyisini Bul";
+              if (prog) prog.style.transform = "scaleX(0)";
+            }
+          }, 220);
+        }
       }
     }
 
