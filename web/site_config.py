@@ -25,6 +25,8 @@ logger = logging.getLogger("deal_hunter.site_config")
 HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 MAX_LOGO_BYTES = 15 * 1024 * 1024  # 15 MB (supports 2K/4K Nano Banana PNGs)
 MAX_IMAGE_DIM = 8192
+MAX_IMAGE_PIXELS = 40_000_000  # ~6324x6324 cap to prevent decompression bomb OOM
+ALLOWED_UPLOAD_FORMATS = frozenset({"PNG", "JPEG", "WEBP"})
 ALLOWED_ASSET_NAMES = {"logo.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png"}
 
 DEFAULT_SITE_CONFIG: dict[str, Any] = {
@@ -148,8 +150,13 @@ def build_logo_variants(
 
     try:
         with Image.open(io.BytesIO(raw_bytes)) as src:
-            if src.width > MAX_IMAGE_DIM or src.height > MAX_IMAGE_DIM:
+            fmt = (src.format or "").upper()
+            if fmt not in ALLOWED_UPLOAD_FORMATS:
+                raise ValueError("Sadece PNG, JPG veya WEBP görsel yüklenebilir.")
+            if src.width <= 0 or src.height <= 0 or src.width > MAX_IMAGE_DIM or src.height > MAX_IMAGE_DIM:
                 raise ValueError("Görsel boyutu en fazla 8192×8192 piksel olabilir.")
+            if src.width * src.height > MAX_IMAGE_PIXELS:
+                raise ValueError("Görsel piksel sayısı güvenlik sınırını aşıyor.")
             im = src.convert("RGBA")
     except ValueError:
         raise
