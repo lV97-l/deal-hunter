@@ -1417,13 +1417,36 @@
     }
     .pill.pop { animation: pillPop 260ms cubic-bezier(0.22, 1, 0.36, 1); }
 
-    /* Snappy Theme Icon Morphing (130ms fast spring) */
-    #themeToggleBtn svg {
-      transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1), opacity 110ms ease;
+    /* True 60/120fps Dual-SVG Theme Morph (zero innerHTML swap) */
+    #themeToggleBtn { position: relative; overflow: hidden; }
+    #themeToggleBtn .theme-ico-slot {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      will-change: transform, opacity;
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
     }
-    #themeToggleBtn.morphing svg {
-      transform: rotate(75deg) scale(0.76);
+    #themeToggleBtn .theme-ico-slot svg { width: 15px; height: 15px; display: block; }
+    #themeToggleBtn .theme-ico-moon { opacity: 1; transform: rotate(0deg) scale(1); }
+    #themeToggleBtn .theme-ico-sun  { opacity: 0; transform: rotate(-90deg) scale(0.5); }
+    :root[data-theme="dark"] #themeToggleBtn .theme-ico-moon { opacity: 0; transform: rotate(90deg) scale(0.5); }
+    :root[data-theme="dark"] #themeToggleBtn .theme-ico-sun  { opacity: 1; transform: rotate(0deg) scale(1); }
+
+    /* True 60/120fps Dual-SVG Bookmark Morph (zero innerHTML swap on save/unsave) */
+    .star-btn .bm-layer {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+      will-change: transform, opacity;
+      transition: transform 220ms cubic-bezier(0.22, 1.35, 0.36, 1), opacity 160ms ease;
     }
+    .star-btn .bm-outline { opacity: 1; transform: scale(1); }
+    .star-btn .bm-filled  { opacity: 0; transform: scale(0.35); }
+    .star-btn.watched .bm-outline { opacity: 0; transform: scale(0.65); }
+    .star-btn.watched .bm-filled  { opacity: 1; transform: scale(1); }
 
     /* Smooth Kart <-> Liste View Switch */
     .view-toggle { position: relative; }
@@ -1439,16 +1462,7 @@
       transition: opacity 130ms ease, transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    /* Liquid Bookmark Fill (rising wave clip-path) */
-    @keyframes bookmarkLiquidRise {
-      0%   { clip-path: inset(100% 0 0 0); transform: scale(0.86); }
-      45%  { clip-path: inset(28% 0 0 0); transform: scale(1.14) translateY(-1px); }
-      75%  { clip-path: inset(6% 0 0 0); transform: scale(0.96); }
-      100% { clip-path: inset(0 0 0 0); transform: scale(1); }
-    }
-    .star-btn.just-watched svg {
-      animation: bookmarkLiquidRise 340ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
+    /* Liquid Bookmark Fill handled cleanly via Dual-SVG .bm-layer GPU morph */
 
     /* Follow-Through Stagger inside Modal */
     @keyframes modalChildIn {
@@ -2464,6 +2478,11 @@
     }
 
     @media (max-width: 640px) {
+      .topbar {
+        background: var(--surface);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+      }
       .topbar-inner {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
@@ -2510,15 +2529,11 @@
         scrollbar-width: none;
         width: 100%;
         border-radius: 12px;
-        padding: 4px 18px 4px 4px;
+        padding: 4px;
         gap: 4px;
-        -webkit-mask-image: linear-gradient(to right, #000 0%, #000 84%, rgba(0,0,0,0.65) 92%, rgba(0,0,0,0.2) 97%, transparent 100%);
-        mask-image: linear-gradient(to right, #000 0%, #000 84%, rgba(0,0,0,0.65) 92%, rgba(0,0,0,0.2) 97%, transparent 100%);
       }
       .cat-ribbon {
-        padding-right: 18px;
-        -webkit-mask-image: linear-gradient(to right, #000 0%, #000 86%, rgba(0,0,0,0.65) 93%, rgba(0,0,0,0.2) 97%, transparent 100%);
-        mask-image: linear-gradient(to right, #000 0%, #000 86%, rgba(0,0,0,0.65) 93%, rgba(0,0,0,0.2) 97%, transparent 100%);
+        padding-right: 8px;
       }
       .tabs::-webkit-scrollbar { display: none; }
       .tab {
@@ -3952,7 +3967,7 @@
       }
       nav.classList.add("has-glide");
       pill.style.width = `${active.offsetWidth}px`;
-      pill.style.transform = `translateX(${active.offsetLeft}px)`;
+      pill.style.transform = `translate3d(${active.offsetLeft}px, 0, 0)`;
       pill.classList.add("ready");
     }
 
@@ -4036,7 +4051,7 @@
       if (!active) return;
       box.classList.add("has-glide");
       pill.style.width = `${active.offsetWidth}px`;
-      pill.style.transform = `translateX(${active.offsetLeft}px)`;
+      pill.style.transform = `translate3d(${active.offsetLeft}px, 0, 0)`;
       pill.classList.add("ready");
     }
 
@@ -4104,22 +4119,20 @@
       const dark = isDarkTheme();
       const btn = document.getElementById("themeToggleBtn");
       if (btn) {
-        btn.innerHTML = dark ? THEME_ICONS.sun : THEME_ICONS.moon;
+        if (!btn.dataset.mounted) {
+          btn.innerHTML = `<span class="theme-ico-slot theme-ico-moon">${THEME_ICONS.moon}</span><span class="theme-ico-slot theme-ico-sun">${THEME_ICONS.sun}</span>`;
+          btn.dataset.mounted = "1";
+        }
         btn.title = dark ? "Açık temaya geç" : "Koyu temaya geç";
         btn.setAttribute("aria-label", dark ? "Açık temaya geç" : "Koyu temaya geç");
       }
       const tc = document.getElementById("metaThemeColor");
       if (tc && _lastSiteCfg) {
-        tc.setAttribute("content", dark ? (_lastSiteCfg.dark_bg_color || "#09111a") : (_lastSiteCfg.bg_color || "#bdd3ff"));
+        tc.setAttribute("content", dark ? (_lastSiteCfg.dark_bg_color || "#111110") : (_lastSiteCfg.bg_color || "#f8f7f4"));
       }
     }
 
     function toggleTheme() {
-      const btn = document.getElementById("themeToggleBtn");
-      if (btn && !_prefersReducedMotion()) {
-        btn.classList.add("morphing");
-        setTimeout(() => btn.classList.remove("morphing"), 130);
-      }
       const next = isDarkTheme() ? "light" : "dark";
       if (next === "dark") {
         document.documentElement.setAttribute("data-theme", "dark");
@@ -5115,7 +5128,7 @@
                 title="${item.watched ? "İzleme listesinden çıkar" : "İzleme listesine ekle"}"
                 aria-label="${item.watched ? "İzleme listesinden çıkar" : "İzleme listesine ekle"}"
                 onclick="event.stopPropagation(); quickToggleWatch('${esc(pkey)}')"
-              ><span class="ui-ico">${item.watched ? SVG_ICONS.bookmarkFilled : SVG_ICONS.bookmark}</span></button>
+              ><span class="bm-layer bm-outline"><span class="ui-ico">${SVG_ICONS.bookmark}</span></span><span class="bm-layer bm-filled"><span class="ui-ico">${SVG_ICONS.bookmarkFilled}</span></span></button>
             </div>
             <div class="card-body">
               <div class="list-main">
@@ -5275,7 +5288,8 @@
         grid.querySelectorAll("article.card[data-pkey]").forEach(el => {
           if (el !== card) siblingsBefore.set(el.dataset.pkey, el.getBoundingClientRect());
         });
-        card.classList.add("exiting");
+        card.style.willChange = "transform, opacity";
+        requestAnimationFrame(() => card.classList.add("exiting"));
         setTimeout(() => {
           card.remove();
           if (!document.querySelector("#grid article.card")) {
@@ -5308,7 +5322,6 @@
         const label = watched ? "İzleme listesinden çıkar" : "İzleme listesine ekle";
         btn.title = label;
         btn.setAttribute("aria-label", label);
-        btn.innerHTML = `<span class="ui-ico">${watched ? SVG_ICONS.bookmarkFilled : SVG_ICONS.bookmark}</span>`;
       }
     }
 
@@ -5321,15 +5334,10 @@
       const prevTarget = item.target_price;
       const nextWatched = !prevWatched;
 
-      // Instant 0ms optimistic UI update — zero grid re-render
+      // Instant 0ms optimistic UI update — zero innerHTML destruction, locked 60fps
       applyCardWatchState(pkey, nextWatched, nextWatched ? prevTarget : null);
       if (nextWatched) {
         const star = document.querySelector(`article.card[data-pkey="${CSS.escape(pkey)}"] .star-btn`);
-        if (star) {
-          star.classList.remove("just-watched");
-          void star.offsetWidth;
-          star.classList.add("just-watched");
-        }
         flyToWatchlistArc(arcOriginEl || star, arcTone);
       }
       bumpWatchCounter(nextWatched ? 1 : -1);
