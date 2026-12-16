@@ -899,7 +899,7 @@
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
       contain: layout style;
-      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), width 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease;
+      transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1), width 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
     }
     .tab-glide-pill.ready { opacity: 1; }
 
@@ -1441,7 +1441,7 @@
       will-change: transform, opacity;
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
-      transition: transform 230ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+      transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease;
     }
     #themeToggleBtn .theme-ico-slot svg { width: 15px; height: 15px; display: block; }
     #themeToggleBtn .theme-ico-moon { opacity: 1; transform: translate3d(0,0,0) rotate(0deg) scale(1); }
@@ -1459,7 +1459,7 @@
       will-change: transform, opacity;
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
-      transition: transform 220ms cubic-bezier(0.22, 1.35, 0.36, 1), opacity 160ms ease;
+      transition: transform 320ms cubic-bezier(0.22, 1.35, 0.36, 1), opacity 220ms ease;
     }
     .star-btn .bm-outline { opacity: 1; transform: scale(1); }
     .star-btn .bm-filled  { opacity: 0; transform: scale(0.35); }
@@ -1703,11 +1703,11 @@
 
     .card.exiting {
       opacity: 0;
-      transform: translate3d(0, -8px, 0) scale(0.94);
+      transform: translate3d(0, -10px, 0) scale(0.92);
       will-change: transform, opacity;
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
-      transition: opacity 200ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 280ms ease, transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
       pointer-events: none;
     }
 
@@ -1742,7 +1742,10 @@
       flex-direction: column;
       cursor: pointer;
       box-shadow: var(--shadow-card);
-      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+      content-visibility: auto;
+      contain-intrinsic-size: 0 340px;
+      contain: layout style;
+      transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
       position: relative;
     }
     .card:hover {
@@ -2252,19 +2255,31 @@
     .empty-state h3 { color: var(--text); font-size: 0.96rem; margin-bottom: 6px; font-weight: 600; }
     .empty-state p { font-size: 0.83rem; }
 
-    /* Modal */
+    /* Modal (Pure GPU opacity/transform — zero display:none frame skip, no heavy mobile blur) */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.76);
-      backdrop-filter: blur(6px);
-      display: none;
+      background: rgba(0, 0, 0, 0.62);
+      display: flex;
       align-items: center;
       justify-content: center;
       padding: 18px;
       z-index: 1000;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      will-change: opacity;
+      transition: opacity 260ms ease, visibility 0s linear 260ms;
     }
-    .modal-backdrop.open { display: flex; }
+    @media (min-width: 981px) {
+      .modal-backdrop { backdrop-filter: blur(5px); }
+    }
+    .modal-backdrop.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transition: opacity 260ms ease, visibility 0s linear 0s;
+    }
 
     .modal {
       background: var(--surface);
@@ -2272,15 +2287,19 @@
       border-radius: 12px;
       width: 100%;
       max-width: 720px;
-      max-height: 92vh;
+      max-height: 92svh;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       padding: 20px;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
-      animation: modalIn 0.14s ease-out;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translate3d(0, 14px, 0) scale(0.96);
+      will-change: transform, opacity;
+      transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease;
     }
-    @keyframes modalIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to   { opacity: 1; transform: translateY(0); }
+    .modal-backdrop.open .modal {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
     }
 
     .modal-header {
@@ -2463,9 +2482,12 @@
       pointer-events: auto;
     }
 
+    .mobile-filter-anchor { display: contents; }
     .mobile-filter-bar { display: none; }
+    .mobile-filters-backdrop { display: none; }
     .mobile-filters-wrap,
     .mobile-filters-inner { display: contents; }
+    .mobile-sidebar-slot { display: none; }
     .controls-footer { display: contents; }
     .mobile-apply-btn { display: none; }
 
@@ -2479,8 +2501,35 @@
         -webkit-overflow-scrolling: touch;
       }
 
-      /* Pinned Top Mobile Filter & Sort Bar (Always stays above the collapsible panel) */
+      /* Anchor container so the pure-GPU overlay drops directly under the pinned Filtreler button */
+      .mobile-filter-anchor {
+        display: block;
+        position: relative;
+        z-index: 40;
+      }
+      .mobile-filters-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 15, 14, 0.34);
+        z-index: 38;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        will-change: opacity;
+        transition: opacity 240ms ease, visibility 0s linear 240ms;
+      }
+      .mobile-filters-backdrop.open {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transition: opacity 240ms ease, visibility 0s linear 0s;
+      }
+
+      /* Pinned Top Mobile Filter & Sort Bar (Always stays above the floating overlay) */
       .mobile-filter-bar {
+        position: relative;
+        z-index: 46;
         display: grid;
         grid-template-columns: auto minmax(0, 1fr);
         align-items: center;
@@ -2500,7 +2549,7 @@
         color: var(--text);
         font-size: 0.8rem;
         font-weight: 600;
-        transition: background 180ms ease, border-color 180ms ease, color 180ms ease, transform 120ms ease;
+        transition: background 240ms ease, border-color 240ms ease, color 240ms ease, transform 140ms ease;
       }
       .mobile-filter-btn.is-open {
         background: var(--primary);
@@ -2532,7 +2581,7 @@
         height: 14px;
         margin-left: 1px;
         will-change: transform;
-        transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+        transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
       }
       .mobile-filter-btn .mf-chev svg { width: 14px; height: 14px; }
       .mobile-filter-btn.is-open .mf-chev { transform: rotate(180deg); }
@@ -2544,47 +2593,66 @@
         justify-content: space-between;
       }
 
-      /* Smooth GPU Accordion for Unified Mobile Filters (opens right BELOW Filtreler button) */
+      /* 100% Pure-GPU Floating Overlay Sheet (ZERO layout push of product cards below -> locked 60/120fps) */
       .mobile-filters-wrap {
-        display: grid;
-        grid-template-rows: 0fr;
+        display: block;
+        position: absolute;
+        top: calc(100% + 2px);
+        left: 0;
+        right: 0;
+        z-index: 45;
+        max-height: min(74svh, 580px);
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+        background: var(--surface);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius);
+        box-shadow: 0 18px 44px rgba(15, 15, 14, 0.20), 0 4px 12px rgba(15, 15, 14, 0.08);
         opacity: 0;
-        transform: translate3d(0, -6px, 0);
+        visibility: hidden;
         pointer-events: none;
-        margin-bottom: 0;
-        will-change: grid-template-rows, opacity, transform;
-        transition: grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1),
-                    opacity 190ms ease,
-                    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
-                    margin-bottom 240ms cubic-bezier(0.22, 1, 0.36, 1);
+        transform-origin: top center;
+        transform: translate3d(0, -12px, 0) scale(0.98);
+        will-change: transform, opacity;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
+                    opacity 240ms ease,
+                    visibility 0s linear 340ms;
       }
       .mobile-filters-wrap.open {
-        grid-template-rows: 1fr;
         opacity: 1;
-        transform: translate3d(0, 0, 0);
+        visibility: visible;
         pointer-events: auto;
-        margin-bottom: 12px;
+        transform: translate3d(0, 0, 0) scale(1);
+        transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
+                    opacity 240ms ease,
+                    visibility 0s linear 0s;
       }
       .mobile-filters-inner {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+      }
+      .mobile-sidebar-slot {
         display: block;
-        overflow: hidden;
+        padding: 0 12px 12px;
       }
-      .mobile-filters-wrap.open .mobile-filters-inner {
-        overflow: visible;
-      }
+      .mobile-sidebar-slot:empty { display: none; }
 
-      /* Clean Aligned Card Inside Mobile Filter Accordion */
+      /* Clean Aligned Card Inside Mobile Filter Overlay */
       .controls {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
+        background: transparent;
+        border: none;
+        border-radius: 0;
         padding: 12px;
         margin-bottom: 0;
         display: flex;
         flex-direction: column;
         align-items: stretch;
         gap: 10px;
-        box-shadow: var(--shadow-card);
+        box-shadow: none;
       }
       .controls .ctrl-divider { display: none; }
       .controls .cselect[data-for="sortFilter"],
@@ -2653,19 +2721,15 @@
         display: none;
         padding: 0;
       }
-      .sidebar.mobile-open:not(.hidden) {
+      .mobile-sidebar-slot .sidebar:not(.hidden) {
         display: block;
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        padding: 12px;
-        margin-bottom: 4px;
-        box-shadow: var(--shadow-card);
-        animation: mobPanelIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        border-top: 1px solid var(--border);
+        padding-top: 10px;
       }
-      @keyframes mobPanelIn {
-        from { opacity: 0; transform: translate3d(0, -6px, 0); }
-        to   { opacity: 1; transform: translate3d(0, 0, 0); }
+      .mobile-sidebar-slot .sidebar .sidebar-header {
+        margin-bottom: 4px;
+        padding-bottom: 6px;
+        border-bottom: none;
       }
       .grid.list-view .card,
       .grid.list-view .card-body { flex-direction: column; align-items: stretch; }
@@ -3720,96 +3784,100 @@
     <!-- Category Ribbon (Custom Nano Banana 3 Icon Slots + Clean SVG Fallback) -->
     <div class="cat-ribbon" id="catRibbon"></div>
 
-    <!-- Pinned Top Mobile Filter & Sort Bar (Visible <= 980px; always stays above the panel) -->
-    <div class="mobile-filter-bar" id="mobileFilterBar">
-      <button class="btn mobile-filter-btn" id="mobileFilterBtn" type="button" aria-expanded="false" aria-controls="mobileFiltersWrap" onclick="toggleMobileFilters()">
-        <span class="ui-ico">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-            <line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/>
-            <circle cx="9" cy="6" r="1.8" fill="currentColor"/><circle cx="15" cy="12" r="1.8" fill="currentColor"/><circle cx="10" cy="18" r="1.8" fill="currentColor"/>
-          </svg>
-        </span>
-        <span>Filtreler</span>
-        <span class="mf-badge" id="mobileFilterBadge" style="display:none">0</span>
-        <span class="mf-chev" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-        </span>
-      </button>
-      <select class="ctrl-select" id="mobileSortMirror" aria-label="Sıralama" onchange="onMobileSortChange(this.value)">
-        <option value="price_asc">En Ucuz Önce</option>
-        <option value="price_desc">En Pahalı Önce</option>
-        <option value="drop_desc">En Çok Düşen (%)</option>
-        <option value="newest">Son Güncellenen</option>
-      </select>
-    </div>
+    <!-- Pinned Top Mobile Filter & Sort Bar + Pure-GPU Floating Overlay -->
+    <div class="mobile-filter-anchor" id="mobileFilterAnchor">
+      <div class="mobile-filters-backdrop" id="mobileFiltersBackdrop" onclick="toggleMobileFilters(false)" aria-hidden="true"></div>
+      <div class="mobile-filter-bar" id="mobileFilterBar">
+        <button class="btn mobile-filter-btn" id="mobileFilterBtn" type="button" aria-expanded="false" aria-controls="mobileFiltersWrap" onclick="toggleMobileFilters()">
+          <span class="ui-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/>
+              <circle cx="9" cy="6" r="1.8" fill="currentColor"/><circle cx="15" cy="12" r="1.8" fill="currentColor"/><circle cx="10" cy="18" r="1.8" fill="currentColor"/>
+            </svg>
+          </span>
+          <span>Filtreler</span>
+          <span class="mf-badge" id="mobileFilterBadge" style="display:none">0</span>
+          <span class="mf-chev" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </span>
+        </button>
+        <select class="ctrl-select" id="mobileSortMirror" aria-label="Sıralama" onchange="onMobileSortChange(this.value)">
+          <option value="price_asc">En Ucuz Önce</option>
+          <option value="price_desc">En Pahalı Önce</option>
+          <option value="drop_desc">En Çok Düşen (%)</option>
+          <option value="newest">Son Güncellenen</option>
+        </select>
+      </div>
 
-    <!-- Compact Single-Row Filter Toolbar (Desktop) / Smooth Collapsible Accordion (Mobile) -->
-    <div class="mobile-filters-wrap" id="mobileFiltersWrap">
-      <div class="mobile-filters-inner">
-        <section class="controls" id="controlsBar">
-          <div class="gender-seg" id="genderSeg" role="group" aria-label="Cinsiyet Filtresi">
-            <button class="gender-btn active" data-gender="all" onclick="setGenderFilter('all')">Tümü</button>
-            <button class="gender-btn" data-gender="women" onclick="setGenderFilter('women')">Kadın</button>
-            <button class="gender-btn" data-gender="men" onclick="setGenderFilter('men')">Erkek</button>
-          </div>
+      <!-- Compact Single-Row Filter Toolbar (Desktop) / Pure-GPU Floating Sheet (Mobile) -->
+      <div class="mobile-filters-wrap" id="mobileFiltersWrap">
+        <div class="mobile-filters-inner">
+          <section class="controls" id="controlsBar">
+            <div class="gender-seg" id="genderSeg" role="group" aria-label="Cinsiyet Filtresi">
+              <button class="gender-btn active" data-gender="all" onclick="setGenderFilter('all')">Tümü</button>
+              <button class="gender-btn" data-gender="women" onclick="setGenderFilter('women')">Kadın</button>
+              <button class="gender-btn" data-gender="men" onclick="setGenderFilter('men')">Erkek</button>
+            </div>
 
-          <select class="ctrl-select" id="siteFilter" aria-label="Mağaza" onchange="onFilterChange()">
-            <option value="">Tüm Mağazalar</option>
-          </select>
+            <select class="ctrl-select" id="siteFilter" aria-label="Mağaza" onchange="onFilterChange()">
+              <option value="">Tüm Mağazalar</option>
+            </select>
 
-          <div class="price-range-group" title="Fiyat Aralığı (TL)">
-            <input type="number" id="minPrice" min="0" step="100" placeholder="Min" aria-label="Minimum Fiyat" onchange="onFilterChange()" />
-            <span class="price-range-sep">–</span>
-            <input type="number" id="maxPrice" min="0" step="100" placeholder="Max" aria-label="Maksimum Fiyat" onchange="onFilterChange()" />
-            <span class="price-range-unit">TL</span>
-          </div>
+            <div class="price-range-group" title="Fiyat Aralığı (TL)">
+              <input type="number" id="minPrice" min="0" step="100" placeholder="Min" aria-label="Minimum Fiyat" onchange="onFilterChange()" />
+              <span class="price-range-sep">–</span>
+              <input type="number" id="maxPrice" min="0" step="100" placeholder="Max" aria-label="Maksimum Fiyat" onchange="onFilterChange()" />
+              <span class="price-range-unit">TL</span>
+            </div>
 
-          <select class="ctrl-select" id="sortFilter" aria-label="Sıralama" onchange="onFilterChange()">
-            <option value="price_asc">En Ucuz Önce</option>
-            <option value="price_desc">En Pahalı Önce</option>
-            <option value="drop_desc">En Çok Düşen (%)</option>
-            <option value="newest">Son Güncellenen</option>
-          </select>
+            <select class="ctrl-select" id="sortFilter" aria-label="Sıralama" onchange="onFilterChange()">
+              <option value="price_asc">En Ucuz Önce</option>
+              <option value="price_desc">En Pahalı Önce</option>
+              <option value="drop_desc">En Çok Düşen (%)</option>
+              <option value="newest">Son Güncellenen</option>
+            </select>
 
-          <span class="ctrl-divider" aria-hidden="true"></span>
+            <span class="ctrl-divider" aria-hidden="true"></span>
 
-          <div class="quick-toggles">
-            <label class="qtoggle on" id="stockOnlyWrap" title="Sadece stoktaki ürünleri göster">
-              <input type="checkbox" id="stockOnly" checked onchange="syncQuickToggleUI(); onFilterChange()" />
-              <span class="qt-dot"></span>
-              <span>Stokta</span>
-            </label>
-            <label class="qtoggle tone-amber" id="atlOnlyWrap" title="Sadece tüm zamanların en düşük fiyatındaki ürünler">
-              <input type="checkbox" id="atlOnly" onchange="syncQuickToggleUI(); onFilterChange()" />
-              <span class="qt-dot"></span>
-              <span>En Düşük</span>
-            </label>
-            <label class="qtoggle tone-green" id="genuineOnlyWrap" title="Emsal piyasa medyanının en az %5 altındaki gerçek indirimler">
-              <input type="checkbox" id="genuineOnly" onchange="syncQuickToggleUI(); onFilterChange()" />
-              <span class="qt-dot"></span>
-              <span>Gerçek Fırsat</span>
-            </label>
-            <label class="qtoggle" id="hideFakeWrap" title="Emsal piyasaya göre şişirilmiş sahte indirimleri gizle">
-              <input type="checkbox" id="hideFakeDeals" onchange="syncQuickToggleUI(); onFilterChange()" />
-              <span class="qt-dot"></span>
-              <span>Sahte Gizle</span>
-            </label>
-          </div>
+            <div class="quick-toggles">
+              <label class="qtoggle on" id="stockOnlyWrap" title="Sadece stoktaki ürünleri göster">
+                <input type="checkbox" id="stockOnly" checked onchange="syncQuickToggleUI(); onFilterChange()" />
+                <span class="qt-dot"></span>
+                <span>Stokta</span>
+              </label>
+              <label class="qtoggle tone-amber" id="atlOnlyWrap" title="Sadece tüm zamanların en düşük fiyatındaki ürünler">
+                <input type="checkbox" id="atlOnly" onchange="syncQuickToggleUI(); onFilterChange()" />
+                <span class="qt-dot"></span>
+                <span>En Düşük</span>
+              </label>
+              <label class="qtoggle tone-green" id="genuineOnlyWrap" title="Emsal piyasa medyanının en az %5 altındaki gerçek indirimler">
+                <input type="checkbox" id="genuineOnly" onchange="syncQuickToggleUI(); onFilterChange()" />
+                <span class="qt-dot"></span>
+                <span>Gerçek Fırsat</span>
+              </label>
+              <label class="qtoggle" id="hideFakeWrap" title="Emsal piyasaya göre şişirilmiş sahte indirimleri gizle">
+                <input type="checkbox" id="hideFakeDeals" onchange="syncQuickToggleUI(); onFilterChange()" />
+                <span class="qt-dot"></span>
+                <span>Sahte Gizle</span>
+              </label>
+            </div>
 
-          <div class="controls-footer">
-            <button class="btn btn-ghost" onclick="resetFilters()" style="margin-left:auto; padding:6px 10px; font-size:0.77rem;">
-              <span class="ui-ico">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-                  <path d="M18 6 6 18M6 6l12 12"/>
-                </svg>
-              </span>
-              <span>Temizle</span>
-            </button>
-            <button class="btn mobile-apply-btn" type="button" onclick="toggleMobileFilters(false)">
-              <span>Sonuçları Gör</span>
-            </button>
-          </div>
-        </section>
+            <div class="controls-footer">
+              <button class="btn btn-ghost" onclick="resetFilters()" style="margin-left:auto; padding:6px 10px; font-size:0.77rem;">
+                <span class="ui-ico">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                    <path d="M18 6 6 18M6 6l12 12"/>
+                  </svg>
+                </span>
+                <span>Temizle</span>
+              </button>
+              <button class="btn mobile-apply-btn" type="button" onclick="toggleMobileFilters(false)">
+                <span>Sonuçları Gör</span>
+              </button>
+            </div>
+          </section>
+          <div class="mobile-sidebar-slot" id="mobileSidebarSlot"></div>
+        </div>
       </div>
     </div>
 
@@ -4356,9 +4424,33 @@
     function toggleTheme() {
       const root = document.documentElement;
       const next = isDarkTheme() ? "light" : "dark";
-      // Isolate non-icon transitions for 1 frame so iOS Safari never drops frames on the moon<->sun GPU morph
+      const toDark = next === "dark";
+      const btn = document.getElementById("themeToggleBtn");
+      // Run moon<->sun morph via Web Animations API on the GPU compositor thread so
+      // heavy full-page theme repaint on iOS Safari & Android Chrome NEVER drops frames
+      if (btn && !_prefersReducedMotion() && typeof btn.animate === "function") {
+        const moon = btn.querySelector(".theme-ico-moon");
+        const sun = btn.querySelector(".theme-ico-sun");
+        const opts = { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" };
+        if (moon) {
+          moon.animate(
+            toDark
+              ? [{ opacity: 1, transform: "translate3d(0,0,0) rotate(0deg) scale(1)" }, { opacity: 0, transform: "translate3d(0,0,0) rotate(90deg) scale(0.45)" }]
+              : [{ opacity: 0, transform: "translate3d(0,0,0) rotate(90deg) scale(0.45)" }, { opacity: 1, transform: "translate3d(0,0,0) rotate(0deg) scale(1)" }],
+            opts
+          );
+        }
+        if (sun) {
+          sun.animate(
+            toDark
+              ? [{ opacity: 0, transform: "translate3d(0,0,0) rotate(-90deg) scale(0.45)" }, { opacity: 1, transform: "translate3d(0,0,0) rotate(0deg) scale(1)" }]
+              : [{ opacity: 1, transform: "translate3d(0,0,0) rotate(0deg) scale(1)" }, { opacity: 0, transform: "translate3d(0,0,0) rotate(-90deg) scale(0.45)" }],
+            opts
+          );
+        }
+      }
       root.classList.add("theme-switching");
-      if (next === "dark") {
+      if (toDark) {
         root.setAttribute("data-theme", "dark");
       } else {
         root.removeAttribute("data-theme");
@@ -5018,25 +5110,50 @@
           document.getElementById("sortFilter").value = "price_asc";
         }
         document.getElementById("siteFilter").value = "";
-        requestAnimationFrame(() => {
+        // Give mobile GPU 120ms to visibly glide the tab pill before heavy grid/ribbon DOM swap
+        const delayMs = window.innerWidth <= 980 ? 120 : 0;
+        setTimeout(() => {
           populateDropdowns();
           renderCategoryRibbon();
           runSearch();
-        });
+        }, delayMs);
       }
     }
+
+    function _syncSidebarPlacement(openMobile) {
+      const sidebar = document.getElementById("pcSidebar");
+      const slot = document.getElementById("mobileSidebarSlot");
+      const workspace = document.querySelector(".workspace");
+      if (!sidebar || !slot || !workspace) return;
+      if (window.innerWidth <= 980 && openMobile) {
+        if (sidebar.parentElement !== slot) slot.appendChild(sidebar);
+      } else {
+        if (sidebar.parentElement !== workspace) workspace.insertBefore(sidebar, workspace.firstChild);
+      }
+    }
+
+    window.addEventListener("resize", () => {
+      if (window.innerWidth > 980) {
+        toggleMobileFilters(false);
+        _syncSidebarPlacement(false);
+      }
+    });
 
     function toggleMobileFilters(forceState) {
       const wrap = document.getElementById("mobileFiltersWrap");
       const btn = document.getElementById("mobileFilterBtn");
-      const sidebar = document.getElementById("pcSidebar");
+      const backdrop = document.getElementById("mobileFiltersBackdrop");
       if (!wrap || !btn) return;
       const next = typeof forceState === "boolean" ? forceState : !wrap.classList.contains("open");
+      if (next) _syncSidebarPlacement(true);
       wrap.classList.toggle("open", next);
       btn.classList.toggle("is-open", next);
       btn.setAttribute("aria-expanded", String(next));
-      if (sidebar) {
-        sidebar.classList.toggle("mobile-open", next && !sidebar.classList.contains("hidden"));
+      if (backdrop) backdrop.classList.toggle("open", next);
+      if (!next) {
+        setTimeout(() => {
+          if (!wrap.classList.contains("open")) _syncSidebarPlacement(false);
+        }, 350);
       }
     }
 
@@ -5604,13 +5721,13 @@
               el.style.transition = "none";
               el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
               requestAnimationFrame(() => {
-                el.style.transition = "transform 240ms cubic-bezier(0.22, 1, 0.36, 1)";
+                el.style.transition = "transform 340ms cubic-bezier(0.22, 1, 0.36, 1)";
                 el.style.transform = "";
-                setTimeout(() => { el.style.transition = ""; }, 260);
+                setTimeout(() => { el.style.transition = ""; }, 360);
               });
             }
           });
-        }, 185);
+        }, 300);
         return;
       }
 
