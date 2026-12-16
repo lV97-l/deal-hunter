@@ -895,11 +895,11 @@
       pointer-events: none;
       z-index: 0;
       opacity: 0;
-      will-change: transform, width;
+      transform-origin: left center;
+      will-change: transform;
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
-      contain: layout style;
-      transition: transform 420ms cubic-bezier(0.32, 0.72, 0, 1), width 420ms cubic-bezier(0.32, 0.72, 0, 1), opacity 200ms ease;
+      transition: opacity 160ms ease;
     }
     .tab-glide-pill.ready { opacity: 1; }
 
@@ -1006,13 +1006,11 @@
       pointer-events: none;
       z-index: 0;
       opacity: 0;
-      will-change: transform, width, height;
+      transform-origin: left top;
+      will-change: transform;
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
-      transition: transform 420ms cubic-bezier(0.32, 0.72, 0, 1),
-                  width 420ms cubic-bezier(0.32, 0.72, 0, 1),
-                  height 420ms cubic-bezier(0.32, 0.72, 0, 1),
-                  opacity 180ms ease;
+      transition: opacity 160ms ease;
     }
     .cat-glide-pill.ready { opacity: 1; }
 
@@ -1577,10 +1575,11 @@
       pointer-events: none;
       z-index: 0;
       opacity: 0;
-      will-change: transform, width;
+      transform-origin: left center;
+      will-change: transform;
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
-      transition: transform 420ms cubic-bezier(0.32, 0.72, 0, 1), width 420ms cubic-bezier(0.32, 0.72, 0, 1), opacity 180ms ease;
+      transition: opacity 160ms ease;
     }
     .pcb-seg .seg-glide-pill { border-radius: 6px; }
     .seg-glide-pill.ready { opacity: 1; }
@@ -4341,7 +4340,49 @@
 
     const _prefersReducedMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    function updateTabGlidePill() {
+    function _glidePillTo(pill, x, y, w, h, instant = false) {
+      if (!pill) return;
+      const hadPos = pill.classList.contains("ready") && pill.dataset.gx !== undefined;
+      let fromRect = null;
+      if (hadPos && !instant && !_prefersReducedMotion() && typeof pill.animate === "function") {
+        fromRect = pill.getBoundingClientRect();
+      }
+      if (pill._glideAnim) {
+        try { pill._glideAnim.cancel(); } catch {}
+        pill._glideAnim = null;
+      }
+      pill.style.left = `${x}px`;
+      if (y !== null) pill.style.top = `${y}px`;
+      pill.style.width = `${w}px`;
+      if (h !== null) pill.style.height = `${h}px`;
+      pill.style.transform = "translate3d(0, 0, 0)";
+      pill.dataset.gx = String(x);
+      pill.dataset.gw = String(w);
+      pill.classList.add("ready");
+
+      if (fromRect && fromRect.width > 0) {
+        const toRect = pill.getBoundingClientRect();
+        const dx = fromRect.left - toRect.left;
+        const dy = fromRect.top - toRect.top;
+        const sx = toRect.width > 0 ? (fromRect.width / toRect.width) : 1;
+        if (Math.abs(dx) > 1 || Math.abs(dy) > 1 || Math.abs(sx - 1) > 0.02) {
+          pill._glideAnim = pill.animate(
+            [
+              { transform: `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scaleX(${sx.toFixed(4)})` },
+              { transform: "translate3d(0, 0, 0) scaleX(1)" },
+            ],
+            {
+              duration: 420,
+              easing: "cubic-bezier(0.32, 0.72, 0, 1)",
+              fill: "none",
+            }
+          );
+          pill._glideAnim.onfinish = () => { pill._glideAnim = null; };
+        }
+      }
+    }
+
+    function updateTabGlidePill(instant = false) {
       const nav = document.getElementById("mainTabs");
       const pill = document.getElementById("tabGlidePill");
       if (!nav || !pill) return;
@@ -4355,9 +4396,7 @@
         return;
       }
       nav.classList.add("has-glide");
-      pill.style.width = `${active.offsetWidth}px`;
-      pill.style.transform = `translate3d(${active.offsetLeft}px, 0, 0)`;
-      pill.classList.add("ready");
+      _glidePillTo(pill, active.offsetLeft, null, active.offsetWidth, null, instant);
     }
 
     let _lastResultCount = null;
@@ -4426,7 +4465,7 @@
       window.addEventListener("resize", () => requestAnimationFrame(updateAllSegmentedGlides), { passive: true });
     })();
 
-    function _syncSegGlide(containerId, btnSelector) {
+    function _syncSegGlide(containerId, btnSelector, instant = false) {
       const box = document.getElementById(containerId);
       if (!box || box.offsetParent === null) return;
       let pill = box.querySelector(":scope > .seg-glide-pill");
@@ -4435,13 +4474,12 @@
         pill.className = "seg-glide-pill";
         pill.setAttribute("aria-hidden", "true");
         box.prepend(pill);
+        instant = true;
       }
       const active = box.querySelector(btnSelector + ".active");
       if (!active) return;
       box.classList.add("has-glide");
-      pill.style.width = `${active.offsetWidth}px`;
-      pill.style.transform = `translate3d(${active.offsetLeft}px, 0, 0)`;
-      pill.classList.add("ready");
+      _glidePillTo(pill, active.offsetLeft, null, active.offsetWidth, null, instant);
     }
 
     function updateCategoryGlidePill(instant = false) {
@@ -4462,15 +4500,7 @@
         instant = true;
       }
       ribbon.classList.add("has-glide");
-      if (instant) pill.style.transition = "none";
-      pill.style.width = `${active.offsetWidth}px`;
-      pill.style.height = `${active.offsetHeight}px`;
-      pill.style.transform = `translate3d(${active.offsetLeft}px, ${active.offsetTop}px, 0)`;
-      pill.classList.add("ready");
-      if (instant) {
-        void pill.offsetWidth;
-        pill.style.transition = "";
-      }
+      _glidePillTo(pill, active.offsetLeft, active.offsetTop, active.offsetWidth, active.offsetHeight, instant);
     }
 
     function updateAllSegmentedGlides() {
