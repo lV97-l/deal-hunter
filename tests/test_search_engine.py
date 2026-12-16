@@ -1062,6 +1062,19 @@ def test_blocked_gaminggen_images_resolve_from_clean_stores() -> None:
     assert gg_unique.image_url is None
 
 
+def test_fuzzy_search_and_suggest_handles_typos_and_compounds() -> None:
+    from web.engine import _expand_query_tokens
+
+    toks, changed = _expand_query_tokens("rtx5060")
+    assert toks == ["rtx", "5060"] and changed is True
+
+    toks2, changed2 = _expand_query_tokens("nvida anakrt")
+    assert toks2 == ["nvidia", "anakart"] and changed2 is True
+
+    toks3, changed3 = _expand_query_tokens("oversze tisrot")
+    assert toks3 == ["oversize", "tisort"] and changed3 is True
+
+
 
 
 

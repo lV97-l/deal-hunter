@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import difflib
 import gzip
 import json
 import os
@@ -505,6 +506,107 @@ def _resolve_blocked_store_images(indexed: list[IndexedProduct]) -> int:
     return matched
 
 
+_TYPO_ALIASES: dict[str, str] = {
+    "nvida": "nvidia",
+    "nvdia": "nvidia",
+    "nvidea": "nvidia",
+    "geforse": "geforce",
+    "geforcr": "geforce",
+    "ryzn": "ryzen",
+    "ryzn5": "ryzen 5",
+    "ryzn7": "ryzen 7",
+    "itnel": "intel",
+    "ekrankarti": "ekran karti",
+    "ekrankartı": "ekran karti",
+    "anakrt": "anakart",
+    "ankart": "anakart",
+    "islmci": "islemci",
+    "islemci": "islemci",
+    "leptop": "laptop",
+    "laptoop": "laptop",
+    "notbook": "notebook",
+    "notebok": "notebook",
+    "monitr": "monitor",
+    "klvye": "klavye",
+    "tisrot": "tisort",
+    "tishirt": "tisort",
+    "tshirt": "tisort",
+    "t-shirt": "tisort",
+    "sweatshrt": "sweatshirt",
+    "swetshirt": "sweatshirt",
+    "sweat": "sweatshirt",
+    "pantlon": "pantolon",
+    "pantoln": "pantolon",
+    "ayakkbi": "ayakkabi",
+    "ayakabi": "ayakkabi",
+    "ayakkab": "ayakkabi",
+    "kazk": "kazak",
+    "cekt": "ceket",
+    "blazr": "blazer",
+    "gomlk": "gomlek",
+    "elbse": "elbise",
+    "esofman": "esofman",
+    "eşofmn": "esofman",
+    "oversze": "oversize",
+    "ovrsz": "oversize",
+}
+_COMPOUND_GPU_RE = re.compile(r"^(rtx|gtx|rx)(\d{3,4})$")
+
+_POPULAR_SEARCHES: dict[str, list[str]] = {
+    "pc": [
+        "RTX 5060",
+        "RTX 5070",
+        "Ryzen 7500F",
+        "7800X3D",
+        "32GB DDR5",
+        "1TB SSD",
+        "B650 Anakart",
+        "RTX 4060 Laptop",
+    ],
+    "fashion": [
+        "Oversize Tişört",
+        "Keten Gömlek",
+        "Blazer Ceket",
+        "Sweatshirt",
+        "Jean Pantolon",
+        "Triko Kazak",
+        "Elbise",
+        "Ayakkabı",
+    ],
+    "all": [
+        "RTX 5060",
+        "RTX 5070",
+        "Ryzen 7500F",
+        "Oversize Tişört",
+        "Blazer Ceket",
+        "32GB DDR5",
+        "1TB SSD",
+        "Sweatshirt",
+    ],
+}
+
+
+def _expand_query_tokens(raw_q: str) -> tuple[list[str], bool]:
+    """Normalize query, apply typo aliases, and split compound tokens like rtx5060 -> rtx 5060."""
+    raw_tokens = [t for t in normalize_text(raw_q).split() if t]
+    out: list[str] = []
+    changed = False
+    for tok in raw_tokens:
+        if tok in _TYPO_ALIASES:
+            rep = _TYPO_ALIASES[tok]
+            out.extend(rep.split())
+            if rep != tok:
+                changed = True
+            continue
+        m = _COMPOUND_GPU_RE.match(tok)
+        if m:
+            out.extend([m.group(1), m.group(2)])
+            changed = True
+            continue
+        out.append(tok)
+    return out, changed
+
+
 class SearchEngine:
     """Unified in-memory search index across local + GitHub Deal Hunter SQLite databases."""
 
@@ -534,6 +636,8 @@ class SearchEngine:
         self._by_key: dict[str, IndexedProduct] = {}
         self._known_image_urls: set[str] = set()
         self._peer_groups: dict[str, list[IndexedProduct]] = {}
+        self._vocab_by_domain: dict[str, list[str]] = {"all": [], "pc": [], "fashion": []}
+        self._vocab_sets: dict[str, set[str]] = {"all": set(), "pc": set(), "fashion": set()}
         self._mtimes: tuple[float, float] = (-1.0, -1.0)
         self._last_reload_at: float = 0.0
         self._min_reload_interval: float = 15.0
@@ -795,11 +899,27 @@ class SearchEngine:
             _resolve_blocked_store_images(indexed)
 
             known_imgs = {p.image_url for p in indexed if p.image_url}
+            vocab_counts: dict[str, dict[str, int]] = {"all": {}, "pc": {}, "fashion": {}}
+            for p in indexed:
+                dom_key = p.domain if p.domain in ("pc", "fashion") else "pc"
+                seen_w = set(p.search_blob.split())
+                for w in seen_w:
+                    if len(w) < 3 or len(w) > 24:
+                        continue
+                    vocab_counts["all"][w] = vocab_counts["all"].get(w, 0) + 1
+                    vocab_counts[dom_key][w] = vocab_counts[dom_key].get(w, 0) + 1
+            vocab_lists = {
+                dk: [w for w, c in sorted(vc.items(), key=lambda kv: -kv[1]) if c >= 2][:4500]
+                for dk, vc in vocab_counts.items()
+            }
+            vocab_sets = {dk: set(vl) for dk, vl in vocab_lists.items()}
             with self._index_lock:
                 self._products = indexed
                 self._by_key = by_key
                 self._known_image_urls = known_imgs
                 self._peer_groups = peer_groups
+                self._vocab_by_domain = vocab_lists
+                self._vocab_sets = vocab_sets
                 self._mtimes = mtimes
                 self._last_reload_at = time.monotonic()
 
@@ -1018,7 +1138,8 @@ class SearchEngine:
         spec_filters: dict[str, list[str]] | None = None,
     ) -> dict[str, Any]:
         self.reload_if_changed()
-        tokens = [t for t in normalize_text(q).split() if t]
+        raw_norm_tokens = [t for t in normalize_text(q).split() if t]
+        tokens, alias_changed = _expand_query_tokens(q)
         site_low = site.strip().lower()
         cat_norm = normalize_text(category)
 
@@ -1031,35 +1152,63 @@ class SearchEngine:
 
         with self._index_lock:
             pool = list(self._products)
+            dom_vocab = list(self._vocab_by_domain.get(domain if domain in ("pc", "fashion") else "all", []))
+            dom_vset = self._vocab_sets.get(domain if domain in ("pc", "fashion") else "all", set())
 
-        # Base-filtered pool (everything except spec_filters) for disjunctive facet counts
-        base_matched: list[IndexedProduct] = []
-        for p in pool:
-            if domain in ("pc", "fashion") and p.domain != domain:
-                continue
-            if gender in ("women", "men") and p.domain == "fashion" and p.gender != gender:
-                continue
-            if in_stock_only and not p.in_stock:
-                continue
-            if deals_only and p.drop_pct < 5.0:
-                continue
-            if hide_fake_deals and p.market_check and p.market_check.get("status") == "fake":
-                continue
-            if atl_only and not p.is_all_time_low:
-                continue
-            if genuine_only and (not p.market_check or p.market_check.get("status") != "genuine"):
-                continue
-            if site_low and p.site != site_low:
-                continue
-            if cat_norm and normalize_text(p.category) != cat_norm:
-                continue
-            if min_price is not None and p.current_price < min_price:
-                continue
-            if max_price is not None and p.current_price > max_price:
-                continue
-            if tokens and not all(tok in p.search_blob for tok in tokens):
-                continue
-            base_matched.append(p)
+        def _filter_pool(tok_list: list[str]) -> list[IndexedProduct]:
+            out: list[IndexedProduct] = []
+            for p in pool:
+                if domain in ("pc", "fashion") and p.domain != domain:
+                    continue
+                if gender in ("women", "men") and p.domain == "fashion" and p.gender != gender:
+                    continue
+                if in_stock_only and not p.in_stock:
+                    continue
+                if deals_only and p.drop_pct < 5.0:
+                    continue
+                if hide_fake_deals and p.market_check and p.market_check.get("status") == "fake":
+                    continue
+                if atl_only and not p.is_all_time_low:
+                    continue
+                if genuine_only and (not p.market_check or p.market_check.get("status") != "genuine"):
+                    continue
+                if site_low and p.site != site_low:
+                    continue
+                if cat_norm and normalize_text(p.category) != cat_norm:
+                    continue
+                if min_price is not None and p.current_price < min_price:
+                    continue
+                if max_price is not None and p.current_price > max_price:
+                    continue
+                if tok_list and not all(tok in p.search_blob for tok in tok_list):
+                    continue
+                out.append(p)
+            return out
+
+        base_matched = _filter_pool(tokens)
+        corrected_query: str | None = " ".join(tokens) if (alias_changed and base_matched and tokens != raw_norm_tokens) else None
+
+        # Smart fuzzy fallback when exact search yields 0 results
+        if tokens and not base_matched and dom_vocab:
+            fuzzy_tokens: list[str] = []
+            did_fix = False
+            for tok in tokens:
+                if tok in dom_vset or len(tok) < 3 or tok.isdigit():
+                    fuzzy_tokens.append(tok)
+                    continue
+                cutoff = 0.72 if len(tok) >= 5 else 0.75
+                hits = difflib.get_close_matches(tok, dom_vocab, n=1, cutoff=cutoff)
+                if hits:
+                    fuzzy_tokens.append(hits[0])
+                    if hits[0] != tok:
+                        did_fix = True
+                else:
+                    fuzzy_tokens.append(tok)
+            if did_fix:
+                fuzzy_res = _filter_pool(fuzzy_tokens)
+                if fuzzy_res:
+                    base_matched = fuzzy_res
+                    corrected_query = " ".join(fuzzy_tokens)
 
         def _matches_specs(prod: IndexedProduct, ignore_key: str | None = None) -> bool:
             for fk, allowed in active_specs.items():
@@ -1120,7 +1269,81 @@ class SearchEngine:
             "total_pages": max(1, (total + page_size - 1) // page_size),
             "items": serialized,
             "facets": facets,
+            "corrected_query": corrected_query,
         }
+
+    def suggest(self, q: str = "", domain: str = "all", limit: int = 8) -> dict[str, Any]:
+        """Return popular searches when empty, or smart fuzzy-tolerant suggestions while typing."""
+        self.reload_if_changed()
+        dom = domain if domain in ("pc", "fashion") else "all"
+        popular = list(_POPULAR_SEARCHES.get(dom, _POPULAR_SEARCHES["all"]))[:limit]
+        raw = (q or "").strip()
+        if not raw:
+            return {"popular": popular, "suggestions": [{"text": t, "kind": "popular"} for t in popular]}
+
+        tokens, _ = _expand_query_tokens(raw)
+        with self._index_lock:
+            pool = list(self._products)
+            dom_vocab = list(self._vocab_by_domain.get(dom, []))
+            dom_vset = self._vocab_sets.get(dom, set())
+
+        effective_tokens: list[str] = []
+        for tok in tokens:
+            if tok in dom_vset or len(tok) < 3 or tok.isdigit():
+                effective_tokens.append(tok)
+            else:
+                hits = difflib.get_close_matches(tok, dom_vocab, n=1, cutoff=0.72)
+                effective_tokens.append(hits[0] if hits else tok)
+
+        suggestions: list[dict[str, str]] = []
+        seen: set[str] = set()
+
+        def _add(text: str, kind: str) -> None:
+            key = normalize_text(text)
+            if not key or key in seen:
+                return
+            seen.add(key)
+            suggestions.append({"text": text, "kind": kind})
+
+        for pop in popular:
+            pn = normalize_text(pop)
+            if all(t in pn for t in effective_tokens):
+                _add(pop, "popular")
+
+        cat_counts: dict[str, int] = {}
+        brand_counts: dict[str, int] = {}
+        gpu_counts: dict[str, int] = {}
+        top_titles: list[str] = []
+        for p in pool:
+            if dom in ("pc", "fashion") and p.domain != dom:
+                continue
+            if not p.in_stock:
+                continue
+            if all(t in p.search_blob for t in effective_tokens):
+                if p.category:
+                    cat_counts[p.category] = cat_counts.get(p.category, 0) + 1
+                br = p.specs.get("brand")
+                if br:
+                    brand_counts[br] = brand_counts.get(br, 0) + 1
+                gm = p.specs.get("gpu_model")
+                if gm:
+                    gpu_counts[gm] = gpu_counts.get(gm, 0) + 1
+                if len(top_titles) < 12:
+                    top_titles.append(p.title)
+
+        for gm, _ in sorted(gpu_counts.items(), key=lambda kv: -kv[1])[:3]:
+            _add(gm, "model")
+        for br, _ in sorted(brand_counts.items(), key=lambda kv: -kv[1])[:2]:
+            _add(br, "brand")
+        for cat, _ in sorted(cat_counts.items(), key=lambda kv: -kv[1])[:2]:
+            _add(cat, "category")
+        for t in top_titles:
+            if len(suggestions) >= limit:
+                break
+            short_t = t[:54].rstrip()
+            _add(short_t, "product")
+
+        return {"popular": popular, "suggestions": suggestions[:limit]}
 
     def get_price_history(self, site: str, external_id: str) -> dict[str, Any] | None:
         self.reload_if_changed()

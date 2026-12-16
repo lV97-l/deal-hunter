@@ -226,12 +226,262 @@
       border-radius: inherit;
     }
 
-    /* Law of Similarity: dotted underline exclusively for explanatory hover tooltips */
+    /* Status badges remain clean without dotted underlines */
     .status-strip .badge[title] {
-      text-decoration: underline dotted currentColor;
-      text-underline-offset: 2px;
       cursor: help;
     }
+
+    /* Dark Mode Logo Visibility Backing (transparent in Light Mode, warm light pill in Dark Mode) */
+    :root[data-theme="dark"] .brand-icon.has-img {
+      background: #f2f0eb;
+      border-radius: 10px;
+      padding: 4px 7px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.34);
+    }
+
+    /* Custom Editorial Select Dropdown (replaces jarring native OS select menu) */
+    select.cselect-native {
+      position: absolute !important;
+      width: 1px !important;
+      height: 1px !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      min-width: 0 !important;
+    }
+    .cselect-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+    .cselect-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 152px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-pill);
+      padding: 6px 12px 6px 14px;
+      font-size: 0.79rem;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+    }
+    .cselect-btn:hover { border-color: var(--border-hover); background: var(--surface-2); }
+    .cselect-wrap.open .cselect-btn {
+      border-color: var(--border-hover);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 8%, transparent);
+    }
+    .cselect-btn .cs-chev {
+      width: 13px;
+      height: 13px;
+      color: var(--muted);
+      flex-shrink: 0;
+      transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .cselect-wrap.open .cselect-btn .cs-chev { transform: rotate(180deg); }
+    .cselect-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      min-width: 100%;
+      width: max-content;
+      max-width: 260px;
+      max-height: 290px;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 5px;
+      box-shadow: 0 12px 32px rgba(20, 20, 19, 0.14), 0 2px 6px rgba(20, 20, 19, 0.06);
+      z-index: 90;
+      transform-origin: top left;
+      opacity: 0;
+      transform: scale(0.96) translateY(-4px);
+      pointer-events: none;
+      transition: opacity 140ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    :root[data-theme="dark"] .cselect-menu {
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+    }
+    .cselect-wrap.open .cselect-menu {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      pointer-events: auto;
+    }
+    .cselect-opt {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      color: var(--text-2);
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 0.79rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: background 110ms ease, color 110ms ease;
+    }
+    .cselect-opt:hover { background: var(--surface-2); color: var(--text); }
+    .cselect-opt.active {
+      background: var(--surface-2);
+      color: var(--text);
+      font-weight: 700;
+    }
+    .cselect-opt.active::after {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      flex-shrink: 0;
+    }
+
+    /* Search Suggestions & Autocomplete Dropdown */
+    .search-suggest-dd {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 8px;
+      box-shadow: 0 14px 36px rgba(20, 20, 19, 0.14), 0 2px 6px rgba(20, 20, 19, 0.05);
+      z-index: 120;
+      transform-origin: top center;
+      opacity: 0;
+      transform: scale(0.97) translateY(-4px);
+      pointer-events: none;
+      transition: opacity 140ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    :root[data-theme="dark"] .search-suggest-dd {
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+    }
+    .search-suggest-dd.open {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      pointer-events: auto;
+    }
+    .suggest-head {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      padding: 4px 8px 6px;
+    }
+    .suggest-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 2px 6px 4px;
+    }
+    .suggest-chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-2);
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      font-size: 0.77rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+    }
+    .suggest-chip:hover {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-ink);
+    }
+    .suggest-row {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      color: var(--text-2);
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 0.81rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: background 110ms ease, color 110ms ease;
+    }
+    .suggest-row:hover, .suggest-row.kb-focus {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+    .suggest-kind {
+      font-size: 0.66rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
+    }
+    .did-you-mean {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--text-2);
+    }
+    .did-you-mean.show { display: flex; }
+    .did-you-mean strong { color: var(--text); }
+
+    /* Topbar Legal / Info Popover */
+    .info-menu-wrap { position: relative; flex-shrink: 0; }
+    .info-menu-dd {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      min-width: 214px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 6px;
+      box-shadow: 0 12px 32px rgba(20, 20, 19, 0.14);
+      z-index: 120;
+      transform-origin: top right;
+      opacity: 0;
+      transform: scale(0.95) translateY(-4px);
+      pointer-events: none;
+      transition: opacity 140ms ease, transform 170ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .info-menu-wrap.open .info-menu-dd {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      pointer-events: auto;
+    }
+    .info-menu-dd a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-2);
+      transition: background 120ms ease, color 120ms ease;
+    }
+    .info-menu-dd a:hover { background: var(--surface-2); color: var(--text); }
 
     /* Editorial Legal Footer */
     .site-footer {
@@ -836,7 +1086,7 @@
       transition: border-color 0.14s ease, box-shadow 0.14s ease;
     }
     .ctrl-select:hover { border-color: var(--border-hover); }
-    .ctrl-select:focus { border-color: var(--primary); }
+    .ctrl-select:focus { border-color: var(--border-hover); }
 
     .price-range-group {
       display: inline-flex;
@@ -846,10 +1096,13 @@
       border-radius: var(--radius-pill);
       padding: 0 10px;
       gap: 4px;
-      transition: border-color 0.14s ease;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
     }
     .price-range-group:hover { border-color: var(--border-hover); }
-    .price-range-group:focus-within { border-color: var(--primary); }
+    .price-range-group:focus-within {
+      border-color: var(--border-hover);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 8%, transparent);
+    }
     .price-range-group input[type="number"] {
       width: 78px;
       background: transparent;
@@ -1153,6 +1406,10 @@
       z-index: 3000;
       will-change: transform, opacity;
     }
+    .arc-fly-dot.tone-undo {
+      background: var(--green);
+      box-shadow: 0 2px 10px color-mix(in srgb, var(--green) 55%, transparent);
+    }
     @keyframes pillPop {
       0%   { transform: scale(1); }
       45%  { transform: scale(1.28); }
@@ -1160,12 +1417,26 @@
     }
     .pill.pop { animation: pillPop 260ms cubic-bezier(0.22, 1, 0.36, 1); }
 
-    /* Icon Morphing (300ms smooth rotate/scale morph) */
+    /* Snappy Theme Icon Morphing (130ms fast spring) */
     #themeToggleBtn svg {
-      transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+      transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1), opacity 110ms ease;
     }
     #themeToggleBtn.morphing svg {
-      transform: rotate(90deg) scale(0.72);
+      transform: rotate(75deg) scale(0.76);
+    }
+
+    /* Smooth Kart <-> Liste View Switch */
+    .view-toggle { position: relative; }
+    .view-toggle .view-btn { position: relative; z-index: 1; }
+    .view-toggle.has-glide .view-btn.active {
+      background: transparent !important;
+      border-color: transparent !important;
+      color: var(--primary-ink) !important;
+    }
+    .grid.view-switching {
+      opacity: 0;
+      transform: translateY(5px) scale(0.992);
+      transition: opacity 130ms ease, transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     /* Liquid Bookmark Fill (rising wave clip-path) */
@@ -3130,11 +3401,22 @@
             <path d="M18 6 6 18M6 6l12 12"/>
           </svg>
         </button>
-        <span class="kbd-hint">/</span>
+        <div class="search-suggest-dd" id="searchSuggestDd" role="listbox" aria-label="Önerilen aramalar"></div>
       </div>
 
       <div class="sync-box">
         <button class="theme-toggle-btn" id="themeToggleBtn" type="button" onclick="toggleTheme()" title="Tema değiştir" aria-label="Açık / koyu tema değiştir"></button>
+        <div class="info-menu-wrap" id="infoMenuWrap">
+          <button class="theme-toggle-btn" id="infoMenuBtn" type="button" onclick="toggleInfoMenu(event)" title="Gizlilik &amp; Koşullar" aria-label="Gizlilik ve Kullanım Koşulları" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
+            </svg>
+          </button>
+          <div class="info-menu-dd" id="infoMenuDd">
+            <a href="/gizlilik"><span>Gizlilik &amp; Çerez Politikası</span><span>&rsaquo;</span></a>
+            <a href="/kullanim-kosullari"><span>Kullanım Koşulları</span><span>&rsaquo;</span></a>
+          </div>
+        </div>
         <div class="sync-status" id="syncStatus">
           <span class="dot" id="syncDot"></span>
           <span id="syncText">Yükleniyor...</span>
@@ -3203,7 +3485,7 @@
         </button>
       </nav>
 
-      <div class="view-toggle" title="Görünüm Modu">
+      <div class="view-toggle" id="viewToggle" title="Görünüm Modu">
         <button class="view-btn active" id="viewGridBtn" onclick="setViewMode('grid')">
           <span class="ui-ico">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
@@ -3319,6 +3601,7 @@
           <div id="pageInfo" class="mono"></div>
         </div>
 
+        <div class="did-you-mean" id="didYouMeanBar"></div>
         <div class="active-pills" id="activePills"></div>
 
         <main id="grid" class="grid"></main>
@@ -3644,7 +3927,7 @@
         btn.textContent = "Geri Al";
         btn.onclick = () => {
           el.classList.remove("show");
-          onUndo();
+          onUndo(btn);
         };
         el.appendChild(btn);
       }
@@ -3759,6 +4042,7 @@
 
     function updateAllSegmentedGlides() {
       updateTabGlidePill();
+      _syncSegGlide("viewToggle", ".view-btn");
       _syncSegGlide("genderSeg", ".gender-btn");
       _syncSegGlide("pcbCpuBrandSeg", ".pcb-seg-btn");
       _syncSegGlide("pcbGpuBrandSeg", ".pcb-seg-btn");
@@ -3834,7 +4118,7 @@
       const btn = document.getElementById("themeToggleBtn");
       if (btn && !_prefersReducedMotion()) {
         btn.classList.add("morphing");
-        setTimeout(() => btn.classList.remove("morphing"), 280);
+        setTimeout(() => btn.classList.remove("morphing"), 130);
       }
       const next = isDarkTheme() ? "light" : "dark";
       if (next === "dark") {
@@ -3983,12 +4267,160 @@
     }
 
     function setViewMode(mode) {
+      const changed = state.view !== mode;
       state.view = mode;
       localStorage.setItem("dh_view", mode);
       document.getElementById("viewGridBtn").classList.toggle("active", mode === "grid");
       document.getElementById("viewListBtn").classList.toggle("active", mode === "list");
-      document.getElementById("grid").classList.toggle("list-view", mode === "list");
+      requestAnimationFrame(() => _syncSegGlide("viewToggle", ".view-btn"));
+      const grid = document.getElementById("grid");
+      if (!changed || _prefersReducedMotion()) {
+        grid.classList.toggle("list-view", mode === "list");
+        return;
+      }
+      grid.classList.add("view-switching");
+      setTimeout(() => {
+        grid.classList.toggle("list-view", mode === "list");
+        requestAnimationFrame(() => grid.classList.remove("view-switching"));
+      }, 125);
     }
+
+    function toggleInfoMenu(e) {
+      if (e) e.stopPropagation();
+      const wrap = document.getElementById("infoMenuWrap");
+      const btn = document.getElementById("infoMenuBtn");
+      if (!wrap) return;
+      const open = wrap.classList.toggle("open");
+      if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+
+    // Custom Editorial Select Dropdown Controller (replaces native OS select menu)
+    const _cselectMap = new Map();
+    function initCustomSelect(selectId) {
+      const sel = document.getElementById(selectId);
+      if (!sel || _cselectMap.has(selectId)) return;
+      const wrap = document.createElement("div");
+      wrap.className = "cselect-wrap";
+      sel.parentNode.insertBefore(wrap, sel);
+      wrap.appendChild(sel);
+      sel.classList.add("cselect-native");
+      sel.setAttribute("tabindex", "-1");
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cselect-btn";
+      btn.setAttribute("aria-haspopup", "listbox");
+      btn.setAttribute("aria-expanded", "false");
+      btn.innerHTML = `<span class="cs-lbl"></span><svg class="cs-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
+
+      const menu = document.createElement("div");
+      menu.className = "cselect-menu";
+      menu.setAttribute("role", "listbox");
+
+      wrap.appendChild(btn);
+      wrap.appendChild(menu);
+
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const willOpen = !wrap.classList.contains("open");
+        document.querySelectorAll(".cselect-wrap.open").forEach(w => {
+          w.classList.remove("open");
+          w.querySelector(".cselect-btn")?.setAttribute("aria-expanded", "false");
+        });
+        if (willOpen) {
+          wrap.classList.add("open");
+          btn.setAttribute("aria-expanded", "true");
+        }
+      });
+
+      _cselectMap.set(selectId, { sel, wrap, btn, menu });
+      syncCustomSelect(selectId);
+    }
+
+    function syncCustomSelect(selectId) {
+      const rec = _cselectMap.get(selectId);
+      if (!rec) return;
+      const { sel, wrap, btn, menu } = rec;
+      const curOpt = sel.options[sel.selectedIndex] || sel.options[0];
+      const lbl = btn.querySelector(".cs-lbl");
+      if (lbl && curOpt) lbl.textContent = curOpt.textContent;
+      menu.innerHTML = "";
+      Array.from(sel.options).forEach(opt => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "cselect-opt" + (opt.value === sel.value ? " active" : "");
+        b.setAttribute("role", "option");
+        b.textContent = opt.textContent;
+        b.addEventListener("click", (e) => {
+          e.stopPropagation();
+          sel.value = opt.value;
+          wrap.classList.remove("open");
+          btn.setAttribute("aria-expanded", "false");
+          syncCustomSelect(selectId);
+          sel.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+        menu.appendChild(b);
+      });
+    }
+
+    // Search Suggestions & Autocomplete Controller
+    let _suggestTimer = null;
+    async function loadSearchSuggestions(q) {
+      const dd = document.getElementById("searchSuggestDd");
+      if (!dd) return;
+      const dom = getEffectiveDomain();
+      try {
+        const res = await fetch(`/api/suggest?q=${encodeURIComponent(q || "")}&domain=${encodeURIComponent(dom)}&limit=8`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const sugs = data.suggestions || [];
+        if (!sugs.length) {
+          dd.classList.remove("open");
+          return;
+        }
+        const kindMap = { popular: "Popüler", model: "Model", brand: "Marka", category: "Kategori", product: "Ürün" };
+        if (!(q || "").trim()) {
+          dd.innerHTML = `<div class="suggest-head">Önerilen Aramalar</div><div class="suggest-chips">${
+            sugs.map(s => `<button type="button" class="suggest-chip" onmousedown="event.preventDefault(); pickSearchSuggestion('${esc(s.text)}')">${esc(s.text)}</button>`).join("")
+          }</div>`;
+        } else {
+          dd.innerHTML = `<div class="suggest-head">Öneriler</div>${
+            sugs.map(s => `<button type="button" class="suggest-row" onmousedown="event.preventDefault(); pickSearchSuggestion('${esc(s.text)}')"><span>${esc(s.text)}</span><span class="suggest-kind">${kindMap[s.kind] || ""}</span></button>`).join("")
+          }`;
+        }
+        dd.classList.add("open");
+      } catch {}
+    }
+
+    function pickSearchSuggestion(text) {
+      const inp = document.getElementById("searchInput");
+      const dd = document.getElementById("searchSuggestDd");
+      if (dd) dd.classList.remove("open");
+      if (inp) {
+        inp.value = text;
+        document.getElementById("clearSearchBtn").classList.add("show");
+      }
+      if (state.tab === "builder" || state.tab === "watchlist") switchTab("pc");
+      state.page = 1;
+      runSearch();
+    }
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".cselect-wrap")) {
+        document.querySelectorAll(".cselect-wrap.open").forEach(w => {
+          w.classList.remove("open");
+          w.querySelector(".cselect-btn")?.setAttribute("aria-expanded", "false");
+        });
+      }
+      if (!e.target.closest("#infoMenuWrap")) {
+        const iw = document.getElementById("infoMenuWrap");
+        if (iw) iw.classList.remove("open");
+      }
+      if (!e.target.closest(".search-shell")) {
+        const sd = document.getElementById("searchSuggestDd");
+        if (sd) sd.classList.remove("open");
+      }
+    });
 
     const LOCAL_WATCHLIST_KEY = "dh_watchlist_v1";
 
@@ -4285,6 +4717,8 @@
         sites.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
 
       if (sites.includes(prevSite)) siteSel.value = prevSite;
+      syncCustomSelect("siteFilter");
+      syncCustomSelect("sortFilter");
     }
 
     function switchTab(tab) {
@@ -4486,7 +4920,7 @@
         genuine_only: String(genuineOnly),
         sort,
         page: String(state.page),
-        page_size: "48",
+        page_size: "24",
       });
       if (minPrice) params.set("min_price", minPrice);
       if (maxPrice) params.set("max_price", maxPrice);
@@ -4504,6 +4938,17 @@
       animateResultSummary(data.total);
       document.getElementById("pageInfo").textContent =
         data.total > 0 ? `${data.page} / ${data.total_pages}` : "";
+
+      const dym = document.getElementById("didYouMeanBar");
+      if (dym) {
+        if (data.corrected_query && q) {
+          dym.innerHTML = `<span>"<strong>${esc(q)}</strong>" için yakın eşleşme bulundu: <strong>${esc(data.corrected_query)}</strong></span>`;
+          dym.classList.add("show");
+        } else {
+          dym.classList.remove("show");
+          dym.innerHTML = "";
+        }
+      }
 
       renderFacets(data.facets);
       renderCards(data.items);
@@ -4819,11 +5264,41 @@
       if (!card) return;
 
       if (state.tab === "watchlist" && !watched) {
-        card.remove();
         state.itemsByKey.delete(pkey);
-        if (!document.querySelector("#grid article.card")) {
-          renderCards([], true);
+        if (_prefersReducedMotion()) {
+          card.remove();
+          if (!document.querySelector("#grid article.card")) renderCards([], true);
+          return;
         }
+        const grid = document.getElementById("grid");
+        const siblingsBefore = new Map();
+        grid.querySelectorAll("article.card[data-pkey]").forEach(el => {
+          if (el !== card) siblingsBefore.set(el.dataset.pkey, el.getBoundingClientRect());
+        });
+        card.classList.add("exiting");
+        setTimeout(() => {
+          card.remove();
+          if (!document.querySelector("#grid article.card")) {
+            renderCards([], true);
+            return;
+          }
+          grid.querySelectorAll("article.card[data-pkey]").forEach(el => {
+            const oldR = siblingsBefore.get(el.dataset.pkey);
+            if (!oldR) return;
+            const newR = el.getBoundingClientRect();
+            const dx = oldR.left - newR.left;
+            const dy = oldR.top - newR.top;
+            if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+              el.style.transition = "none";
+              el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+              requestAnimationFrame(() => {
+                el.style.transition = "transform 240ms cubic-bezier(0.22, 1, 0.36, 1)";
+                el.style.transform = "";
+                setTimeout(() => { el.style.transition = ""; }, 260);
+              });
+            }
+          });
+        }, 185);
         return;
       }
 
@@ -4837,7 +5312,7 @@
       }
     }
 
-    async function quickToggleWatch(pkey) {
+    async function quickToggleWatch(pkey, arcOriginEl = null, arcTone = "save") {
       const item = state.itemsByKey.get(pkey);
       if (!item || state.watchBusy.has(pkey)) return;
       state.watchBusy.add(pkey);
@@ -4854,17 +5329,17 @@
           star.classList.remove("just-watched");
           void star.offsetWidth;
           star.classList.add("just-watched");
-          flyToWatchlistArc(star);
         }
+        flyToWatchlistArc(arcOriginEl || star, arcTone);
       }
       bumpWatchCounter(nextWatched ? 1 : -1);
       if (nextWatched) {
-        showToast("İzleme listesine eklendi");
+        if (arcTone !== "undo") showToast("İzleme listesine eklendi");
       } else {
         const snapshotItem = { ...item, watched: false, target_price: prevTarget };
-        showToast("İzleme listesinden çıkarıldı", async () => {
+        showToast("İzleme listesinden çıkarıldı", async (undoBtn) => {
           state.itemsByKey.set(pkey, snapshotItem);
-          await quickToggleWatch(pkey);
+          await quickToggleWatch(pkey, undoBtn, "undo");
           if (state.tab === "watchlist") loadWatchlist();
         });
       }
@@ -5361,7 +5836,7 @@
       closeModal();
     }
 
-    function flyToWatchlistArc(sourceEl) {
+    function flyToWatchlistArc(sourceEl, tone = "save") {
       if (_prefersReducedMotion() || !sourceEl) return;
       const targetEl = document.getElementById("cntWatch") || document.querySelector('.tab[data-tab="watchlist"]');
       if (!targetEl) return;
@@ -5377,7 +5852,7 @@
       const cy = Math.min(y0, y2) - Math.min(120, Math.max(48, Math.abs(x2 - x0) * 0.25));
 
       const dot = document.createElement("span");
-      dot.className = "arc-fly-dot";
+      dot.className = "arc-fly-dot" + (tone === "undo" ? " tone-undo" : "");
       document.body.appendChild(dot);
 
       const dur = 360;
@@ -5497,14 +5972,30 @@
       }
     }
 
-    document.getElementById("searchInput").addEventListener("input", (e) => {
+    const _searchInpEl = document.getElementById("searchInput");
+    _searchInpEl.addEventListener("focus", () => {
+      loadSearchSuggestions(_searchInpEl.value);
+    });
+    _searchInpEl.addEventListener("input", (e) => {
       document.getElementById("clearSearchBtn").classList.toggle("show", e.target.value.length > 0);
+      clearTimeout(_suggestTimer);
+      _suggestTimer = setTimeout(() => loadSearchSuggestions(e.target.value), 120);
       clearTimeout(state.debounceTimer);
       state.debounceTimer = setTimeout(() => {
         state.page = 1;
         runSearch();
       }, 200);
     });
+    _searchInpEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        const dd = document.getElementById("searchSuggestDd");
+        if (dd) dd.classList.remove("open");
+      }
+    });
+
+    initCustomSelect("siteFilter");
+    initCustomSelect("sortFilter");
+    initCustomSelect("pcbLockCat");
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {

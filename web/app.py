@@ -1088,6 +1088,29 @@ def create_app(
             snapshot = list(eng._products)
         return {"items": search_pc_parts(snapshot, q=q, category=category, limit=limit)}
 
+    @app.get("/api/suggest")
+    def api_suggest(
+        request: Request,
+        q: str = Query(default="", max_length=120),
+        domain: str = Query(default="all", max_length=32),
+        limit: int = Query(default=8, ge=1, le=12),
+    ) -> Response:
+        eng.reload_if_changed()
+        cache_key = (
+            "suggest",
+            round(float(getattr(eng, "_last_reload_at", 0.0)), 3),
+            q.strip().lower(),
+            domain.strip().lower(),
+            limit,
+        )
+        return _cached_json_response(
+            request,
+            cache_key,
+            lambda: eng.suggest(q=q, domain=domain, limit=limit),
+            max_age=30,
+            swr=120,
+        )
+
     @app.get("/api/search")
     def api_search(
         request: Request,
