@@ -1139,160 +1139,60 @@
     }
     .active-pill:hover { border-color: var(--border-hover); color: var(--text); }
 
-    /* Editorial Spotlight Strip ("Öne Çıkan Gerçek Fırsatlar") */
-    .spotlight-section {
-      margin-bottom: 22px;
+    /* Moving in Arcs dot + Watchlist counter pop */
+    .arc-fly-dot {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 11px;
+      height: 11px;
+      border-radius: 999px;
+      background: var(--amber);
+      box-shadow: 0 2px 10px color-mix(in srgb, var(--amber) 55%, transparent);
+      pointer-events: none;
+      z-index: 3000;
+      will-change: transform, opacity;
     }
-    .spotlight-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 10px;
+    @keyframes pillPop {
+      0%   { transform: scale(1); }
+      45%  { transform: scale(1.28); }
+      100% { transform: scale(1); }
     }
-    .spotlight-head-left {
-      display: flex;
-      flex-direction: column;
-      gap: 1px;
-      min-width: 0;
+    .pill.pop { animation: pillPop 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+    /* Icon Morphing (300ms smooth rotate/scale morph) */
+    #themeToggleBtn svg {
+      transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
     }
-    .spotlight-title {
-      font-size: 0.98rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      color: var(--text);
-      line-height: 1.25;
+    #themeToggleBtn.morphing svg {
+      transform: rotate(90deg) scale(0.72);
     }
-    .spotlight-sub {
-      font-size: 0.74rem;
-      color: var(--muted);
+
+    /* Liquid Bookmark Fill (rising wave clip-path) */
+    @keyframes bookmarkLiquidRise {
+      0%   { clip-path: inset(100% 0 0 0); transform: scale(0.86); }
+      45%  { clip-path: inset(28% 0 0 0); transform: scale(1.14) translateY(-1px); }
+      75%  { clip-path: inset(6% 0 0 0); transform: scale(0.96); }
+      100% { clip-path: inset(0 0 0 0); transform: scale(1); }
     }
-    .spotlight-more {
-      background: transparent;
-      border: none;
-      color: var(--text-2);
-      font-size: 0.76rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      padding: 4px 6px;
-      border-radius: var(--radius-xs);
-      white-space: nowrap;
-      flex-shrink: 0;
-      transition: color 0.14s ease;
+    .star-btn.just-watched svg {
+      animation: bookmarkLiquidRise 340ms cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .spotlight-more:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
-    .spotlight-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 14px;
+
+    /* Follow-Through Stagger inside Modal */
+    @keyframes modalChildIn {
+      from { opacity: 0; transform: translateY(7px); }
+      to   { opacity: 1; transform: translateY(0); }
     }
-    .spot-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 11px;
-      display: flex;
-      gap: 12px;
-      align-items: center;
-      cursor: pointer;
-      box-shadow: var(--shadow-card);
-      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
-      min-width: 0;
+    .modal-backdrop.open .stats-grid > .stat-card {
+      animation: modalChildIn 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
     }
-    .spot-card:hover {
-      transform: translateY(-2px);
-      box-shadow: var(--shadow-card-hover);
-      border-color: var(--border-strong);
-    }
-    .spot-thumb {
-      width: 68px;
-      height: 68px;
-      flex: 0 0 68px;
-      border-radius: var(--radius-sm);
-      background: #ffffff;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 5px;
-      border: 1px solid var(--border);
-    }
-    .spot-thumb.is-fashion { padding: 0; background: var(--surface-2); }
-    .spot-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
-    .spot-thumb.is-fashion img { object-fit: cover; object-position: center 15%; }
-    .spot-info {
-      min-width: 0;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-    .spot-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-    }
-    .spot-site {
-      font-size: 0.65rem;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      color: var(--muted);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .spot-drop {
-      font-family: var(--font-mono);
-      font-size: 0.67rem;
-      font-weight: 700;
-      color: var(--green-text);
-      background: var(--green-soft);
-      padding: 1px 6px;
-      border-radius: var(--radius-pill);
-      flex-shrink: 0;
-    }
-    .spot-title {
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: var(--text);
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-      line-height: 1.32;
-    }
-    .spot-price {
-      font-family: var(--font-mono);
-      font-size: 0.92rem;
-      font-weight: 700;
-      color: var(--green-text);
-      margin-top: 2px;
-      font-variant-numeric: tabular-nums;
-    }
-    @media (max-width: 1120px) {
-      .spotlight-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-    @media (max-width: 640px) {
-      .spotlight-grid {
-        display: flex;
-        overflow-x: auto;
-        scroll-snap-type: x mandatory;
-        gap: 10px;
-        padding-bottom: 4px;
-        scrollbar-width: none;
-      }
-      .spotlight-grid::-webkit-scrollbar { display: none; }
-      .spot-card {
-        flex: 0 0 264px;
-        scroll-snap-align: start;
-      }
+    .modal-backdrop.open .stats-grid > .stat-card:nth-child(1) { animation-delay: 35ms; }
+    .modal-backdrop.open .stats-grid > .stat-card:nth-child(2) { animation-delay: 70ms; }
+    .modal-backdrop.open .stats-grid > .stat-card:nth-child(3) { animation-delay: 105ms; }
+    .modal-backdrop.open .stats-grid > .stat-card:nth-child(4) { animation-delay: 140ms; }
+    .modal-backdrop.open .chart-box {
+      animation: modalChildIn 260ms cubic-bezier(0.22, 1, 0.36, 1) 120ms backwards;
     }
 
     /* Apple/Linear Motion: Mouse Spotlight, Magnetic Parallax, Liquid Bookmark, Directional Slide, Toggle Squash, Shake & Undo Toast */
@@ -2235,21 +2135,27 @@
       position: fixed;
       bottom: 20px;
       right: 20px;
-      background: var(--surface-2);
-      color: var(--text);
+      background: var(--primary);
+      color: var(--primary-ink);
       border: 1px solid var(--border-strong);
       padding: 10px 14px;
-      border-radius: 8px;
+      border-radius: 10px;
       font-size: 0.81rem;
-      font-weight: 500;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      box-shadow: 0 12px 30px rgba(20, 20, 19, 0.28);
       opacity: 0;
       transform: translateY(10px);
-      transition: opacity 0.16s ease, transform 0.16s ease;
+      transition: opacity 0.18s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
       pointer-events: none;
       z-index: 2000;
     }
-    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
 
     .mobile-filter-btn { display: none; }
 
@@ -2333,8 +2239,15 @@
         scrollbar-width: none;
         width: 100%;
         border-radius: 12px;
-        padding: 4px;
+        padding: 4px 18px 4px 4px;
         gap: 4px;
+        -webkit-mask-image: linear-gradient(to right, #000 0%, #000 84%, rgba(0,0,0,0.65) 92%, rgba(0,0,0,0.2) 97%, transparent 100%);
+        mask-image: linear-gradient(to right, #000 0%, #000 84%, rgba(0,0,0,0.65) 92%, rgba(0,0,0,0.2) 97%, transparent 100%);
+      }
+      .cat-ribbon {
+        padding-right: 18px;
+        -webkit-mask-image: linear-gradient(to right, #000 0%, #000 86%, rgba(0,0,0,0.65) 93%, rgba(0,0,0,0.2) 97%, transparent 100%);
+        mask-image: linear-gradient(to right, #000 0%, #000 86%, rgba(0,0,0,0.65) 93%, rgba(0,0,0,0.2) 97%, transparent 100%);
       }
       .tabs::-webkit-scrollbar { display: none; }
       .tab {
@@ -2925,10 +2838,18 @@
       max-height: 280px;
       overflow-y: auto;
       z-index: 40;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
-      display: none;
+      box-shadow: 0 14px 36px rgba(20, 20, 19, 0.16);
+      transform-origin: top center;
+      opacity: 0;
+      transform: scale(0.96) translateY(-4px);
+      pointer-events: none;
+      transition: opacity 160ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .pcb-lock-dd.open { display: block; }
+    .pcb-lock-dd.open {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      pointer-events: auto;
+    }
     .pcb-lock-opt {
       display: flex;
       align-items: center;
@@ -3366,9 +3287,6 @@
       </button>
     </section>
 
-    <!-- Editorial Spotlight Strip (Hidden when searching/filtering or on watchlist/builder) -->
-    <section class="spotlight-section" id="spotlightSection" style="display:none;"></section>
-
     <div class="workspace">
       <aside class="sidebar" id="pcSidebar">
         <div class="sidebar-header">
@@ -3413,8 +3331,8 @@
     <section id="pcBuilderView" class="pcb-wrap" style="display:none;">
       <div class="pcb-panel">
         <div class="pcb-row">
-          <div class="pcb-budget-box" title="Toplam Bütçe (TL)">
-            <input type="number" id="pcbBudgetInput" class="pcb-budget-input" value="60000" min="10000" max="1500000" step="1000" onkeydown="if(event.key==='Enter') runPcBuilder()" />
+          <div class="pcb-budget-box" title="Toplam Bütçe (TL — ör. 60000, 60k, 60 bin)">
+            <input type="text" inputmode="decimal" id="pcbBudgetInput" class="pcb-budget-input" value="60000" placeholder="60000 veya 60k" onblur="normalizePcbBudgetInput()" onkeydown="if(event.key==='Enter'){ normalizePcbBudgetInput(); runPcBuilder(true); }" />
             <span class="pcb-budget-unit">TL</span>
           </div>
           <div class="pcb-chips" id="pcbBudgetChips">
@@ -3783,11 +3701,18 @@
       if (!window.matchMedia || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
       document.addEventListener("pointermove", (e) => {
         if (_prefersReducedMotion()) return;
-        const card = e.target.closest(".card, .spot-card");
+        const card = e.target.closest(".card");
         if (card) {
           const r = card.getBoundingClientRect();
-          card.style.setProperty("--mx", `${(e.clientX - r.left).toFixed(1)}px`);
-          card.style.setProperty("--my", `${(e.clientY - r.top).toFixed(1)}px`);
+          const lx = e.clientX - r.left;
+          const ly = e.clientY - r.top;
+          card.style.setProperty("--mx", `${lx.toFixed(1)}px`);
+          card.style.setProperty("--my", `${ly.toFixed(1)}px`);
+          if (!card.classList.contains("is-dragging")) {
+            const rx = ((ly / r.height) - 0.5) * -4.2;
+            const ry = ((lx / r.width) - 0.5) * 4.2;
+            card.style.transform = `perspective(700px) translateY(-2px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+          }
         }
         const mag = e.target.closest(".pcb-run-btn");
         if (mag) {
@@ -3801,6 +3726,10 @@
         }
       }, { passive: true });
       document.addEventListener("pointerout", (e) => {
+        const card = e.target.closest(".card");
+        if (card && !card.contains(e.relatedTarget)) {
+          card.style.transform = "";
+        }
         const mag = e.target.closest(".pcb-run-btn");
         if (mag && !mag.contains(e.relatedTarget)) {
           mag.style.transform = "";
@@ -3902,6 +3831,11 @@
     }
 
     function toggleTheme() {
+      const btn = document.getElementById("themeToggleBtn");
+      if (btn && !_prefersReducedMotion()) {
+        btn.classList.add("morphing");
+        setTimeout(() => btn.classList.remove("morphing"), 280);
+      }
       const next = isDarkTheme() ? "light" : "dark";
       if (next === "dark") {
         document.documentElement.setAttribute("data-theme", "dark");
@@ -4282,8 +4216,6 @@
       if (state.tab === "watchlist" || state.tab === "builder") {
         ribbon.innerHTML = "";
         ribbon.style.display = "none";
-        const sp = document.getElementById("spotlightSection");
-        if (sp) sp.style.display = "none";
         return;
       }
       ribbon.style.display = "";
@@ -4371,13 +4303,11 @@
       const workspace = document.querySelector(".workspace");
       const builderView = document.getElementById("pcBuilderView");
       const viewToggle = document.querySelector(".view-toggle");
-      const spotlightEl = document.getElementById("spotlightSection");
 
       if (tab === "builder") {
         controls.style.display = "none";
         const ribbon = document.getElementById("catRibbon");
         if (ribbon) { ribbon.innerHTML = ""; ribbon.style.display = "none"; }
-        if (spotlightEl) spotlightEl.style.display = "none";
         document.getElementById("activePills").innerHTML = "";
         if (workspace) workspace.style.display = "none";
         if (viewToggle) viewToggle.style.display = "none";
@@ -4393,7 +4323,6 @@
       if (tab === "watchlist") {
         controls.style.display = "none";
         document.getElementById("catRibbon").innerHTML = "";
-        if (spotlightEl) spotlightEl.style.display = "none";
         document.getElementById("activePills").innerHTML = "";
         loadWatchlist();
       } else {
@@ -4580,85 +4509,6 @@
       renderCards(data.items);
       renderPagination(data.page, data.total_pages);
       requestAnimationFrame(updateTabGlidePill);
-      updateSpotlightStrip({ q, site, category, minPrice, maxPrice, atlOnly, genuineOnly, effectiveDomain });
-    }
-
-    const _spotlightCache = new Map();
-    async function updateSpotlightStrip(ctx) {
-      const el = document.getElementById("spotlightSection");
-      if (!el) return;
-      const hasSpecs = Object.keys(state.specs || {}).length > 0;
-      const isDefaultUnfiltered = (
-        (state.tab === "pc" || state.tab === "fashion") &&
-        state.page === 1 &&
-        !ctx.q && !ctx.site && !ctx.category && !ctx.minPrice && !ctx.maxPrice &&
-        !ctx.atlOnly && !ctx.genuineOnly && !hasSpecs &&
-        (ctx.effectiveDomain !== "fashion" || state.gender === "all")
-      );
-      if (!isDefaultUnfiltered) {
-        el.style.display = "none";
-        return;
-      }
-      const dom = ctx.effectiveDomain || "pc";
-      let items = _spotlightCache.get(dom);
-      if (!items) {
-        try {
-          const r1 = await fetch(`/api/search?domain=${encodeURIComponent(dom)}&deals_only=true&genuine_only=true&in_stock_only=true&sort=drop_desc&page=1&page_size=4`);
-          const d1 = await r1.json();
-          items = (d1.items || []).slice(0, 4);
-          if (items.length < 2) {
-            const r2 = await fetch(`/api/search?domain=${encodeURIComponent(dom)}&deals_only=true&in_stock_only=true&sort=drop_desc&page=1&page_size=4`);
-            const d2 = await r2.json();
-            items = (d2.items || []).slice(0, 4);
-          }
-          _spotlightCache.set(dom, items);
-        } catch {
-          el.style.display = "none";
-          return;
-        }
-      }
-      if (state.tab !== "pc" && state.tab !== "fashion") {
-        el.style.display = "none";
-        return;
-      }
-      if (!items || !items.length) {
-        el.style.display = "none";
-        return;
-      }
-      const domLabel = dom === "fashion" ? "Kıyafet" : "Bilgisayar";
-      el.innerHTML = `
-        <div class="spotlight-head">
-          <div class="spotlight-head-left">
-            <h2 class="spotlight-title">Öne Çıkan Gerçek Fırsatlar</h2>
-            <span class="spotlight-sub">${domLabel} · En yüksek gerçek düşüşler</span>
-          </div>
-          <button class="spotlight-more" onclick="switchTab('deals')">
-            <span>Tüm fırsatlar</span>
-            <span class="ui-ico">${SVG_ICONS.chevRight}</span>
-          </button>
-        </div>
-        <div class="spotlight-grid">
-          ${items.map(it => {
-            const isF = it.domain === "fashion";
-            const imgHtml = it.image_url
-              ? `<img src="${esc(resolveCardImgUrl(it.image_url))}" alt="${esc(it.title)}" loading="eager" decoding="async" referrerpolicy="no-referrer" />`
-              : placeholderHtml(it.category, "", "ico-thumb");
-            const dropTag = it.drop_pct >= 5 ? `<span class="spot-drop">-%${it.drop_pct.toFixed(0)}</span>` : "";
-            return `<article class="spot-card" onclick="openModal('${esc(it.site)}','${esc(it.external_id)}')">
-              <div class="spot-thumb ${isF ? "is-fashion" : ""}">${imgHtml}</div>
-              <div class="spot-info">
-                <div class="spot-top">
-                  <span class="spot-site">${esc(it.site)}</span>
-                  ${dropTag}
-                </div>
-                <div class="spot-title">${esc(it.title)}</div>
-                <div class="spot-price">${fmtPrice(it.current_price)}</div>
-              </div>
-            </article>`;
-          }).join("")}
-        </div>
-      `;
-      el.style.display = "";
     }
 
     async function loadWatchlist() {
@@ -5004,15 +4854,18 @@
           star.classList.remove("just-watched");
           void star.offsetWidth;
           star.classList.add("just-watched");
+          flyToWatchlistArc(star);
         }
       }
       bumpWatchCounter(nextWatched ? 1 : -1);
       if (nextWatched) {
         showToast("İzleme listesine eklendi");
       } else {
-        showToast("İzleme listesinden çıkarıldı", () => {
-          state.itemsByKey.set(pkey, { ...item, watched: false, target_price: prevTarget });
-          quickToggleWatch(pkey);
+        const snapshotItem = { ...item, watched: false, target_price: prevTarget };
+        showToast("İzleme listesinden çıkarıldı", async () => {
+          state.itemsByKey.set(pkey, snapshotItem);
+          await quickToggleWatch(pkey);
+          if (state.tab === "watchlist") loadWatchlist();
         });
       }
 
@@ -5108,9 +4961,12 @@
       const bd = document.getElementById("modalBackdrop");
       const modalEl = bd.querySelector(".modal");
       const srcCard = document.querySelector(`article.card[data-pkey="${CSS.escape(`${site}::${externalId}`)}"]`);
+      _modalPrevFocus = document.activeElement;
       document.documentElement.classList.add("modal-open");
       document.body.classList.add("modal-open");
       bd.classList.add("open");
+      const closeBtn = bd.querySelector(".modal-close");
+      if (closeBtn) requestAnimationFrame(() => closeBtn.focus());
       if (modalEl && srcCard && !_prefersReducedMotion()) {
         const cr = srcCard.getBoundingClientRect();
         const mr = modalEl.getBoundingClientRect();
@@ -5505,10 +5361,113 @@
       closeModal();
     }
 
+    function flyToWatchlistArc(sourceEl) {
+      if (_prefersReducedMotion() || !sourceEl) return;
+      const targetEl = document.getElementById("cntWatch") || document.querySelector('.tab[data-tab="watchlist"]');
+      if (!targetEl) return;
+      const sr = sourceEl.getBoundingClientRect();
+      const tr = targetEl.getBoundingClientRect();
+      if (!tr.width && !tr.height) return;
+
+      const x0 = sr.left + sr.width / 2;
+      const y0 = sr.top + sr.height / 2;
+      const x2 = tr.left + tr.width / 2;
+      const y2 = tr.top + tr.height / 2;
+      const cx = (x0 + x2) / 2;
+      const cy = Math.min(y0, y2) - Math.min(120, Math.max(48, Math.abs(x2 - x0) * 0.25));
+
+      const dot = document.createElement("span");
+      dot.className = "arc-fly-dot";
+      document.body.appendChild(dot);
+
+      const dur = 360;
+      const t0 = performance.now();
+      const step = (now) => {
+        const u = Math.min(1, (now - t0) / dur);
+        const t = 1 - Math.pow(1 - u, 3);
+        const inv = 1 - t;
+        const x = inv * inv * x0 + 2 * inv * t * cx + t * t * x2;
+        const y = inv * inv * y0 + 2 * inv * t * cy + t * t * y2;
+        const sc = 1 - t * 0.45;
+        dot.style.transform = `translate3d(${(x - 5.5).toFixed(1)}px, ${(y - 5.5).toFixed(1)}px, 0) scale(${sc.toFixed(2)})`;
+        dot.style.opacity = String(u > 0.85 ? (1 - u) / 0.15 : 1);
+        if (u < 1) {
+          requestAnimationFrame(step);
+        } else {
+          dot.remove();
+          const cnt = document.getElementById("cntWatch");
+          if (cnt) {
+            cnt.classList.remove("pop");
+            void cnt.offsetWidth;
+            cnt.classList.add("pop");
+          }
+        }
+      };
+      requestAnimationFrame(step);
+    }
+
+    function parseFlexibleBudget(raw) {
+      if (typeof raw === "number" && Number.isFinite(raw)) return Math.round(raw);
+      const s = String(raw || "").trim().toLowerCase().replace(/tl|₺/g, "").trim();
+      if (!s) return 60000;
+      let mult = 1;
+      let numStr = s;
+      if (/(bin|k)\s*$/.test(s)) {
+        mult = 1000;
+        numStr = s.replace(/(bin|k)\s*$/, "").trim();
+      } else if (/(milyon|m)\s*$/.test(s)) {
+        mult = 1_000_000;
+        numStr = s.replace(/(milyon|m)\s*$/, "").trim();
+      }
+      if (mult > 1) {
+        numStr = numStr.replace(/\s+/g, "").replace(",", ".");
+      } else {
+        // Strip Turkish thousands separators (60.000 -> 60000)
+        numStr = numStr.replace(/[\s.]/g, "").replace(",", ".");
+      }
+      const parsed = parseFloat(numStr);
+      if (!Number.isFinite(parsed) || parsed <= 0) return 60000;
+      return Math.max(5000, Math.min(2_000_000, Math.round(parsed * mult)));
+    }
+
+    function normalizePcbBudgetInput() {
+      const inp = document.getElementById("pcbBudgetInput");
+      if (!inp) return 60000;
+      const val = parseFlexibleBudget(inp.value);
+      pcbState.budget = val;
+      inp.value = String(val);
+      document.querySelectorAll("#pcbBudgetChips .pcb-chip").forEach(b => {
+        b.classList.toggle("active", Number(b.dataset.val) === val);
+      });
+      return val;
+    }
+
+    let _modalPrevFocus = null;
+    function _trapModalFocus(e) {
+      const bd = document.getElementById("modalBackdrop");
+      if (!bd || !bd.classList.contains("open") || e.key !== "Tab") return;
+      const focusables = bd.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])');
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+    document.addEventListener("keydown", _trapModalFocus);
+
     function closeModal() {
       document.getElementById("modalBackdrop").classList.remove("open");
       document.documentElement.classList.remove("modal-open");
       document.body.classList.remove("modal-open");
+      if (_modalPrevFocus && typeof _modalPrevFocus.focus === "function") {
+        _modalPrevFocus.focus();
+      }
+      _modalPrevFocus = null;
     }
 
     function closeModalOnBackdrop(e) {
@@ -5813,11 +5772,7 @@
       const metaEl = document.getElementById("pcbMeta");
       const grid = document.getElementById("pcbGrid");
       const warnEl = document.getElementById("pcbLockWarn");
-      const budget = Math.max(5000, Math.min(2000000, Number(inp ? inp.value : pcbState.budget) || 60000));
-      pcbState.budget = budget;
-      document.querySelectorAll("#pcbBudgetChips .pcb-chip").forEach(b => {
-        b.classList.toggle("active", Number(b.dataset.val) === budget);
-      });
+      const budget = normalizePcbBudgetInput();
 
       const params = _buildPcbParams(budget);
       const cacheKey = params.toString();
