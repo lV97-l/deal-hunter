@@ -899,7 +899,7 @@
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
       contain: layout style;
-      transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1), width 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+      transition: transform 420ms cubic-bezier(0.32, 0.72, 0, 1), width 420ms cubic-bezier(0.32, 0.72, 0, 1), opacity 200ms ease;
     }
     .tab-glide-pill.ready { opacity: 1; }
 
@@ -983,8 +983,9 @@
       color: var(--text);
     }
 
-    /* Category Ribbon (Single Authoritative Category Selector) */
+    /* Category Ribbon (Single Authoritative Category Selector + Gliding Active Pill) */
     .cat-ribbon {
+      position: relative;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -995,7 +996,29 @@
     .cat-ribbon::-webkit-scrollbar { display: none; }
     .cat-ribbon:empty { display: none; }
 
+    .cat-glide-pill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      border-radius: var(--radius-pill);
+      background: var(--primary);
+      box-shadow: 0 3px 10px rgba(20, 20, 19, 0.16);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0;
+      will-change: transform, width, height;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      transition: transform 420ms cubic-bezier(0.32, 0.72, 0, 1),
+                  width 420ms cubic-bezier(0.32, 0.72, 0, 1),
+                  height 420ms cubic-bezier(0.32, 0.72, 0, 1),
+                  opacity 180ms ease;
+    }
+    .cat-glide-pill.ready { opacity: 1; }
+
     .cat-tile {
+      position: relative;
+      z-index: 1;
       flex-shrink: 0;
       background: var(--surface);
       border: 1px solid var(--border);
@@ -1009,7 +1032,7 @@
       align-items: center;
       gap: 8px;
       box-shadow: 0 1px 2px rgba(20, 20, 19, 0.03);
-      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.14s ease, box-shadow 0.14s ease;
+      transition: background 240ms ease, border-color 240ms ease, color 260ms ease, transform 160ms ease, box-shadow 240ms ease;
     }
     .cat-tile:hover {
       border-color: var(--border-hover);
@@ -1023,6 +1046,12 @@
       color: var(--primary-ink);
       font-weight: 700;
       box-shadow: 0 3px 10px rgba(20, 20, 19, 0.14);
+    }
+    .cat-ribbon.has-glide .cat-tile.active {
+      background: transparent !important;
+      border-color: transparent !important;
+      box-shadow: none !important;
+      color: var(--primary-ink) !important;
     }
     .cat-tile.domain-on {
       background: var(--surface-2);
@@ -1420,11 +1449,23 @@
     }
     .pill.pop { animation: pillPop 260ms cubic-bezier(0.22, 1, 0.36, 1); }
 
-    /* True 60/120fps Dual-SVG Theme Morph (zero innerHTML swap + iOS Safari frame isolation) */
-    html.theme-switching *:not(#themeToggleBtn):not(#themeToggleBtn *),
-    html.theme-switching *::before,
-    html.theme-switching *::after {
-      transition: none !important;
+    /* Telegram / iOS-style Circular View Transition for Theme Switch + Smooth Fallback */
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation: none;
+      mix-blend-mode: normal;
+    }
+    ::view-transition-old(root) { z-index: 1; }
+    ::view-transition-new(root) { z-index: 9999; }
+
+    html.theme-fade body,
+    html.theme-fade .topbar,
+    html.theme-fade .card,
+    html.theme-fade .tabs,
+    html.theme-fade .cat-tile,
+    html.theme-fade .controls,
+    html.theme-fade .mobile-filters-wrap {
+      transition: background-color 360ms ease, color 360ms ease, border-color 360ms ease;
     }
     #themeToggleBtn {
       position: relative;
@@ -1537,7 +1578,9 @@
       z-index: 0;
       opacity: 0;
       will-change: transform, width;
-      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), width 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 120ms ease;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      transition: transform 420ms cubic-bezier(0.32, 0.72, 0, 1), width 420ms cubic-bezier(0.32, 0.72, 0, 1), opacity 180ms ease;
     }
     .pcb-seg .seg-glide-pill { border-radius: 6px; }
     .seg-glide-pill.ready { opacity: 1; }
@@ -1731,6 +1774,13 @@
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(244px, 1fr));
       gap: 18px;
+      will-change: transform, opacity;
+      transition: opacity 280ms ease, transform 340ms cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .grid.grid-swapping {
+      opacity: 0;
+      transform: translate3d(0, 10px, 0);
+      transition: opacity 110ms ease, transform 110ms ease;
     }
 
     .card {
@@ -2482,9 +2532,15 @@
       pointer-events: auto;
     }
 
+    html.filters-open,
+    body.filters-open {
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
     .mobile-filter-anchor { display: contents; }
     .mobile-filter-bar { display: none; }
     .mobile-filters-backdrop { display: none; }
+    .mobile-filters-head { display: none; }
     .mobile-filters-wrap,
     .mobile-filters-inner { display: contents; }
     .mobile-sidebar-slot { display: none; }
@@ -2501,35 +2557,33 @@
         -webkit-overflow-scrolling: touch;
       }
 
-      /* Anchor container so the pure-GPU overlay drops directly under the pinned Filtreler button */
       .mobile-filter-anchor {
         display: block;
         position: relative;
-        z-index: 40;
       }
       .mobile-filters-backdrop {
         display: block;
         position: fixed;
         inset: 0;
-        background: rgba(15, 15, 14, 0.34);
-        z-index: 38;
+        background: rgba(15, 15, 14, 0.44);
+        z-index: 950;
         opacity: 0;
         visibility: hidden;
         pointer-events: none;
         will-change: opacity;
-        transition: opacity 240ms ease, visibility 0s linear 240ms;
+        transition: opacity 300ms ease, visibility 0s linear 300ms;
       }
       .mobile-filters-backdrop.open {
         opacity: 1;
         visibility: visible;
         pointer-events: auto;
-        transition: opacity 240ms ease, visibility 0s linear 0s;
+        transition: opacity 300ms ease, visibility 0s linear 0s;
       }
 
-      /* Pinned Top Mobile Filter & Sort Bar (Always stays above the floating overlay) */
+      /* Pinned Top Mobile Filter & Sort Bar */
       .mobile-filter-bar {
         position: relative;
-        z-index: 46;
+        z-index: 20;
         display: grid;
         grid-template-columns: auto minmax(0, 1fr);
         align-items: center;
@@ -2549,7 +2603,7 @@
         color: var(--text);
         font-size: 0.8rem;
         font-weight: 600;
-        transition: background 240ms ease, border-color 240ms ease, color 240ms ease, transform 140ms ease;
+        transition: background 260ms ease, border-color 260ms ease, color 260ms ease, transform 140ms ease;
       }
       .mobile-filter-btn.is-open {
         background: var(--primary);
@@ -2581,7 +2635,7 @@
         height: 14px;
         margin-left: 1px;
         will-change: transform;
-        transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+        transition: transform 360ms cubic-bezier(0.32, 0.72, 0, 1);
       }
       .mobile-filter-btn .mf-chev svg { width: 14px; height: 14px; }
       .mobile-filter-btn.is-open .mf-chev { transform: rotate(180deg); }
@@ -2593,47 +2647,79 @@
         justify-content: space-between;
       }
 
-      /* 100% Pure-GPU Floating Overlay Sheet (ZERO layout push of product cards below -> locked 60/120fps) */
+      /* Fixed Pure-GPU Mobile Filter Sheet (NEVER scrolls off screen, internal scroll, locked background) */
       .mobile-filters-wrap {
-        display: block;
-        position: absolute;
-        top: calc(100% + 2px);
-        left: 0;
-        right: 0;
-        z-index: 45;
-        max-height: min(74svh, 580px);
-        overflow-y: auto;
-        -webkit-overflow-scrolling: touch;
-        overscroll-behavior: contain;
+        display: flex;
+        flex-direction: column;
+        position: fixed;
+        top: calc(env(safe-area-inset-top, 0px) + 12px);
+        left: 10px;
+        right: 10px;
+        z-index: 960;
+        max-height: calc(100svh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px);
+        overflow: hidden;
         background: var(--surface);
         border: 1px solid var(--border-strong);
-        border-radius: var(--radius);
-        box-shadow: 0 18px 44px rgba(15, 15, 14, 0.20), 0 4px 12px rgba(15, 15, 14, 0.08);
+        border-radius: 16px;
+        box-shadow: 0 24px 56px rgba(15, 15, 14, 0.28), 0 4px 14px rgba(15, 15, 14, 0.12);
         opacity: 0;
         visibility: hidden;
         pointer-events: none;
         transform-origin: top center;
-        transform: translate3d(0, -12px, 0) scale(0.98);
+        transform: translate3d(0, -18px, 0) scale(0.97);
         will-change: transform, opacity;
         backface-visibility: hidden;
         -webkit-backface-visibility: hidden;
-        transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
-                    opacity 240ms ease,
-                    visibility 0s linear 340ms;
+        transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1),
+                    opacity 260ms ease,
+                    visibility 0s linear 380ms;
       }
       .mobile-filters-wrap.open {
         opacity: 1;
         visibility: visible;
         pointer-events: auto;
         transform: translate3d(0, 0, 0) scale(1);
-        transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
-                    opacity 240ms ease,
+        transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1),
+                    opacity 260ms ease,
                     visibility 0s linear 0s;
+      }
+      .mobile-filters-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--border);
+        flex-shrink: 0;
+        background: var(--surface);
+      }
+      .mobile-filters-head-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.92rem;
+        font-weight: 700;
+        color: var(--text);
+      }
+      .mobile-filters-close {
+        width: 34px;
+        height: 34px;
+        border-radius: var(--radius-pill);
+        border: 1px solid var(--border-strong);
+        background: var(--surface-2);
+        color: var(--text);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
       }
       .mobile-filters-inner {
         display: flex;
         flex-direction: column;
         gap: 0;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
       }
       .mobile-sidebar-slot {
         display: block;
@@ -3809,8 +3895,22 @@
         </select>
       </div>
 
-      <!-- Compact Single-Row Filter Toolbar (Desktop) / Pure-GPU Floating Sheet (Mobile) -->
-      <div class="mobile-filters-wrap" id="mobileFiltersWrap">
+      <!-- Compact Single-Row Filter Toolbar (Desktop) / Fixed Pure-GPU Sheet (Mobile) -->
+      <div class="mobile-filters-wrap" id="mobileFiltersWrap" role="dialog" aria-modal="true" aria-label="Filtreler">
+        <div class="mobile-filters-head">
+          <span class="mobile-filters-head-title">
+            <span class="ui-ico">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/>
+                <circle cx="9" cy="6" r="1.8" fill="currentColor"/><circle cx="15" cy="12" r="1.8" fill="currentColor"/><circle cx="10" cy="18" r="1.8" fill="currentColor"/>
+              </svg>
+            </span>
+            <span>Filtreler</span>
+          </span>
+          <button class="mobile-filters-close" type="button" onclick="toggleMobileFilters(false)" aria-label="Filtreleri kapat">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
         <div class="mobile-filters-inner">
           <section class="controls" id="controlsBar">
             <div class="gender-seg" id="genderSeg" role="group" aria-label="Cinsiyet Filtresi">
@@ -4344,8 +4444,38 @@
       pill.classList.add("ready");
     }
 
+    function updateCategoryGlidePill(instant = false) {
+      const ribbon = document.getElementById("catRibbon");
+      if (!ribbon || ribbon.offsetParent === null) return;
+      let pill = ribbon.querySelector(":scope > .cat-glide-pill");
+      const active = ribbon.querySelector(".cat-tile.active");
+      if (!active) {
+        if (pill) pill.classList.remove("ready");
+        ribbon.classList.remove("has-glide");
+        return;
+      }
+      if (!pill) {
+        pill = document.createElement("span");
+        pill.className = "cat-glide-pill";
+        pill.setAttribute("aria-hidden", "true");
+        ribbon.prepend(pill);
+        instant = true;
+      }
+      ribbon.classList.add("has-glide");
+      if (instant) pill.style.transition = "none";
+      pill.style.width = `${active.offsetWidth}px`;
+      pill.style.height = `${active.offsetHeight}px`;
+      pill.style.transform = `translate3d(${active.offsetLeft}px, ${active.offsetTop}px, 0)`;
+      pill.classList.add("ready");
+      if (instant) {
+        void pill.offsetWidth;
+        pill.style.transition = "";
+      }
+    }
+
     function updateAllSegmentedGlides() {
       updateTabGlidePill();
+      updateCategoryGlidePill();
       _syncSegGlide("viewToggle", ".view-btn");
       _syncSegGlide("genderSeg", ".gender-btn");
       _syncSegGlide("pcbCpuBrandSeg", ".pcb-seg-btn");
@@ -4426,40 +4556,46 @@
       const next = isDarkTheme() ? "light" : "dark";
       const toDark = next === "dark";
       const btn = document.getElementById("themeToggleBtn");
-      // Run moon<->sun morph via Web Animations API on the GPU compositor thread so
-      // heavy full-page theme repaint on iOS Safari & Android Chrome NEVER drops frames
-      if (btn && !_prefersReducedMotion() && typeof btn.animate === "function") {
-        const moon = btn.querySelector(".theme-ico-moon");
-        const sun = btn.querySelector(".theme-ico-sun");
-        const opts = { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" };
-        if (moon) {
-          moon.animate(
-            toDark
-              ? [{ opacity: 1, transform: "translate3d(0,0,0) rotate(0deg) scale(1)" }, { opacity: 0, transform: "translate3d(0,0,0) rotate(90deg) scale(0.45)" }]
-              : [{ opacity: 0, transform: "translate3d(0,0,0) rotate(90deg) scale(0.45)" }, { opacity: 1, transform: "translate3d(0,0,0) rotate(0deg) scale(1)" }],
-            opts
+
+      const applyTheme = () => {
+        if (toDark) root.setAttribute("data-theme", "dark");
+        else root.removeAttribute("data-theme");
+        try { localStorage.setItem("dh_theme", next); } catch {}
+        syncThemeToggleUI();
+      };
+
+      // Telegram / iOS 18 Circular Clip-Path View Transition from the theme button
+      if (!_prefersReducedMotion() && typeof document.startViewTransition === "function" && btn) {
+        const rect = btn.getBoundingClientRect();
+        const x = rect.left + rect.width / 2;
+        const y = rect.top + rect.height / 2;
+        const maxR = Math.hypot(
+          Math.max(x, window.innerWidth - x),
+          Math.max(y, window.innerHeight - y)
+        );
+        const vt = document.startViewTransition(() => applyTheme());
+        vt.ready.then(() => {
+          document.documentElement.animate(
+            {
+              clipPath: [
+                `circle(0px at ${x}px ${y}px)`,
+                `circle(${Math.ceil(maxR)}px at ${x}px ${y}px)`,
+              ],
+            },
+            {
+              duration: 480,
+              easing: "cubic-bezier(0.32, 0.72, 0, 1)",
+              pseudoElement: "::view-transition-new(root)",
+            }
           );
-        }
-        if (sun) {
-          sun.animate(
-            toDark
-              ? [{ opacity: 0, transform: "translate3d(0,0,0) rotate(-90deg) scale(0.45)" }, { opacity: 1, transform: "translate3d(0,0,0) rotate(0deg) scale(1)" }]
-              : [{ opacity: 1, transform: "translate3d(0,0,0) rotate(0deg) scale(1)" }, { opacity: 0, transform: "translate3d(0,0,0) rotate(-90deg) scale(0.45)" }],
-            opts
-          );
-        }
+        }).catch(() => {});
+        return;
       }
-      root.classList.add("theme-switching");
-      if (toDark) {
-        root.setAttribute("data-theme", "dark");
-      } else {
-        root.removeAttribute("data-theme");
-      }
-      try { localStorage.setItem("dh_theme", next); } catch {}
-      syncThemeToggleUI();
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => root.classList.remove("theme-switching"));
-      });
+
+      // Smooth fallback for older browsers without View Transitions API
+      root.classList.add("theme-fade");
+      applyTheme();
+      setTimeout(() => root.classList.remove("theme-fade"), 400);
     }
 
     function applySiteConfig(cfg) {
@@ -4955,7 +5091,7 @@
       const isActive = catValue === ""
         ? (state.tab === "deals" ? state.dealsDomain === "all" && currentCat === "" : currentCat === "")
         : currentCat === catValue;
-      return `<button class="cat-tile ${isActive ? "active" : ""}" onclick="selectQuickCategory('${esc(catValue)}')">
+      return `<button class="cat-tile ${isActive ? "active" : ""}" data-cat="${esc(catValue)}" onclick="selectQuickCategory('${esc(catValue)}')">
         <span class="cat-tile-ico ${rendered.hasImg ? "has-img" : ""}">${rendered.html}</span>
         <span>${esc(label)}</span>
       </button>`;
@@ -4968,7 +5104,7 @@
       const rendered = state.icons[iconSlug]
         ? { hasImg: true, html: `<img class="custom-icon ico-cat" src="${esc(state.icons[iconSlug])}" alt="" />` }
         : { hasImg: false, html: fallbackSvg };
-      return `<button class="cat-tile ${isExact ? "active" : (isParent ? "domain-on" : "")}" onclick="selectDealsDomain('${dom}')">
+      return `<button class="cat-tile ${isExact ? "active" : (isParent ? "domain-on" : "")}" data-dom="${esc(dom)}" onclick="selectDealsDomain('${dom}')">
         <span class="cat-tile-ico ${rendered.hasImg ? "has-img" : ""}">${rendered.html}</span>
         <span>${esc(label)}</span>
       </button>`;
@@ -4991,12 +5127,14 @@
           `<span class="cat-divider" aria-hidden="true"></span>`,
           ...cats.map(c => renderCategoryTile(c, c)),
         ].join("");
+        requestAnimationFrame(() => updateCategoryGlidePill(true));
         return;
       }
       ribbon.innerHTML = [
         renderCategoryTile("", "Tümü"),
         ...cats.map(c => renderCategoryTile(c, c)),
       ].join("");
+      requestAnimationFrame(() => updateCategoryGlidePill(true));
     }
 
     function selectDealsDomain(dom) {
@@ -5029,8 +5167,22 @@
         return;
       }
       state.category = cat;
-      renderCategoryRibbon();
-      onFilterChange();
+      // Preserve existing category tiles & glide the black pill smoothly instead of wiping innerHTML
+      const ribbon = document.getElementById("catRibbon");
+      const tiles = ribbon ? ribbon.querySelectorAll(".cat-tile[data-cat]") : [];
+      if (tiles.length > 0) {
+        tiles.forEach(t => t.classList.toggle("active", t.dataset.cat === cat));
+        updateCategoryGlidePill(false);
+        const activeTile = ribbon.querySelector(".cat-tile.active");
+        if (activeTile && window.innerWidth <= 980) {
+          activeTile.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+        }
+      } else {
+        renderCategoryRibbon();
+      }
+      const grid = document.getElementById("grid");
+      if (grid && !_prefersReducedMotion()) grid.classList.add("grid-swapping");
+      setTimeout(() => onFilterChange(), 110);
     }
 
     function populateDropdowns() {
@@ -5110,34 +5262,34 @@
           document.getElementById("sortFilter").value = "price_asc";
         }
         document.getElementById("siteFilter").value = "";
-        // Give mobile GPU 120ms to visibly glide the tab pill before heavy grid/ribbon DOM swap
-        const delayMs = window.innerWidth <= 980 ? 120 : 0;
+        const grid = document.getElementById("grid");
+        if (grid && !_prefersReducedMotion()) grid.classList.add("grid-swapping");
+        // Let the 420ms GPU tab pill glide visibly before replacing the grid
         setTimeout(() => {
           populateDropdowns();
           renderCategoryRibbon();
           runSearch();
-        }, delayMs);
+        }, 140);
       }
     }
 
-    function _syncSidebarPlacement(openMobile) {
+    function _syncSidebarPlacement() {
       const sidebar = document.getElementById("pcSidebar");
       const slot = document.getElementById("mobileSidebarSlot");
       const workspace = document.querySelector(".workspace");
       if (!sidebar || !slot || !workspace) return;
-      if (window.innerWidth <= 980 && openMobile) {
+      if (window.innerWidth <= 980) {
         if (sidebar.parentElement !== slot) slot.appendChild(sidebar);
       } else {
         if (sidebar.parentElement !== workspace) workspace.insertBefore(sidebar, workspace.firstChild);
       }
     }
 
+    _syncSidebarPlacement();
     window.addEventListener("resize", () => {
-      if (window.innerWidth > 980) {
-        toggleMobileFilters(false);
-        _syncSidebarPlacement(false);
-      }
-    });
+      if (window.innerWidth > 980) toggleMobileFilters(false);
+      _syncSidebarPlacement();
+    }, { passive: true });
 
     function toggleMobileFilters(forceState) {
       const wrap = document.getElementById("mobileFiltersWrap");
@@ -5145,16 +5297,12 @@
       const backdrop = document.getElementById("mobileFiltersBackdrop");
       if (!wrap || !btn) return;
       const next = typeof forceState === "boolean" ? forceState : !wrap.classList.contains("open");
-      if (next) _syncSidebarPlacement(true);
       wrap.classList.toggle("open", next);
       btn.classList.toggle("is-open", next);
       btn.setAttribute("aria-expanded", String(next));
       if (backdrop) backdrop.classList.toggle("open", next);
-      if (!next) {
-        setTimeout(() => {
-          if (!wrap.classList.contains("open")) _syncSidebarPlacement(false);
-        }, 350);
-      }
+      document.documentElement.classList.toggle("filters-open", next);
+      document.body.classList.toggle("filters-open", next);
     }
 
     function toggleMobileSidebar() {
@@ -5380,6 +5528,10 @@
 
       renderFacets(data.facets);
       renderCards(data.items);
+      const gridEl = document.getElementById("grid");
+      if (gridEl && gridEl.classList.contains("grid-swapping")) {
+        requestAnimationFrame(() => gridEl.classList.remove("grid-swapping"));
+      }
       renderPagination(data.page, data.total_pages);
       requestAnimationFrame(updateTabGlidePill);
     }
