@@ -896,6 +896,9 @@
       z-index: 0;
       opacity: 0;
       will-change: transform, width;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      contain: layout style;
       transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), width 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease;
     }
     .tab-glide-pill.ready { opacity: 1; }
@@ -1417,21 +1420,34 @@
     }
     .pill.pop { animation: pillPop 260ms cubic-bezier(0.22, 1, 0.36, 1); }
 
-    /* True 60/120fps Dual-SVG Theme Morph (zero innerHTML swap) */
-    #themeToggleBtn { position: relative; overflow: hidden; }
+    /* True 60/120fps Dual-SVG Theme Morph (zero innerHTML swap + iOS Safari frame isolation) */
+    html.theme-switching *:not(#themeToggleBtn):not(#themeToggleBtn *),
+    html.theme-switching *::before,
+    html.theme-switching *::after {
+      transition: none !important;
+    }
+    #themeToggleBtn {
+      position: relative;
+      overflow: hidden;
+      contain: layout style paint;
+      -webkit-transform: translateZ(0);
+      transform: translateZ(0);
+    }
     #themeToggleBtn .theme-ico-slot {
       position: absolute;
       inset: 0;
       display: grid;
       place-items: center;
       will-change: transform, opacity;
-      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      transition: transform 230ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
     }
     #themeToggleBtn .theme-ico-slot svg { width: 15px; height: 15px; display: block; }
-    #themeToggleBtn .theme-ico-moon { opacity: 1; transform: rotate(0deg) scale(1); }
-    #themeToggleBtn .theme-ico-sun  { opacity: 0; transform: rotate(-90deg) scale(0.5); }
-    :root[data-theme="dark"] #themeToggleBtn .theme-ico-moon { opacity: 0; transform: rotate(90deg) scale(0.5); }
-    :root[data-theme="dark"] #themeToggleBtn .theme-ico-sun  { opacity: 1; transform: rotate(0deg) scale(1); }
+    #themeToggleBtn .theme-ico-moon { opacity: 1; transform: translate3d(0,0,0) rotate(0deg) scale(1); }
+    #themeToggleBtn .theme-ico-sun  { opacity: 0; transform: translate3d(0,0,0) rotate(-90deg) scale(0.5); }
+    :root[data-theme="dark"] #themeToggleBtn .theme-ico-moon { opacity: 0; transform: translate3d(0,0,0) rotate(90deg) scale(0.5); }
+    :root[data-theme="dark"] #themeToggleBtn .theme-ico-sun  { opacity: 1; transform: translate3d(0,0,0) rotate(0deg) scale(1); }
 
     /* True 60/120fps Dual-SVG Bookmark Morph (zero innerHTML swap on save/unsave) */
     .star-btn .bm-layer {
@@ -1441,6 +1457,8 @@
       place-items: center;
       pointer-events: none;
       will-change: transform, opacity;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
       transition: transform 220ms cubic-bezier(0.22, 1.35, 0.36, 1), opacity 160ms ease;
     }
     .star-btn .bm-outline { opacity: 1; transform: scale(1); }
@@ -1685,8 +1703,11 @@
 
     .card.exiting {
       opacity: 0;
-      transform: scale(0.94);
-      transition: opacity 180ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+      transform: translate3d(0, -8px, 0) scale(0.94);
+      will-change: transform, opacity;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      transition: opacity 200ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
       pointer-events: none;
     }
 
@@ -2442,7 +2463,11 @@
       pointer-events: auto;
     }
 
-    .mobile-filter-btn { display: none; }
+    .mobile-filter-bar { display: none; }
+    .mobile-filters-wrap,
+    .mobile-filters-inner { display: contents; }
+    .controls-footer { display: contents; }
+    .mobile-apply-btn { display: none; }
 
     @media (max-width: 980px) {
       .topbar-inner { padding: 10px 14px; }
@@ -2453,23 +2478,195 @@
         scrollbar-width: none;
         -webkit-overflow-scrolling: touch;
       }
-      .workspace { flex-direction: column; }
+
+      /* Pinned Top Mobile Filter & Sort Bar (Always stays above the collapsible panel) */
+      .mobile-filter-bar {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .mobile-filter-bar.hidden { display: none !important; }
+      .mobile-filter-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        min-height: 38px;
+        padding: 7px 13px;
+        border-radius: var(--radius-pill);
+        background: var(--surface);
+        border: 1px solid var(--border-strong);
+        color: var(--text);
+        font-size: 0.8rem;
+        font-weight: 600;
+        transition: background 180ms ease, border-color 180ms ease, color 180ms ease, transform 120ms ease;
+      }
+      .mobile-filter-btn.is-open {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: var(--primary-ink);
+      }
+      .mobile-filter-btn .mf-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 18px;
+        height: 18px;
+        padding: 0 5px;
+        border-radius: 999px;
+        background: var(--primary);
+        color: var(--primary-ink);
+        font-family: var(--font-mono);
+        font-size: 0.68rem;
+        font-weight: 700;
+        line-height: 1;
+      }
+      .mobile-filter-btn.is-open .mf-badge {
+        background: rgba(255, 255, 255, 0.22);
+        color: var(--primary-ink);
+      }
+      .mobile-filter-btn .mf-chev {
+        display: inline-flex;
+        width: 14px;
+        height: 14px;
+        margin-left: 1px;
+        will-change: transform;
+        transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .mobile-filter-btn .mf-chev svg { width: 14px; height: 14px; }
+      .mobile-filter-btn.is-open .mf-chev { transform: rotate(180deg); }
+
+      .mobile-filter-bar .cselect { width: 100%; }
+      .mobile-filter-bar .cselect-trigger {
+        width: 100%;
+        min-height: 38px;
+        justify-content: space-between;
+      }
+
+      /* Smooth GPU Accordion for Unified Mobile Filters (opens right BELOW Filtreler button) */
+      .mobile-filters-wrap {
+        display: grid;
+        grid-template-rows: 0fr;
+        opacity: 0;
+        transform: translate3d(0, -6px, 0);
+        pointer-events: none;
+        margin-bottom: 0;
+        will-change: grid-template-rows, opacity, transform;
+        transition: grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1),
+                    opacity 190ms ease,
+                    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+                    margin-bottom 240ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .mobile-filters-wrap.open {
+        grid-template-rows: 1fr;
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+        pointer-events: auto;
+        margin-bottom: 12px;
+      }
+      .mobile-filters-inner {
+        display: block;
+        overflow: hidden;
+      }
+      .mobile-filters-wrap.open .mobile-filters-inner {
+        overflow: visible;
+      }
+
+      /* Clean Aligned Card Inside Mobile Filter Accordion */
+      .controls {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 12px;
+        margin-bottom: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        box-shadow: var(--shadow-card);
+      }
+      .controls .ctrl-divider { display: none; }
+      .controls .cselect[data-for="sortFilter"],
+      .controls #sortFilter { display: none !important; }
+      .controls .cselect[data-for="siteFilter"] { width: 100%; }
+      .controls .cselect[data-for="siteFilter"] .cselect-trigger {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .controls .gender-seg.show {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        width: 100%;
+      }
+      .controls .gender-btn { text-align: center; padding: 6px 8px; }
+      .controls .price-range-group {
+        width: 100%;
+        justify-content: space-between;
+        padding: 2px 12px;
+      }
+      .controls .price-range-group input[type="number"] {
+        width: 100%;
+        min-width: 0;
+        flex: 1 1 0;
+        padding: 7px 2px;
+      }
+      .controls .quick-toggles {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+        width: 100%;
+      }
+      .controls .qtoggle {
+        width: 100%;
+        justify-content: center;
+        padding: 7px 10px;
+        font-size: 0.77rem;
+      }
+      .controls-footer {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        padding-top: 8px;
+        border-top: 1px solid var(--border);
+      }
+      .controls-footer .btn {
+        margin-left: 0 !important;
+        width: 100%;
+        min-height: 36px;
+        border-radius: var(--radius-pill);
+      }
+      .mobile-apply-btn {
+        display: inline-flex;
+        background: var(--primary);
+        border-color: var(--primary);
+        color: var(--primary-ink);
+        font-weight: 600;
+      }
+
+      .workspace { flex-direction: column; gap: 10px; }
       .sidebar {
         width: 100%;
         flex: none;
         position: static;
         max-height: none;
         display: none;
+        padding: 0;
       }
-      .sidebar.mobile-open {
+      .sidebar.mobile-open:not(.hidden) {
         display: block;
         background: var(--surface);
         border: 1px solid var(--border);
         border-radius: var(--radius);
-        padding: 14px;
+        padding: 12px;
+        margin-bottom: 4px;
         box-shadow: var(--shadow-card);
+        animation: mobPanelIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
       }
-      .mobile-filter-btn { display: inline-flex; }
+      @keyframes mobPanelIn {
+        from { opacity: 0; transform: translate3d(0, -6px, 0); }
+        to   { opacity: 1; transform: translate3d(0, 0, 0); }
+      }
       .grid.list-view .card,
       .grid.list-view .card-body { flex-direction: column; align-items: stretch; }
       .grid.list-view .card-img-wrap { width: 100%; height: 148px; flex: none; }
@@ -3523,66 +3720,98 @@
     <!-- Category Ribbon (Custom Nano Banana 3 Icon Slots + Clean SVG Fallback) -->
     <div class="cat-ribbon" id="catRibbon"></div>
 
-    <!-- Compact Single-Row Filter Toolbar (Category lives exclusively in the ribbon above) -->
-    <section class="controls" id="controlsBar">
-      <div class="gender-seg" id="genderSeg" role="group" aria-label="Cinsiyet Filtresi">
-        <button class="gender-btn active" data-gender="all" onclick="setGenderFilter('all')">Tümü</button>
-        <button class="gender-btn" data-gender="women" onclick="setGenderFilter('women')">Kadın</button>
-        <button class="gender-btn" data-gender="men" onclick="setGenderFilter('men')">Erkek</button>
-      </div>
-
-      <select class="ctrl-select" id="siteFilter" aria-label="Mağaza" onchange="onFilterChange()">
-        <option value="">Tüm Mağazalar</option>
-      </select>
-
-      <div class="price-range-group" title="Fiyat Aralığı (TL)">
-        <input type="number" id="minPrice" min="0" step="100" placeholder="Min" aria-label="Minimum Fiyat" onchange="onFilterChange()" />
-        <span class="price-range-sep">–</span>
-        <input type="number" id="maxPrice" min="0" step="100" placeholder="Max" aria-label="Maksimum Fiyat" onchange="onFilterChange()" />
-        <span class="price-range-unit">TL</span>
-      </div>
-
-      <select class="ctrl-select" id="sortFilter" aria-label="Sıralama" onchange="onFilterChange()">
+    <!-- Pinned Top Mobile Filter & Sort Bar (Visible <= 980px; always stays above the panel) -->
+    <div class="mobile-filter-bar" id="mobileFilterBar">
+      <button class="btn mobile-filter-btn" id="mobileFilterBtn" type="button" aria-expanded="false" aria-controls="mobileFiltersWrap" onclick="toggleMobileFilters()">
+        <span class="ui-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/>
+            <circle cx="9" cy="6" r="1.8" fill="currentColor"/><circle cx="15" cy="12" r="1.8" fill="currentColor"/><circle cx="10" cy="18" r="1.8" fill="currentColor"/>
+          </svg>
+        </span>
+        <span>Filtreler</span>
+        <span class="mf-badge" id="mobileFilterBadge" style="display:none">0</span>
+        <span class="mf-chev" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </span>
+      </button>
+      <select class="ctrl-select" id="mobileSortMirror" aria-label="Sıralama" onchange="onMobileSortChange(this.value)">
         <option value="price_asc">En Ucuz Önce</option>
         <option value="price_desc">En Pahalı Önce</option>
         <option value="drop_desc">En Çok Düşen (%)</option>
         <option value="newest">Son Güncellenen</option>
       </select>
+    </div>
 
-      <span class="ctrl-divider" aria-hidden="true"></span>
+    <!-- Compact Single-Row Filter Toolbar (Desktop) / Smooth Collapsible Accordion (Mobile) -->
+    <div class="mobile-filters-wrap" id="mobileFiltersWrap">
+      <div class="mobile-filters-inner">
+        <section class="controls" id="controlsBar">
+          <div class="gender-seg" id="genderSeg" role="group" aria-label="Cinsiyet Filtresi">
+            <button class="gender-btn active" data-gender="all" onclick="setGenderFilter('all')">Tümü</button>
+            <button class="gender-btn" data-gender="women" onclick="setGenderFilter('women')">Kadın</button>
+            <button class="gender-btn" data-gender="men" onclick="setGenderFilter('men')">Erkek</button>
+          </div>
 
-      <div class="quick-toggles">
-        <label class="qtoggle on" id="stockOnlyWrap" title="Sadece stoktaki ürünleri göster">
-          <input type="checkbox" id="stockOnly" checked onchange="syncQuickToggleUI(); onFilterChange()" />
-          <span class="qt-dot"></span>
-          <span>Stokta</span>
-        </label>
-        <label class="qtoggle tone-amber" id="atlOnlyWrap" title="Sadece tüm zamanların en düşük fiyatındaki ürünler">
-          <input type="checkbox" id="atlOnly" onchange="syncQuickToggleUI(); onFilterChange()" />
-          <span class="qt-dot"></span>
-          <span>En Düşük</span>
-        </label>
-        <label class="qtoggle tone-green" id="genuineOnlyWrap" title="Emsal piyasa medyanının en az %5 altındaki gerçek indirimler">
-          <input type="checkbox" id="genuineOnly" onchange="syncQuickToggleUI(); onFilterChange()" />
-          <span class="qt-dot"></span>
-          <span>Gerçek Fırsat</span>
-        </label>
-        <label class="qtoggle" id="hideFakeWrap" title="Emsal piyasaya göre şişirilmiş sahte indirimleri gizle">
-          <input type="checkbox" id="hideFakeDeals" onchange="syncQuickToggleUI(); onFilterChange()" />
-          <span class="qt-dot"></span>
-          <span>Sahte Gizle</span>
-        </label>
+          <select class="ctrl-select" id="siteFilter" aria-label="Mağaza" onchange="onFilterChange()">
+            <option value="">Tüm Mağazalar</option>
+          </select>
+
+          <div class="price-range-group" title="Fiyat Aralığı (TL)">
+            <input type="number" id="minPrice" min="0" step="100" placeholder="Min" aria-label="Minimum Fiyat" onchange="onFilterChange()" />
+            <span class="price-range-sep">–</span>
+            <input type="number" id="maxPrice" min="0" step="100" placeholder="Max" aria-label="Maksimum Fiyat" onchange="onFilterChange()" />
+            <span class="price-range-unit">TL</span>
+          </div>
+
+          <select class="ctrl-select" id="sortFilter" aria-label="Sıralama" onchange="onFilterChange()">
+            <option value="price_asc">En Ucuz Önce</option>
+            <option value="price_desc">En Pahalı Önce</option>
+            <option value="drop_desc">En Çok Düşen (%)</option>
+            <option value="newest">Son Güncellenen</option>
+          </select>
+
+          <span class="ctrl-divider" aria-hidden="true"></span>
+
+          <div class="quick-toggles">
+            <label class="qtoggle on" id="stockOnlyWrap" title="Sadece stoktaki ürünleri göster">
+              <input type="checkbox" id="stockOnly" checked onchange="syncQuickToggleUI(); onFilterChange()" />
+              <span class="qt-dot"></span>
+              <span>Stokta</span>
+            </label>
+            <label class="qtoggle tone-amber" id="atlOnlyWrap" title="Sadece tüm zamanların en düşük fiyatındaki ürünler">
+              <input type="checkbox" id="atlOnly" onchange="syncQuickToggleUI(); onFilterChange()" />
+              <span class="qt-dot"></span>
+              <span>En Düşük</span>
+            </label>
+            <label class="qtoggle tone-green" id="genuineOnlyWrap" title="Emsal piyasa medyanının en az %5 altındaki gerçek indirimler">
+              <input type="checkbox" id="genuineOnly" onchange="syncQuickToggleUI(); onFilterChange()" />
+              <span class="qt-dot"></span>
+              <span>Gerçek Fırsat</span>
+            </label>
+            <label class="qtoggle" id="hideFakeWrap" title="Emsal piyasaya göre şişirilmiş sahte indirimleri gizle">
+              <input type="checkbox" id="hideFakeDeals" onchange="syncQuickToggleUI(); onFilterChange()" />
+              <span class="qt-dot"></span>
+              <span>Sahte Gizle</span>
+            </label>
+          </div>
+
+          <div class="controls-footer">
+            <button class="btn btn-ghost" onclick="resetFilters()" style="margin-left:auto; padding:6px 10px; font-size:0.77rem;">
+              <span class="ui-ico">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                  <path d="M18 6 6 18M6 6l12 12"/>
+                </svg>
+              </span>
+              <span>Temizle</span>
+            </button>
+            <button class="btn mobile-apply-btn" type="button" onclick="toggleMobileFilters(false)">
+              <span>Sonuçları Gör</span>
+            </button>
+          </div>
+        </section>
       </div>
-
-      <button class="btn btn-ghost" onclick="resetFilters()" style="margin-left:auto; padding:6px 10px; font-size:0.77rem;">
-        <span class="ui-ico">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-            <path d="M18 6 6 18M6 6l12 12"/>
-          </svg>
-        </span>
-        <span>Temizle</span>
-      </button>
-    </section>
+    </div>
 
     <div class="workspace">
       <aside class="sidebar" id="pcSidebar">
@@ -3593,7 +3822,7 @@
                 <line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2" fill="#111114"/><circle cx="15" cy="12" r="2" fill="#111114"/><circle cx="10" cy="18" r="2" fill="#111114"/>
               </svg>
             </span>
-            <span>Teknik Filtreler</span>
+            <span>Filtreler</span>
           </span>
           <button class="sidebar-clear" id="clearSpecsBtn" onclick="clearSpecFilters()" style="display:none">Sıfırla</button>
         </div>
@@ -3603,14 +3832,6 @@
       <div class="content-col">
         <div class="summary-bar">
           <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-            <button class="btn mobile-filter-btn" id="mobileFilterBtn" onclick="toggleMobileSidebar()">
-              <span class="ui-ico">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
-                  <line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/>
-                </svg>
-              </span>
-              <span>Teknik Filtreler</span>
-            </button>
             <span id="resultSummary">Yükleniyor...</span>
           </div>
           <div id="pageInfo" class="mono"></div>
@@ -4133,14 +4354,20 @@
     }
 
     function toggleTheme() {
+      const root = document.documentElement;
       const next = isDarkTheme() ? "light" : "dark";
+      // Isolate non-icon transitions for 1 frame so iOS Safari never drops frames on the moon<->sun GPU morph
+      root.classList.add("theme-switching");
       if (next === "dark") {
-        document.documentElement.setAttribute("data-theme", "dark");
+        root.setAttribute("data-theme", "dark");
       } else {
-        document.documentElement.removeAttribute("data-theme");
+        root.removeAttribute("data-theme");
       }
       try { localStorage.setItem("dh_theme", next); } catch {}
       syncThemeToggleUI();
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => root.classList.remove("theme-switching"));
+      });
     }
 
     function applySiteConfig(cfg) {
@@ -4562,9 +4789,8 @@
       const effDom = getEffectiveDomain();
       const showSidebar = effDom === "pc";
       const sidebar = document.getElementById("pcSidebar");
-      const mobileBtn = document.getElementById("mobileFilterBtn");
       sidebar.classList.toggle("hidden", !showSidebar);
-      if (mobileBtn) mobileBtn.style.display = showSidebar ? "" : "none";
+      if (!showSidebar) sidebar.classList.remove("mobile-open");
 
       const showPcDealControls = effDom !== "fashion" && (state.tab === "deals" || state.tab === "pc");
       for (const [id, wrapId] of [["hideFakeDeals", "hideFakeWrap"], ["genuineOnly", "genuineOnlyWrap"]]) {
@@ -4732,6 +4958,12 @@
       if (sites.includes(prevSite)) siteSel.value = prevSite;
       syncCustomSelect("siteFilter");
       syncCustomSelect("sortFilter");
+      const mobSort = document.getElementById("mobileSortMirror");
+      if (mobSort) {
+        mobSort.value = document.getElementById("sortFilter").value;
+        syncCustomSelect("mobileSortMirror");
+      }
+      updateMobileFilterBadge();
     }
 
     function switchTab(tab) {
@@ -4742,17 +4974,21 @@
       document.querySelectorAll(".tab").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.tab === tab);
       });
-      requestAnimationFrame(updateAllSegmentedGlides);
+      // Commit GPU tab glide pill immediately on frame 0 before any heavy DOM work (smooth 60/120fps on iOS Safari)
+      updateAllSegmentedGlides();
+      toggleMobileFilters(false);
 
       syncSidebarVisibility();
 
       const controls = document.getElementById("controlsBar");
+      const mobBar = document.getElementById("mobileFilterBar");
       const workspace = document.querySelector(".workspace");
       const builderView = document.getElementById("pcBuilderView");
       const viewToggle = document.querySelector(".view-toggle");
 
       if (tab === "builder") {
         controls.style.display = "none";
+        if (mobBar) mobBar.classList.add("hidden");
         const ribbon = document.getElementById("catRibbon");
         if (ribbon) { ribbon.innerHTML = ""; ribbon.style.display = "none"; }
         document.getElementById("activePills").innerHTML = "";
@@ -4769,25 +5005,78 @@
 
       if (tab === "watchlist") {
         controls.style.display = "none";
+        if (mobBar) mobBar.classList.add("hidden");
         document.getElementById("catRibbon").innerHTML = "";
         document.getElementById("activePills").innerHTML = "";
-        loadWatchlist();
+        requestAnimationFrame(() => loadWatchlist());
       } else {
         controls.style.display = "flex";
+        if (mobBar) mobBar.classList.remove("hidden");
         if (tab === "deals") {
           document.getElementById("sortFilter").value = "drop_desc";
         } else if (document.getElementById("sortFilter").value === "drop_desc") {
           document.getElementById("sortFilter").value = "price_asc";
         }
         document.getElementById("siteFilter").value = "";
-        populateDropdowns();
-        renderCategoryRibbon();
-        runSearch();
+        requestAnimationFrame(() => {
+          populateDropdowns();
+          renderCategoryRibbon();
+          runSearch();
+        });
+      }
+    }
+
+    function toggleMobileFilters(forceState) {
+      const wrap = document.getElementById("mobileFiltersWrap");
+      const btn = document.getElementById("mobileFilterBtn");
+      const sidebar = document.getElementById("pcSidebar");
+      if (!wrap || !btn) return;
+      const next = typeof forceState === "boolean" ? forceState : !wrap.classList.contains("open");
+      wrap.classList.toggle("open", next);
+      btn.classList.toggle("is-open", next);
+      btn.setAttribute("aria-expanded", String(next));
+      if (sidebar) {
+        sidebar.classList.toggle("mobile-open", next && !sidebar.classList.contains("hidden"));
       }
     }
 
     function toggleMobileSidebar() {
-      document.getElementById("pcSidebar").classList.toggle("mobile-open");
+      toggleMobileFilters();
+    }
+
+    function onMobileSortChange(val) {
+      const sortEl = document.getElementById("sortFilter");
+      if (sortEl) {
+        sortEl.value = val;
+        syncCustomSelect("sortFilter");
+      }
+      syncCustomSelect("mobileSortMirror");
+      onFilterChange();
+    }
+
+    function updateMobileFilterBadge() {
+      const badge = document.getElementById("mobileFilterBadge");
+      if (!badge) return;
+      let count = 0;
+      const siteEl = document.getElementById("siteFilter");
+      const minEl = document.getElementById("minPrice");
+      const maxEl = document.getElementById("maxPrice");
+      const stockEl = document.getElementById("stockOnly");
+      const atlEl = document.getElementById("atlOnly");
+      const genEl = document.getElementById("genuineOnly");
+      const fakeEl = document.getElementById("hideFakeDeals");
+      if (siteEl && siteEl.value) count++;
+      if ((minEl && minEl.value) || (maxEl && maxEl.value)) count++;
+      if (stockEl && !stockEl.checked) count++;
+      if (atlEl && atlEl.checked) count++;
+      if (genEl && genEl.checked) count++;
+      if (fakeEl && fakeEl.checked) count++;
+      if (getEffectiveDomain() === "fashion" && state.gender !== "all") count++;
+      for (const s of Object.values(state.specs || {})) {
+        if (s && s.size > 0) count += s.size;
+      }
+      badge.textContent = String(count);
+      badge.style.display = count > 0 ? "inline-flex" : "none";
     }
 
     function toggleSpecFilter(key, val) {
@@ -4799,12 +5088,14 @@
         state.specs[key].add(val);
       }
       state.page = 1;
+      updateMobileFilterBadge();
       runSearch();
     }
 
     function clearSpecFilters() {
       state.specs = {};
       state.page = 1;
+      updateMobileFilterBadge();
       runSearch();
     }
 
@@ -4855,6 +5146,13 @@
     }
 
     function onFilterChange() {
+      const mobSort = document.getElementById("mobileSortMirror");
+      const sortEl = document.getElementById("sortFilter");
+      if (mobSort && sortEl && mobSort.value !== sortEl.value) {
+        mobSort.value = sortEl.value;
+        syncCustomSelect("mobileSortMirror");
+      }
+      updateMobileFilterBadge();
       state.page = 1;
       runSearch();
     }
@@ -5289,7 +5587,7 @@
           if (el !== card) siblingsBefore.set(el.dataset.pkey, el.getBoundingClientRect());
         });
         card.style.willChange = "transform, opacity";
-        requestAnimationFrame(() => card.classList.add("exiting"));
+        requestAnimationFrame(() => requestAnimationFrame(() => card.classList.add("exiting")));
         setTimeout(() => {
           card.remove();
           if (!document.querySelector("#grid article.card")) {
@@ -6003,6 +6301,7 @@
 
     initCustomSelect("siteFilter");
     initCustomSelect("sortFilter");
+    initCustomSelect("mobileSortMirror");
     initCustomSelect("pcbLockCat");
 
     document.addEventListener("keydown", (e) => {
