@@ -396,6 +396,115 @@ def _image_quality_rank(image_url: Any) -> int:
     return 2
 
 
+_BLOCKED_IMAGE_HOSTS = ("gaming.gen.tr",)
+_GENERIC_MODEL_TOKENS = frozenset(
+    {
+        "ddr3", "ddr4", "ddr5", "gddr6", "gddr6x", "gddr7",
+        "am4", "am5", "lga1700", "lga1851", "lga1200",
+        "pcie3", "pcie4", "pcie5", "gen3", "gen4", "gen5",
+        "nvme", "sata3", "usb3", "usb32", "hdmi2", "dp14",
+        "matx", "microatx", "minitx", "eatx", "atx3", "atx31",
+        "80plus", "win11", "w11", "freedos", "fullhd", "qhd", "uhd",
+    }
+)
+_SPEC_UNIT_RE = re.compile(
+    r"^(?:\d+(?:x\d+)?(?:gb|tb|mb|mhz|ghz|hz|w|mm|cm|inc|ms|nm|bit|pin|rpm|cl\d+)|"
+    r"(?:rtx|gtx|rx)\d{3,4}(?:ti|super|xt|xtx)?)$"
+)
+_MODEL_CODE_RE = re.compile(r"\b[a-z0-9][a-z0-9\-]{3,24}[a-z0-9]\b")
+_TITLE_WORD_RE = re.compile(r"[a-z0-9]{2,}")
+
+
+def _is_blocked_image_host(url: str | None) -> bool:
+    if not url:
+        return False
+    low = url.lower()
+    return any(h in low for h in _BLOCKED_IMAGE_HOSTS)
+
+
+def _extract_sku_codes(title: str) -> set[str]:
+    """Extract specific hardware model/SKU codes (must mix letters and digits, excluding generic spec units)."""
+    low = normalize_text(title)
+    codes: set[str] = set()
+    for tok in _MODEL_CODE_RE.findall(low):
+        if len(tok) < 5:
+            continue
+        has_alpha = any("a" <= c <= "z" for c in tok)
+        has_digit = any("0" <= c <= "9" for c in tok)
+        if not (has_alpha and has_digit):
+            continue
+        compact = tok.replace("-", "")
+        if compact in _GENERIC_MODEL_TOKENS or _SPEC_UNIT_RE.match(compact):
+            continue
+        codes.add(tok)
+        if "-" in tok and len(compact) >= 5:
+            codes.add(compact)
+    return codes
+
+
+def _resolve_blocked_store_images(indexed: list[IndexedProduct]) -> int:
+    """Replace blocked-host product images with clean cross-store matches from our own DB, or clear for 0ms icon fallback."""
+    blocked_items = [p for p in indexed if _is_blocked_image_host(p.image_url)]
+    if not blocked_items:
+        return 0
+
+    sku_to_img: dict[tuple[str, str, str], str] = {}
+    cat_brand_candidates: dict[tuple[str, str], list[tuple[set[str], str]]] = {}
+
+    for p in indexed:
+        if not p.image_url or _is_blocked_image_host(p.image_url):
+            continue
+        if p.domain != "pc":
+            continue
+        cat = p.category or ""
+        brand = (p.specs.get("brand") or "").lower()
+        for code in _extract_sku_codes(p.title):
+            key = (cat, brand, code)
+            if key not in sku_to_img:
+                sku_to_img[key] = p.image_url
+        if brand:
+            toks = set(_TITLE_WORD_RE.findall(normalize_text(p.title)))
+            if len(toks) >= 3:
+                cat_brand_candidates.setdefault((cat, brand), []).append((toks, p.image_url))
+
+    matched = 0
+    for item in blocked_items:
+        cat = item.category or ""
+        brand = (item.specs.get("brand") or "").lower()
+        found_img: str | None = None
+
+        for code in sorted(_extract_sku_codes(item.title), key=len, reverse=True):
+            hit = sku_to_img.get((cat, brand, code))
+            if hit:
+                found_img = hit
+                break
+
+        if not found_img:
+            cands = cat_brand_candidates.get((cat, brand)) if brand else None
+            if cands:
+                it_toks = set(_TITLE_WORD_RE.findall(normalize_text(item.title)))
+                best_score = 0.0
+                best_url: str | None = None
+                for c_toks, c_url in cands:
+                    inter = len(it_toks & c_toks)
+                    if inter < 3:
+                        continue
+                    score = inter / len(it_toks | c_toks)
+                    if score > best_score:
+                        best_score = score
+                        best_url = c_url
+                if best_score >= 0.48 and best_url:
+                    found_img = best_url
+
+        if found_img:
+            item.image_url = found_img
+            matched += 1
+        else:
+            item.image_url = None
+
+    return matched
+
+
 class SearchEngine:
     """Unified in-memory search index across local + GitHub Deal Hunter SQLite databases."""
 
@@ -682,6 +791,8 @@ class SearchEngine:
             checks_by_key, peer_groups = compute_market_checks(indexed)
             for item in indexed:
                 item.market_check = checks_by_key.get(item.product_key)
+
+            _resolve_blocked_store_images(indexed)
 
             known_imgs = {p.image_url for p in indexed if p.image_url}
             with self._index_lock:

@@ -1020,6 +1020,48 @@ def test_title_aware_fashion_recategorization() -> None:
     assert canonicalize_category("Kadın - Ceket", "fashion", title="Kemer Detaylı Jean Ceket") == "Ceket & Blazer"
 
 
+def test_blocked_gaminggen_images_resolve_from_clean_stores() -> None:
+    from web.engine import IndexedProduct, _resolve_blocked_store_images
+
+    def _mk(site: str, eid: str, title: str, cat: str, brand: str, img: str | None) -> IndexedProduct:
+        return IndexedProduct(
+            product_key=f"{site}::{eid}",
+            site=site,
+            external_id=eid,
+            title=title,
+            url=f"https://{site}.com/{eid}",
+            image_url=img,
+            category=cat,
+            domain="pc",
+            gender=None,
+            current_price=10000.0,
+            in_stock=True,
+            badges=[],
+            first_seen_at="2026-12-01",
+            last_seen_at="2026-12-16",
+            low_30d=10000.0,
+            all_time_low=10000.0,
+            high_30d=10000.0,
+            all_time_high=10000.0,
+            drop_pct=0.0,
+            is_all_time_low=True,
+            is_stale=False,
+            source_db="local",
+            specs={"brand": brand},
+            search_blob=title.lower(),
+        )
+
+    clean_asus = _mk("sinerji", "1", "ASUS Prime H610M-K DDR5 5600MHz Anakart", "Anakart", "ASUS", "https://static.sinerji.gen.tr/asus-h610m-k.jpg")
+    clean_msi = _mk("vatan", "2", "MSI PRO H610M-S DDR4 Anakart", "Anakart", "MSI", "https://cdn.vatanbilgisayar.com/msi-h610m-s.jpg")
+    gg_match = _mk("gaminggentr", "3", "ASUS Prime H610M-K 5600MHz DDR5 Soket 1700 Anakart", "Anakart", "ASUS", "https://www.gaming.gen.tr/wp-content/uploads/asus-h610m-k-300x300.jpg")
+    gg_unique = _mk("gaminggentr", "4", "Enermax MAXPRO III EMP600W 600W Güç Kaynağı", "PSU", "Enermax", "https://www.gaming.gen.tr/wp-content/uploads/emp600w-300x300.jpg")
+
+    matched = _resolve_blocked_store_images([clean_asus, clean_msi, gg_match, gg_unique])
+    assert matched == 1
+    assert gg_match.image_url == "https://static.sinerji.gen.tr/asus-h610m-k.jpg"
+    assert gg_unique.image_url is None
+
+
 
 
 

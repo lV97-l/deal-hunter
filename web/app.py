@@ -302,9 +302,8 @@ def create_app(
     prewarm_stop = _threading.Event()
 
     def _prewarm_gaminggen_loop() -> None:
-        """Gently pre-warm gaming.gen.tr thumbnails into img_proxy_cache (~3 req/s, zero throttling)."""
-        if img_http_client is None:
-            return
+        """Paused while gaming.gen.tr gates image assets behind a JS PoW challenge."""
+        return
         # Wait briefly for initial DB load/sync on startup
         if prewarm_stop.wait(8.0):
             return
