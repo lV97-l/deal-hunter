@@ -774,12 +774,9 @@
       outline-offset: 2px;
     }
     .btn:active:not(:disabled),
-    .tab:active,
     .chip:active,
-    .cat-pill:active,
     .theme-toggle-btn:active,
     .star-btn:active,
-    .view-btn:active,
     .pcb-chip:active,
     .pcb-prof-btn:active,
     .pcb-run-btn:active:not(:disabled),
@@ -919,15 +916,20 @@
       gap: 7px;
       white-space: nowrap;
       flex-shrink: 0;
-      transition: color 0.16s ease, background 0.14s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      transition: color 220ms ease 40ms, background 180ms ease;
     }
-    .tab:hover { color: var(--text); background: color-mix(in srgb, var(--surface) 55%, transparent); }
+    @media (hover: hover) and (pointer: fine) {
+      .tab:not(.active):hover { color: var(--text); background: color-mix(in srgb, var(--surface) 55%, transparent); }
+    }
     .tab.active {
       background: var(--primary);
       border-color: var(--primary);
       color: var(--primary-ink);
       font-weight: 700;
       box-shadow: 0 2px 6px rgba(20, 20, 19, 0.14);
+      transition: color 260ms ease 140ms, background 180ms ease;
     }
     .tabs.has-glide .tab.active {
       background: transparent;
@@ -944,8 +946,13 @@
       background: var(--surface-2);
       color: var(--text-2);
       font-variant-numeric: tabular-nums;
+      transition: background 220ms ease 40ms, color 220ms ease 40ms;
     }
-    .tab.active .pill { background: rgba(255, 255, 255, 0.22); color: var(--primary-ink); }
+    .tab.active .pill {
+      background: rgba(255, 255, 255, 0.22);
+      color: var(--primary-ink);
+      transition: background 240ms ease 140ms, color 240ms ease 140ms;
+    }
     :root[data-theme="dark"] .tab.active .pill { background: rgba(8, 18, 30, 0.24); color: var(--primary-ink); }
     .pill.green {
       background: var(--green-soft);
@@ -1029,14 +1036,18 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
       box-shadow: 0 1px 2px rgba(20, 20, 19, 0.03);
-      transition: background 240ms ease, border-color 240ms ease, color 260ms ease, transform 160ms ease, box-shadow 240ms ease;
+      transition: background-color 220ms ease 40ms, border-color 220ms ease 40ms, color 220ms ease 40ms, box-shadow 220ms ease;
     }
-    .cat-tile:hover {
-      border-color: var(--border-hover);
-      color: var(--text);
-      background: var(--surface);
-      box-shadow: 0 3px 10px rgba(20, 20, 19, 0.06);
+    @media (hover: hover) and (pointer: fine) {
+      .cat-tile:not(.active):hover {
+        border-color: var(--border-hover);
+        color: var(--text);
+        background: var(--surface);
+        box-shadow: 0 3px 10px rgba(20, 20, 19, 0.06);
+      }
     }
     .cat-tile.active {
       background: var(--primary);
@@ -1044,6 +1055,7 @@
       color: var(--primary-ink);
       font-weight: 700;
       box-shadow: 0 3px 10px rgba(20, 20, 19, 0.14);
+      transition: background-color 200ms ease 120ms, border-color 200ms ease 120ms, color 260ms ease 140ms;
     }
     .cat-ribbon.has-glide .cat-tile.active {
       background: transparent !important;
@@ -1584,12 +1596,19 @@
     .pcb-seg .seg-glide-pill { border-radius: 6px; }
     .seg-glide-pill.ready { opacity: 1; }
     .gender-seg > button,
-    .pcb-seg > button { position: relative; z-index: 1; }
+    .pcb-seg > button {
+      position: relative;
+      z-index: 1;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      transition: color 220ms ease 40ms;
+    }
     .gender-seg.has-glide .gender-btn.active,
     .pcb-seg.has-glide .pcb-seg-btn.active {
       background: transparent !important;
       border-color: transparent !important;
       color: var(--primary-ink) !important;
+      transition: color 260ms ease 140ms;
     }
 
     /* Steady Icon-Only Chart Button (zero layout shift next to Ürüne Git) */
@@ -3419,9 +3438,13 @@
       font-size: 0.76rem;
       font-weight: 500;
       cursor: pointer;
-      transition: all 120ms ease;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      transition: color 220ms ease 40ms;
     }
-    .pcb-seg-btn:hover { color: var(--text); }
+    @media (hover: hover) and (pointer: fine) {
+      .pcb-seg-btn:not(.active):hover { color: var(--text); }
+    }
     .pcb-seg-btn.active {
       background: var(--surface-2);
       color: var(--text);
