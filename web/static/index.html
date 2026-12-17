@@ -155,7 +155,18 @@
     *::-webkit-scrollbar-thumb:hover { background: var(--border-hover); }
 
     html {
-      background-color: var(--bg);
+      background-color: var(--surface);
+    }
+
+    #iosTopSampler {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      z-index: 9999;
+      pointer-events: none;
+      background-color: var(--surface);
     }
 
     body {
@@ -1479,7 +1490,7 @@
     html.theme-fade .cat-tile,
     html.theme-fade .controls,
     html.theme-fade .mobile-filters-wrap {
-      transition: background-color 360ms ease, color 360ms ease, border-color 360ms ease;
+      transition: background-color 220ms ease, color 220ms ease, border-color 220ms ease;
     }
     #themeToggleBtn {
       position: relative;
@@ -3756,6 +3767,9 @@
     </div>
   </div>
 
+  <!-- iOS 26 Safari Liquid Glass top-edge color sampler strip (1px, invisible over .topbar) -->
+  <div id="iosTopSampler" aria-hidden="true"></div>
+
   <!-- Sticky Matte Topbar -->
   <header class="topbar">
     <div class="topbar-inner">
@@ -4600,6 +4614,11 @@
       return document.documentElement.getAttribute("data-theme") === "dark";
     }
 
+    function _isIOSDevice() {
+      return /iP(hone|ad|od)/.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    }
+
     function getStatusBarThemeColor(dark) {
       if (dark) {
         return (_lastSiteCfg && _lastSiteCfg.dark_surface_color) || "#1a1917";
@@ -4609,13 +4628,18 @@
 
     function syncStatusBarThemeColor(dark, forceReplace = false) {
       const color = getStatusBarThemeColor(dark);
+      const root = document.documentElement;
+      root.style.colorScheme = dark ? "dark" : "light";
+      root.style.backgroundColor = color;
+      const sampler = document.getElementById("iosTopSampler");
+      if (sampler) sampler.style.backgroundColor = color;
+
       const existing = document.getElementById("metaThemeColor");
       if (!forceReplace && existing && existing.getAttribute("content") === color) {
         return;
       }
-      // iOS Safari & standalone PWA often defer repainting <meta name="theme-color">
-      // on in-place setAttribute (especially during View Transitions). Removing and
-      // re-inserting a fresh meta tag triggers WebKit's themeColorDidChange immediately.
+      // iOS 17/18 Safari & standalone PWA + Android Chrome: replacing the meta tag
+      // triggers WebKit's themeColorDidChange immediately instead of waiting for scroll.
       if (existing) existing.remove();
       const fresh = document.createElement("meta");
       fresh.name = "theme-color";
@@ -4638,15 +4662,13 @@
       syncStatusBarThemeColor(dark);
     }
 
+    let _themeFadeTimer = null;
+
     function toggleTheme() {
       const root = document.documentElement;
       const next = isDarkTheme() ? "light" : "dark";
       const toDark = next === "dark";
       const btn = document.getElementById("themeToggleBtn");
-
-      // Fire native iOS status bar / Safari chrome tint BEFORE startViewTransition
-      // locks the compositor so the top notch/Dynamic Island block updates on tap.
-      syncStatusBarThemeColor(toDark, true);
 
       const applyTheme = () => {
         if (toDark) root.setAttribute("data-theme", "dark");
@@ -4655,7 +4677,25 @@
         syncThemeToggleUI();
       };
 
-      // Telegram / iOS 18 Circular Clip-Path View Transition from the theme button
+      // On iOS (especially iOS 26 Safari Liquid Glass), document.startViewTransition
+      // locks the ::view-transition overlay for 480ms and prevents Safari's top-edge
+      // status bar sampler from re-sampling until the transition finishes (~0.8s lag).
+      // Use a synchronized 220ms fade + immediate top-edge/html/meta update on iOS
+      // so the Dynamic Island status bar and the page cross-fade together on frame 0.
+      if (_isIOSDevice()) {
+        clearTimeout(_themeFadeTimer);
+        if (!_prefersReducedMotion()) root.classList.add("theme-fade");
+        syncStatusBarThemeColor(toDark, true);
+        applyTheme();
+        // Force synchronous style/layout flush so iOS 26 Safari samples the new top edge on frame 0
+        void root.offsetHeight;
+        _themeFadeTimer = setTimeout(() => root.classList.remove("theme-fade"), 250);
+        return;
+      }
+
+      syncStatusBarThemeColor(toDark, true);
+
+      // Telegram / Desktop & Android Circular Clip-Path View Transition from the theme button
       if (!_prefersReducedMotion() && typeof document.startViewTransition === "function" && btn) {
         const rect = btn.getBoundingClientRect();
         const x = rect.left + rect.width / 2;
@@ -4687,9 +4727,10 @@
       }
 
       // Smooth fallback for older browsers without View Transitions API
+      clearTimeout(_themeFadeTimer);
       root.classList.add("theme-fade");
       applyTheme();
-      setTimeout(() => root.classList.remove("theme-fade"), 400);
+      _themeFadeTimer = setTimeout(() => root.classList.remove("theme-fade"), 260);
     }
 
     function applySiteConfig(cfg) {
