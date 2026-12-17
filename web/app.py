@@ -701,7 +701,7 @@ def create_app(
         )
         html = html.replace(
             'id="metaThemeColor" content="#ffffff"',
-            f'id="metaThemeColor" content="{dark_bg if default_theme == "dark" else surface}"',
+            f'id="metaThemeColor" content="{dark_surface if default_theme == "dark" else surface}"',
         )
         html = html.replace(
             'id="metaAppTitle" content="Deal Hunter"',
@@ -725,7 +725,10 @@ def create_app(
             f'</style>\n'
             f'<script>(function(){{try{{var t=localStorage.getItem("dh_theme");'
             f'var active=(t==="dark"||t==="light")?t:"{default_theme}";'
-            f'if(active==="dark"){{document.documentElement.setAttribute("data-theme","dark");}}'
+            f'var tc=document.getElementById("metaThemeColor");'
+            f'if(active==="dark"){{document.documentElement.setAttribute("data-theme","dark");'
+            f'if(tc)tc.setAttribute("content","{dark_surface}");}}'
+            f'else if(tc){{tc.setAttribute("content","{surface}");}}'
             f'}}catch(e){{}}}})();</script>\n</head>'
         )
         html = html.replace("</head>", ssr_vars, 1)
