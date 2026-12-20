@@ -619,6 +619,30 @@ def test_pc_filter_blocks_chargers_enclosures_optical_lcd_led_kits() -> None:
     )
 
 
+def test_extract_pc_specs_ssd_type() -> None:
+    from web.specs import extract_pc_specs
+
+    nvme_specs = extract_pc_specs(
+        "Kingston 500GB NV3 Gen4 NVMe M.2 SSD (5000MB Okuma / 3000MB Yazma)", "", "SSD"
+    )
+    assert nvme_specs.get("ssd_type") == "NVMe SSD"
+
+    nvme2_specs = extract_pc_specs(
+        "SAMSUNG 1TB 990 PRO NVMe2.0 Dahili SSD Siyah MZ-V9P1T0BW", "", "SSD"
+    )
+    assert nvme2_specs.get("ssd_type") == "NVMe SSD"
+
+    sata_specs = extract_pc_specs(
+        'COLORFUL SL500-256GB SATA 3.0 2.5" 500-450MB/s PCIe 256 GB SSD', "", "SSD"
+    )
+    assert sata_specs.get("ssd_type") == "SATA SSD"
+
+    sata_simple = extract_pc_specs(
+        "GOODRAM 512GB CX400 SATA 3.0 SSD (550MB Okuma / 490MB Yazma)", "", "SSD"
+    )
+    assert sata_simple.get("ssd_type") == "SATA SSD"
+
+
 def test_market_check_detects_genuine_market_and_fake_deals(tmp_path: Path) -> None:
     now = datetime.now(timezone.utc)
     t1 = (now - timedelta(days=5)).isoformat()

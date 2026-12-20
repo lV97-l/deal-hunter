@@ -154,6 +154,9 @@ _SSD_RE = re.compile(
     r"\b(256\s*gb|480\s*gb|500\s*gb|512\s*gb|1\s*tb|2\s*tb|4\s*tb)\b(?:\s*(?:m\.?2|nvme|pcie|gen\d|ssd))?",
     re.I,
 )
+_SSD_NVME_RE = re.compile(r"\bnvme|\bm\.?2\b|\bpcie\b|\bpci-e\b|\bgen\s*[345]\b|\b(?:2280|2230|2242)\b", re.I)
+_SSD_SATA_25_RE = re.compile(r"\bsata\b.*\b2\.5|\b2\.5.*\bsata\b", re.I)
+_SSD_SATA_RE = re.compile(r"\bsata\b|\b2\.5\s*(?:\"|inç|inc)", re.I)
 
 _HZ_RE = re.compile(r"\b(120|144|165|180|240|300|360)\s*hz\b", re.I)
 _PSU_WATT_RE = re.compile(r"\b(450|500|550|600|650|700|750|800|850|1000|1050|1200|1300|1500|1600)\s*w\b", re.I)
@@ -365,6 +368,15 @@ def extract_pc_specs(title: str, url: str, category: str) -> dict[str, str]:
             elif raw_ssd in ("4 TB", "4TB"):
                 specs["ssd"] = "4 TB"
 
+        if ptype == "SSD":
+            raw_ssd_blob = f"{title} {url}"
+            if _SSD_SATA_25_RE.search(raw_ssd_blob) and not re.search(r"\bnvme|\bm\.?2\b", raw_ssd_blob, re.I):
+                specs["ssd_type"] = "SATA SSD"
+            elif _SSD_NVME_RE.search(raw_ssd_blob):
+                specs["ssd_type"] = "NVMe SSD"
+            elif _SSD_SATA_RE.search(raw_ssd_blob):
+                specs["ssd_type"] = "SATA SSD"
+
     # 5. PSU Wattage & Case/Motherboard Form Factor
     if ptype in ("PSU", "Kasa", "Hazır Sistem"):
         m_w = _PSU_WATT_RE.search(blob)
@@ -409,6 +421,7 @@ PC_FACET_KEYS: tuple[str, ...] = (
     "ram",
     "cpu_family",
     "ssd",
+    "ssd_type",
     "ddr",
     "socket",
     "psu_watt",
