@@ -23,6 +23,7 @@ _ALWAYS_UNWANTED_RE = re.compile(
     r"kesintisiz\s*güç|kesintisiz\s*guc|\bups\b|kasa\s*fanı|kasa\s*fani|"
     r"kasa\s*aksesuar|taşınabilir\s*güç\s*kaynağı|tasinabilir\s*guc\s*kaynagi|"
     r"taşınabilir\s*ssd|tasinabilir\s*ssd|harici\s*ssd|harici\s*disk|"
+    r"portable\s*ssd|\bportable\b[^,;|]{0,40}\bssd\b|\bcanvio\b|"
     r"argb\s*sata\s*konnektör|fan\s*merkezi|fan\s*kontrolcü|"
     r"optik\s*okuyucu|optik\s*sürücü|optik\s*surucu|dvd\s*yazıcı|dvd\s*yazici|"
     r"yayıncı\s*ekranı|yayinci\s*ekrani|temalı\s*lcd\s*ekran|temali\s*lcd\s*ekran|"

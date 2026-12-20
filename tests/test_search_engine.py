@@ -594,6 +594,18 @@ def test_pc_filter_blocks_chargers_enclosures_optical_lcd_led_kits() -> None:
     assert is_unwanted_pc_accessory(
         "ASUS TUF Gaming GT502 Horizon Series ARGB Siyah Aydınlatma Kit", "Kasa"
     )
+    assert is_unwanted_pc_accessory(
+        'Toshiba 2.5" 1TB USB 3.0 Canvio Ready Siyah', "SSD"
+    )
+    assert is_unwanted_pc_accessory(
+        'Toshiba 2.5" 2TB USB3.2 G1 Canvio Siyah', "SSD"
+    )
+    assert is_unwanted_pc_accessory(
+        'Toshiba 2.5" 4TB Canvio Basics Siyah', "SSD"
+    )
+    assert is_unwanted_pc_accessory(
+        "Crucial 1TB X9 Serisi Portable 1050MB/1050MB SSD (Solid State Disk)", "SSD"
+    )
 
     # Must preserve real hardware & real bundles
     assert not is_unwanted_pc_accessory(
