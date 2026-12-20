@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from datetime import date
 import hashlib
 import hmac
 import html as _html
@@ -51,6 +52,92 @@ AUTH_COOKIE_NAME = "dh_session"
 AUTH_COOKIE_MAX_AGE = 30 * 24 * 3600  # 30 days
 ADMIN_COOKIE_NAME = "dh_admin"
 ADMIN_COOKIE_MAX_AGE = 7 * 24 * 3600  # 7 days
+
+DEFAULT_PUBLIC_BASE_URL = "https://deal-hunter-444296039462.europe-west3.run.app"
+
+
+def _public_base_url() -> str:
+    raw = os.environ.get("PUBLIC_BASE_URL", "").strip().rstrip("/")
+    if raw.startswith(("https://", "http://")):
+        return raw
+    return DEFAULT_PUBLIC_BASE_URL
+
+
+def _google_verification_meta() -> str:
+    token = os.environ.get("GOOGLE_SITE_VERIFICATION", "").strip()
+    if token:
+        safe = _html.escape(token, quote=True)
+        return f'<meta name="google-site-verification" content="{safe}" />'
+    return "<!-- Set GOOGLE_SITE_VERIFICATION env var to enable Google Search Console verification -->"
+
+
+def _build_home_jsonld(base_url: str, site_name: str) -> str:
+    graph = {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "Organization",
+                "@id": f"{base_url}/#organization",
+                "name": site_name,
+                "url": f"{base_url}/",
+                "logo": f"{base_url}/static/pwa/icon-512.png",
+            },
+            {
+                "@type": "WebSite",
+                "@id": f"{base_url}/#website",
+                "url": f"{base_url}/",
+                "name": site_name,
+                "inLanguage": "tr-TR",
+                "publisher": {"@id": f"{base_url}/#organization"},
+                "potentialAction": {
+                    "@type": "SearchAction",
+                    "target": f"{base_url}/?q={{search_term_string}}",
+                    "query-input": "required name=search_term_string",
+                },
+            },
+            {
+                "@type": "FAQPage",
+                "@id": f"{base_url}/#faq",
+                "inLanguage": "tr-TR",
+                "mainEntity": [
+                    {
+                        "@type": "Question",
+                        "name": "Deal Hunter nedir ve nasıl çalışır?",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "Deal Hunter, 27 farklı e-ticaret mağazasındaki kamuya açık ürün fiyatlarını ve stok durumlarını düzenli olarak tarar. Her ürün için fiyat geçmişi grafiği oluşturarak gerçek düşüşleri ve mağazalar arası en düşük fiyatları tek ekranda sunar.",
+                        },
+                    },
+                    {
+                        "@type": "Question",
+                        "name": "\"Gerçek Fırsat\" ve \"Sahte İndirim\" nasıl ayırt edilir?",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "Bir ürünün güncel fiyatı, geçmiş 30 günlük/tüm zamanlar kayıtları ve benzer özellikteki emsal ürünlerin piyasa medyanıyla karşılaştırılır. Yapay olarak şişirilmiş etiketlerden yapılan sözde indirimler işaretlenir ve istenirse \"Sahte Gizle\" filtresiyle elenir.",
+                        },
+                    },
+                    {
+                        "@type": "Question",
+                        "name": "Hangi mağazalar ve kategoriler takip ediliyor?",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "Ekran kartı, işlemci, anakart, RAM, NVMe/SATA SSD, PSU, kasa, hazır sistem ve laptop gibi bilgisayar kategorilerinin yanı sıra 12 giyim mağazasındaki kadın ve erkek giyim ürünleri düzenli olarak indekslenir.",
+                        },
+                    },
+                    {
+                        "@type": "Question",
+                        "name": "Üyelik veya ücret gerekiyor mu?",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "Hayır. Deal Hunter tamamen ücretsizdir ve üyelik gerektirmez. Tema tercihiniz ile İzleme Listeniz yalnızca kendi tarayıcınızda (localStorage) saklanır; hiçbir kişisel veri toplanmaz.",
+                        },
+                    },
+                ],
+            },
+        ],
+    }
+    return f'<script type="application/ld+json">{json.dumps(graph, ensure_ascii=False)}</script>'
+
 
 ROBOTS_TXT = (
     "User-agent: *\n"
@@ -508,9 +595,34 @@ def create_app(
         response = await call_next(request)
         return apply_security_headers(request, response)
 
-    def _render_legal_page(title: str, subtitle: str, sections: list[tuple[str, str]]) -> HTMLResponse:
+    def _render_legal_page(
+        title: str,
+        subtitle: str,
+        sections: list[tuple[str, str]],
+        *,
+        path: str = "/",
+        meta_title: str | None = None,
+        meta_description: str | None = None,
+    ) -> HTMLResponse:
         cfg = cfg_store.get_config()
-        site_name = (cfg.get("site_name") or "Deal Hunter").replace("<", "&lt;").replace('"', "&quot;")
+        site_name = _html.escape(cfg.get("site_name") or "Deal Hunter", quote=True)
+        base_url = _public_base_url()
+        canonical = f"{base_url}{path}"
+        doc_title = _html.escape(meta_title or f"{title} — {site_name}", quote=True)
+        doc_desc = _html.escape(meta_description or f"{site_name} — {subtitle}", quote=True)
+        gsc_meta = _google_verification_meta()
+        jsonld = json.dumps(
+            {
+                "@context": "https://schema.org",
+                "@type": "WebPage",
+                "name": meta_title or f"{title} — {cfg.get('site_name') or 'Deal Hunter'}",
+                "description": meta_description or subtitle,
+                "url": canonical,
+                "inLanguage": "tr-TR",
+                "isPartOf": {"@type": "WebSite", "name": cfg.get("site_name") or "Deal Hunter", "url": f"{base_url}/"},
+            },
+            ensure_ascii=False,
+        )
         body_html = "".join(
             f'<section class="card"><h2>{h}</h2><p>{p}</p></section>' for h, p in sections
         )
@@ -519,8 +631,22 @@ def create_app(
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="description" content="{site_name} — {title}" />
-  <title>{title} — {site_name}</title>
+  <title>{doc_title}</title>
+  <meta name="description" content="{doc_desc}" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="{canonical}" />
+  {gsc_meta}
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="{site_name}" />
+  <meta property="og:locale" content="tr_TR" />
+  <meta property="og:url" content="{canonical}" />
+  <meta property="og:title" content="{doc_title}" />
+  <meta property="og:description" content="{doc_desc}" />
+  <meta property="og:image" content="{base_url}/static/pwa/icon-512.png" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="{doc_title}" />
+  <meta name="twitter:description" content="{doc_desc}" />
+  <script type="application/ld+json">{jsonld}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -528,8 +654,9 @@ def create_app(
     :root {{ --bg:#f8f7f4; --surface:#ffffff; --text:#141413; --muted:#575651; --border:rgba(20,20,19,.1); }}
     * {{ box-sizing:border-box; margin:0; padding:0; }}
     body {{ font-family:"Plus Jakarta Sans",-apple-system,sans-serif; background:var(--bg); color:var(--text); line-height:1.65; -webkit-font-smoothing:antialiased; }}
-    main {{ max-width:740px; margin:0 auto; padding:36px 20px 64px; }}
-    .back {{ display:inline-flex; align-items:center; gap:6px; color:var(--muted); text-decoration:none; font-size:.86rem; font-weight:600; margin-bottom:24px; }}
+    header {{ max-width:740px; margin:0 auto; padding:28px 20px 0; }}
+    main {{ max-width:740px; margin:0 auto; padding:18px 20px 64px; }}
+    .back {{ display:inline-flex; align-items:center; gap:6px; color:var(--muted); text-decoration:none; font-size:.86rem; font-weight:600; }}
     .back:hover {{ color:var(--text); text-decoration:underline; text-underline-offset:3px; }}
     h1 {{ font-size:1.7rem; letter-spacing:-.03em; margin-bottom:6px; }}
     .sub {{ color:var(--muted); font-size:.92rem; margin-bottom:28px; }}
@@ -541,12 +668,16 @@ def create_app(
   </style>
 </head>
 <body>
+  <header>
+    <nav aria-label="Üst Gezinme"><a class="back" href="/">&larr; {site_name} Ana Sayfaya Dön</a></nav>
+  </header>
   <main>
-    <a class="back" href="/">&larr; {site_name} Ana Sayfaya Dön</a>
-    <h1>{title}</h1>
-    <p class="sub">{subtitle}</p>
-    {body_html}
-    <footer>
+    <article>
+      <h1>{title}</h1>
+      <p class="sub">{subtitle}</p>
+      {body_html}
+    </article>
+    <footer role="contentinfo">
       <span>&copy; {site_name}</span>
       <a href="/gizlilik">Gizlilik &amp; Çerez Politikası</a>
       <a href="/kullanim-kosullari">Kullanım Koşulları</a>
@@ -582,6 +713,9 @@ def create_app(
                     "Hizmet sürekliliği ve kötüye kullanım (DDoS / aşırı istek) önleme amacıyla sunucu katmanında standart erişim ve güvenlik günlükleri kısa süreli tutulabilir.",
                 ),
             ],
+            path="/gizlilik",
+            meta_title="Gizlilik ve Çerez Politikası — Deal Hunter Fiyat İndeksi",
+            meta_description="Deal Hunter gizlilik ve çerez politikası: üçüncü parti takip çerezi kullanılmaz, yalnızca tema ve izleme listeniz tarayıcınızda güvenle saklanır.",
         )
 
     @app.get("/kullanim-kosullari", response_class=HTMLResponse)
@@ -607,13 +741,48 @@ def create_app(
                     "Listelenen tüm marka adları, logolar ve ürün görselleri ilgili hak sahiplerine ve mağazalara aittir; yalnızca bilgilendirme ve fiyat karşılaştırma amacıyla kaynak linkiyle birlikte sunulur.",
                 ),
             ],
+            path="/kullanim-kosullari",
+            meta_title="Kullanım Koşulları ve Yasal Bilgi — Deal Hunter Türkiye",
+            meta_description="Deal Hunter kullanım koşulları, bağımsız fiyat karşılaştırma hizmetinin kapsamı, stok doğruluğu ve gerçek indirim analizi sorumluluk reddi bilgileri.",
         )
 
     @app.get("/robots.txt", response_class=PlainTextResponse)
     def robots_txt():
+        base_url = _public_base_url()
+        body = f"{ROBOTS_TXT}\nSitemap: {base_url}/sitemap.xml\n"
         return PlainTextResponse(
-            ROBOTS_TXT,
+            body,
             headers={"Cache-Control": "public, max-age=86400, stale-while-revalidate=604800"},
+        )
+
+    @app.get("/sitemap.xml")
+    def sitemap_xml() -> Response:
+        base_url = _public_base_url()
+        lastmod = date.today().isoformat()
+        entries = [
+            ("/", "hourly", "1.0"),
+            ("/gizlilik", "monthly", "0.3"),
+            ("/kullanim-kosullari", "monthly", "0.3"),
+        ]
+        url_nodes = "".join(
+            f"  <url>\n"
+            f"    <loc>{base_url}{path}</loc>\n"
+            f"    <lastmod>{lastmod}</lastmod>\n"
+            f"    <changefreq>{freq}</changefreq>\n"
+            f"    <priority>{prio}</priority>\n"
+            f"  </url>\n"
+            for path, freq, prio in entries
+        )
+        xml = (
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            f"{url_nodes}"
+            "</urlset>\n"
+        )
+        return Response(
+            content=xml,
+            media_type="application/xml; charset=utf-8",
+            headers={"Cache-Control": "public, max-age=3600, stale-while-revalidate=86400"},
         )
 
     @app.get("/.well-known/security.txt", response_class=PlainTextResponse)
@@ -685,8 +854,13 @@ def create_app(
         radius = int(cfg.get("card_radius") or 12)
         logo_size = int(cfg.get("logo_size") or 42)
         logo_zoom = round((int(cfg.get("logo_zoom") or 100)) / 100.0, 4)
-        name = _html.escape(cfg.get("site_name") or "Deal Hunter", quote=True)
+        base_url = _public_base_url()
+        raw_site_name = cfg.get("site_name") or "Deal Hunter"
+        name = _html.escape(raw_site_name, quote=True)
         html = html_path.read_text(encoding="utf-8")
+        html = html.replace("<!--GOOGLE_SITE_VERIFICATION-->", _google_verification_meta())
+        if base_url != DEFAULT_PUBLIC_BASE_URL:
+            html = html.replace(DEFAULT_PUBLIC_BASE_URL, base_url)
         html = html.replace(
             'href="/apple-touch-icon.png"',
             f'href="/static/pwa/apple-touch-icon-{v}.png"',
@@ -711,7 +885,9 @@ def create_app(
             '<div class="brand-title">Deal Hunter</div>',
             f'<div class="brand-title">{name}</div>',
         )
+        jsonld_tag = _build_home_jsonld(base_url, raw_site_name)
         ssr_vars = (
+            f'{jsonld_tag}\n'
             f'<style id="ssrSiteVars">'
             f':root{{'
             f'--bg:{bg};--surface:{surface};--primary:{accent};'

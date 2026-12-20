@@ -1111,6 +1111,61 @@ def test_fuzzy_search_and_suggest_handles_typos_and_compounds() -> None:
     assert toks3 == ["oversize", "tisort"] and changed3 is True
 
 
+def test_seo_geo_endpoints_and_metadata(tmp_path: Path, monkeypatch) -> None:
+    import re
+    from fastapi.testclient import TestClient
+    from web.app import create_app
+    from web.engine import SearchEngine
+
+    monkeypatch.setenv("PUBLIC_BASE_URL", "https://example.com")
+    monkeypatch.setenv("GOOGLE_SITE_VERIFICATION", "test-token-123")
+    monkeypatch.delenv("APP_PASSWORD", raising=False)
+
+    eng = SearchEngine(local_db=tmp_path / "local.db", github_db=tmp_path / "gh.db")
+    app = create_app(engine=eng, enable_background_sync=False, app_password="")
+    client = TestClient(app)
+
+    # robots.txt keeps AI bots blocked and exposes Sitemap URL
+    r_robots = client.get("/robots.txt")
+    assert r_robots.status_code == 200
+    assert "Sitemap: https://example.com/sitemap.xml" in r_robots.text
+    assert "User-agent: GPTBot" in r_robots.text
+    assert "Disallow: /admin" in r_robots.text
+
+    # sitemap.xml lists public routes
+    r_sm = client.get("/sitemap.xml")
+    assert r_sm.status_code == 200
+    assert "xml" in r_sm.headers["content-type"]
+    for path in ("/", "/gizlilik", "/kullanim-kosullari"):
+        assert f"<loc>https://example.com{path}</loc>" in r_sm.text
+    assert "<lastmod>" in r_sm.text
+
+    # Home + legal pages: unique titles (50-60 chars), descriptions (140-160 chars), canonical, JSON-LD, 1 h1
+    titles, descs = set(), set()
+    for path in ("/", "/gizlilik", "/kullanim-kosullari"):
+        resp = client.get(path)
+        assert resp.status_code == 200
+        html = resp.text
+        m_title = re.search(r"<title>(.*?)</title>", html, re.S)
+        m_desc = re.search(r'<meta name="description" content="([^"]+)"', html)
+        assert m_title and m_desc
+        t, d = m_title.group(1), m_desc.group(1)
+        assert 50 <= len(t) <= 60, f"{path} title len={len(t)}: {t!r}"
+        assert 140 <= len(d) <= 160, f"{path} desc len={len(d)}: {d!r}"
+        titles.add(t)
+        descs.add(d)
+        assert f'href="https://example.com{path}"' in html
+        assert 'name="google-site-verification" content="test-token-123"' in html
+        assert 'application/ld+json' in html
+        assert len(re.findall(r"<h1\b", html)) == 1
+
+    assert len(titles) == 3 and len(descs) == 3
+    home_html = client.get("/").text
+    assert '"Organization"' in home_html
+    assert '"WebSite"' in home_html
+    assert '"FAQPage"' in home_html
+
+
 
 
 

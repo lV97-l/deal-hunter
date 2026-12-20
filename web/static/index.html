@@ -8,16 +8,22 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <meta name="apple-mobile-web-app-title" id="metaAppTitle" content="Deal Hunter" />
-  <title>Deal Hunter — Fiyat &amp; Fırsat İndeksi</title>
-  <meta name="description" content="Türkiye'deki 27 mağazadan 25.000+ bilgisayar parçası ve giyim ürününü anlık fiyat geçmişi, gerçek indirim analizi ve Bütçe PC Bulucu ile takip et." />
+  <title>Deal Hunter — Gerçek İndirim ve Fiyat Takip Platformu</title>
+  <meta name="description" content="Türkiye'deki 27 mağazada 25.000+ bilgisayar parçası ve giyim ürününü anlık fiyat geçmişi, gerçek indirim analizi ve PC Bulucu ile karşılaştırın." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" id="canonicalLink" href="https://deal-hunter-444296039462.europe-west3.run.app/" />
+  <!--GOOGLE_SITE_VERIFICATION-->
   <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Deal Hunter" />
   <meta property="og:locale" content="tr_TR" />
-  <meta property="og:title" content="Deal Hunter — Gerçek İndirim &amp; Fiyat İndeksi" />
-  <meta property="og:description" content="27 mağazadan 25.000+ ürünün gerçek fiyat geçmişini incele, sahte indirimleri ayıkla ve bütçene en uygun bilgisayarı bul." />
-  <meta property="og:image" content="/static/pwa/icon-512.png" />
+  <meta property="og:url" id="ogUrlMeta" content="https://deal-hunter-444296039462.europe-west3.run.app/" />
+  <meta property="og:title" content="Deal Hunter — Gerçek İndirim ve Fiyat Takip Platformu" />
+  <meta property="og:description" content="Türkiye'deki 27 mağazada 25.000+ bilgisayar parçası ve giyim ürününü anlık fiyat geçmişi, gerçek indirim analizi ve PC Bulucu ile karşılaştırın." />
+  <meta property="og:image" id="ogImageMeta" content="https://deal-hunter-444296039462.europe-west3.run.app/static/pwa/icon-512.png" />
   <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="Deal Hunter — Gerçek İndirim &amp; Fiyat İndeksi" />
-  <meta name="twitter:description" content="27 mağazadan 25.000+ ürünün anlık fiyat geçmişi ve gerçek indirim analizi." />
+  <meta name="twitter:title" content="Deal Hunter — Gerçek İndirim ve Fiyat Takip Platformu" />
+  <meta name="twitter:description" content="Türkiye'deki 27 mağazada 25.000+ ürünün anlık fiyat geçmişi ve gerçek indirim analizi." />
+  <meta name="twitter:image" id="twitterImageMeta" content="https://deal-hunter-444296039462.europe-west3.run.app/static/pwa/icon-512.png" />
   <link rel="manifest" href="/manifest.json" />
   <link id="appleTouchLink" rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <link id="faviconLink" rel="icon" type="image/png" href="/static/pwa/icon-192.png" />
@@ -499,8 +505,73 @@
     .info-menu-dd a:hover { background: var(--surface-2); color: var(--text); }
 
     /* Editorial Legal Footer */
+    /* Compact SEO / GEO Summary & Collapsible FAQ above Footer */
+    .seo-faq {
+      margin-top: 40px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+    }
+    .seo-faq-head {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 12px;
+    }
+    .seo-faq-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text);
+    }
+    .seo-faq-lead {
+      font-size: 0.78rem;
+      color: var(--muted);
+      max-width: 72ch;
+      line-height: 1.5;
+    }
+    .seo-faq-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .seo-faq-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0 14px;
+    }
+    .seo-faq-item summary {
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 44px;
+      padding: 10px 0;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .seo-faq-item summary::-webkit-details-marker { display: none; }
+    .seo-faq-item summary::after {
+      content: "+";
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .seo-faq-item[open] summary::after { content: "−"; }
+    .seo-faq-item p {
+      padding: 0 0 12px;
+      font-size: 0.8rem;
+      line-height: 1.55;
+      color: var(--text-2);
+      max-width: 78ch;
+    }
+
     .site-footer {
-      margin-top: 48px;
+      margin-top: 20px;
       padding: 20px 0 8px;
       border-top: 1px solid var(--border);
       display: flex;
@@ -4132,6 +4203,31 @@
         </div>
       </div>
       <div class="pcb-grid" id="pcbGrid"></div>
+    </section>
+
+    <section class="seo-faq" aria-labelledby="seoAboutTitle">
+      <div class="seo-faq-head">
+        <h1 class="seo-faq-title" id="seoAboutTitle">Deal Hunter — Gerçek İndirim ve Fiyat Takip Platformu</h1>
+        <p class="seo-faq-lead">Türkiye'deki 27 mağazadan bilgisayar parçaları, laptoplar, hazır sistemler ve giyim ürünlerini anlık fiyat geçmişi, piyasa medyanı ve Bütçe PC Bulucu ile karşılaştıran bağımsız fiyat indeksi.</p>
+      </div>
+      <div class="seo-faq-list">
+        <details class="seo-faq-item">
+          <summary>Deal Hunter nedir ve nasıl çalışır?</summary>
+          <p>Deal Hunter, 27 farklı e-ticaret mağazasındaki kamuya açık ürün fiyatlarını ve stok durumlarını düzenli olarak tarar. Her ürün için fiyat geçmişi grafiği oluşturarak gerçek düşüşleri ve mağazalar arası en düşük fiyatları tek ekranda sunar.</p>
+        </details>
+        <details class="seo-faq-item">
+          <summary>"Gerçek Fırsat" ve "Sahte İndirim" nasıl ayırt edilir?</summary>
+          <p>Bir ürünün güncel fiyatı, geçmiş 30 günlük/tüm zamanlar kayıtları ve benzer özellikteki emsal ürünlerin piyasa medyanıyla karşılaştırılır. Yapay olarak şişirilmiş etiketlerden yapılan sözde indirimler işaretlenir ve istenirse "Sahte Gizle" filtresiyle elenir.</p>
+        </details>
+        <details class="seo-faq-item">
+          <summary>Hangi mağazalar ve kategoriler takip ediliyor?</summary>
+          <p>Ekran kartı, işlemci, anakart, RAM, NVMe/SATA SSD, PSU, kasa, hazır sistem ve laptop gibi bilgisayar kategorilerinin yanı sıra 12 giyim mağazasındaki kadın ve erkek giyim ürünleri düzenli olarak indekslenir.</p>
+        </details>
+        <details class="seo-faq-item">
+          <summary>Üyelik veya ücret gerekiyor mu?</summary>
+          <p>Hayır. Deal Hunter tamamen ücretsizdir ve üyelik gerektirmez. Tema tercihiniz ile İzleme Listeniz yalnızca kendi tarayıcınızda (localStorage) saklanır; hiçbir kişisel veri toplanmaz.</p>
+        </details>
+      </div>
     </section>
 
     <footer class="site-footer" role="contentinfo">
