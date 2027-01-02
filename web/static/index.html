@@ -1595,14 +1595,14 @@
     html.theme-fade .mobile-filters-wrap {
       transition: background-color 220ms ease, color 220ms ease, border-color 220ms ease;
     }
-    #themeToggleBtn {
+    .theme-toggle-btn {
       position: relative;
       overflow: hidden;
       contain: layout style paint;
       -webkit-transform: translateZ(0);
       transform: translateZ(0);
     }
-    #themeToggleBtn .theme-ico-slot {
+    .theme-toggle-btn .theme-ico-slot {
       position: absolute;
       inset: 0;
       display: grid;
@@ -1612,11 +1612,11 @@
       -webkit-backface-visibility: hidden;
       transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease;
     }
-    #themeToggleBtn .theme-ico-slot svg { width: 15px; height: 15px; display: block; }
-    #themeToggleBtn .theme-ico-moon { opacity: 1; transform: translate3d(0,0,0) rotate(0deg) scale(1); }
-    #themeToggleBtn .theme-ico-sun  { opacity: 0; transform: translate3d(0,0,0) rotate(-90deg) scale(0.5); }
-    :root[data-theme="dark"] #themeToggleBtn .theme-ico-moon { opacity: 0; transform: translate3d(0,0,0) rotate(90deg) scale(0.5); }
-    :root[data-theme="dark"] #themeToggleBtn .theme-ico-sun  { opacity: 1; transform: translate3d(0,0,0) rotate(0deg) scale(1); }
+    .theme-toggle-btn .theme-ico-slot svg { width: 15px; height: 15px; display: block; }
+    .theme-toggle-btn .theme-ico-moon { opacity: 1; transform: translate3d(0,0,0) rotate(0deg) scale(1); }
+    .theme-toggle-btn .theme-ico-sun  { opacity: 0; transform: translate3d(0,0,0) rotate(-90deg) scale(0.5); }
+    :root[data-theme="dark"] .theme-toggle-btn .theme-ico-moon { opacity: 0; transform: translate3d(0,0,0) rotate(90deg) scale(0.5); }
+    :root[data-theme="dark"] .theme-toggle-btn .theme-ico-sun  { opacity: 1; transform: translate3d(0,0,0) rotate(0deg) scale(1); }
 
     /* True 60/120fps Dual-SVG Bookmark Morph (zero innerHTML swap on save/unsave) */
     .star-btn .bm-layer {
@@ -2641,6 +2641,205 @@
       margin-bottom: 14px;
     }
     .watch-form .field { flex: 1 1 180px; }
+
+    /* In-App Legal Overlay (100% cohesive with main app — zero page reload, identical buttons & motion) */
+    html.legal-open, body.legal-open {
+      overflow: hidden !important;
+      overscroll-behavior: none;
+    }
+    .legal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 980;
+      background: var(--bg);
+      color: var(--text);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: none;
+      opacity: 0;
+      transform: translate3d(0, 26px, 0) scale(0.985);
+      visibility: hidden;
+      pointer-events: none;
+      will-change: transform, opacity;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      transition: opacity 260ms ease,
+                  transform 320ms cubic-bezier(0.32, 0.72, 0, 1),
+                  visibility 0s linear 320ms;
+    }
+    .legal-overlay.open {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+      visibility: visible;
+      pointer-events: auto;
+      transition: opacity 240ms ease,
+                  transform 340ms cubic-bezier(0.32, 0.72, 0, 1),
+                  visibility 0s linear 0s;
+    }
+    .legal-overlay .topbar {
+      background: var(--surface);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      margin-top: -1px;
+      padding-top: calc(env(safe-area-inset-top, 0px) + 1px);
+    }
+    .legal-overlay .topbar-inner {
+      max-width: 820px;
+      justify-content: space-between;
+      flex-wrap: nowrap;
+      gap: 12px;
+    }
+    .legal-ov-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .legal-ov-main {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 24px 18px calc(52px + env(safe-area-inset-bottom, 0px));
+    }
+    .legal-ov-hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: calc(var(--radius) + 4px);
+      padding: 26px 24px 22px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 16px;
+    }
+    .legal-ov-copy {
+      will-change: transform, opacity;
+      transition: opacity 240ms ease, transform 280ms cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .legal-ov-copy.swapping,
+    .legal-ov-list.swapping {
+      opacity: 0;
+      transform: translate3d(0, 8px, 0);
+      transition: opacity 110ms ease, transform 110ms ease;
+    }
+    .legal-ov-eyebrow {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .legal-ov-title {
+      font-size: clamp(1.38rem, 3.8vw, 1.8rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+      margin-bottom: 8px;
+    }
+    .legal-ov-sub {
+      color: var(--text-2);
+      font-size: 0.92rem;
+      line-height: 1.58;
+      max-width: 64ch;
+    }
+    .legal-ov-tabs {
+      position: relative;
+      display: inline-flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      margin-top: 20px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .legal-ov-tabs::-webkit-scrollbar { display: none; }
+    .legal-ov-tab {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      align-items: center;
+      min-height: 36px;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      border: none;
+      background: transparent;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      transition: color 220ms ease 40ms;
+    }
+    .legal-ov-tab.active {
+      background: var(--primary);
+      color: var(--primary-ink);
+      font-weight: 700;
+      transition: color 260ms ease 140ms;
+    }
+    .legal-ov-tabs.has-glide .legal-ov-tab.active {
+      background: transparent !important;
+      color: var(--primary-ink) !important;
+    }
+    .legal-ov-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      will-change: transform, opacity;
+      transition: opacity 240ms ease, transform 280ms cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .legal-ov-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: var(--shadow-card);
+    }
+    .legal-ov-card-head {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin-bottom: 10px;
+    }
+    .legal-ov-num {
+      display: inline-grid;
+      place-items: center;
+      min-width: 28px;
+      height: 28px;
+      padding: 0 7px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums slashed-zero;
+      flex-shrink: 0;
+    }
+    .legal-ov-card h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.3;
+    }
+    .legal-ov-card p {
+      font-size: 0.9rem;
+      line-height: 1.68;
+      color: var(--text-2);
+      padding-left: 39px;
+    }
+    @media (max-width: 600px) {
+      .legal-ov-main { padding: 16px 14px calc(44px + env(safe-area-inset-bottom, 0px)); }
+      .legal-ov-hero { padding: 20px 16px 18px; }
+      .legal-ov-card { padding: 16px; }
+      .legal-ov-card p { padding-left: 0; font-size: 0.88rem; }
+      .legal-ov-back-full { display: none; }
+    }
 
     .toast {
       position: fixed;
@@ -4361,6 +4560,53 @@
 
   <div class="toast" id="toast"></div>
 
+  <!-- Cohesive In-App Legal Overlay (Gizlilik & Kullanım Koşulları — zero page reload) -->
+  <div class="legal-overlay" id="legalOverlay" role="dialog" aria-modal="true" aria-labelledby="legalOvTitle" aria-hidden="true">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand" onclick="closeLegalOverlay()" title="Ana sayfaya dön">
+          <div class="brand-icon" id="legalBrandIconSlot"></div>
+          <div>
+            <div class="brand-title" id="legalBrandTitle">Deal Hunter</div>
+            <small>Yasal Bilgiler</small>
+          </div>
+        </div>
+        <div class="legal-ov-actions">
+          <button class="theme-toggle-btn" id="legalOvThemeBtn" type="button" onclick="toggleTheme(this)" title="Tema değiştir" aria-label="Açık / koyu tema değiştir"></button>
+          <button class="btn" type="button" onclick="closeLegalOverlay()">
+            <span class="ui-ico">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            </span>
+            <span>Ana Sayfa<span class="legal-ov-back-full">'ya Dön</span></span>
+          </button>
+        </div>
+      </div>
+    </header>
+    <div class="legal-ov-main" id="legalOvMain">
+      <div class="legal-ov-hero">
+        <div class="legal-ov-copy" id="legalOvCopy">
+          <span class="legal-ov-eyebrow" id="legalOvEyebrow"></span>
+          <h2 class="legal-ov-title" id="legalOvTitle"></h2>
+          <p class="legal-ov-sub" id="legalOvSub"></p>
+        </div>
+        <div class="legal-ov-tabs" id="legalOvTabs" role="tablist" aria-label="Yasal Sayfalar">
+          <span class="seg-glide-pill" id="legalOvGlidePill" aria-hidden="true"></span>
+          <button class="legal-ov-tab" type="button" role="tab" data-legal-path="/gizlilik" onclick="openLegalOverlay('/gizlilik', true)">Gizlilik &amp; Çerez Politikası</button>
+          <button class="legal-ov-tab" type="button" role="tab" data-legal-path="/kullanim-kosullari" onclick="openLegalOverlay('/kullanim-kosullari', true)">Kullanım Koşulları</button>
+        </div>
+      </div>
+      <div class="legal-ov-list" id="legalOvList"></div>
+      <footer class="site-footer" role="contentinfo">
+        <span>Deal Hunter — Bağımsız fiyat takip dizini</span>
+        <nav class="site-footer-links" aria-label="Yasal Bilgiler">
+          <a href="/" onclick="event.preventDefault(); closeLegalOverlay();">Ana Sayfa</a>
+          <a href="/gizlilik">Gizlilik &amp; Çerez Politikası</a>
+          <a href="/kullanim-kosullari">Kullanım Koşulları</a>
+        </nav>
+      </footer>
+    </div>
+  </div>
+
   <script>
     const FACET_META = [
       { key: "vram", label: "VRAM (Ekran Kartı Belleği)", open: true },
@@ -4886,25 +5132,27 @@
 
     function syncThemeToggleUI() {
       const dark = isDarkTheme();
-      const btn = document.getElementById("themeToggleBtn");
-      if (btn) {
-        if (!btn.dataset.mounted) {
-          btn.innerHTML = `<span class="theme-ico-slot theme-ico-moon">${THEME_ICONS.moon}</span><span class="theme-ico-slot theme-ico-sun">${THEME_ICONS.sun}</span>`;
-          btn.dataset.mounted = "1";
+      for (const id of ["themeToggleBtn", "legalOvThemeBtn"]) {
+        const btn = document.getElementById(id);
+        if (btn) {
+          if (!btn.dataset.mounted) {
+            btn.innerHTML = `<span class="theme-ico-slot theme-ico-moon">${THEME_ICONS.moon}</span><span class="theme-ico-slot theme-ico-sun">${THEME_ICONS.sun}</span>`;
+            btn.dataset.mounted = "1";
+          }
+          btn.title = dark ? "Açık temaya geç" : "Koyu temaya geç";
+          btn.setAttribute("aria-label", dark ? "Açık temaya geç" : "Koyu temaya geç");
         }
-        btn.title = dark ? "Açık temaya geç" : "Koyu temaya geç";
-        btn.setAttribute("aria-label", dark ? "Açık temaya geç" : "Koyu temaya geç");
       }
       syncStatusBarThemeColor(dark);
     }
 
     let _themeFadeTimer = null;
 
-    function toggleTheme() {
+    function toggleTheme(triggerBtn) {
       const root = document.documentElement;
       const next = isDarkTheme() ? "light" : "dark";
       const toDark = next === "dark";
-      const btn = document.getElementById("themeToggleBtn");
+      const btn = (triggerBtn && triggerBtn.getBoundingClientRect) ? triggerBtn : document.getElementById("themeToggleBtn");
 
       const applyTheme = (deferScheme = false) => {
         if (toDark) root.setAttribute("data-theme", "dark");
@@ -7482,6 +7730,173 @@
         </div>`;
       }).join("");
     }
+
+    /* Unified In-App Legal Overlay (Gizlilik & Kullanım Koşulları) */
+    const LEGAL_OVERLAY_DATA = {
+      "/gizlilik": {
+        eyebrow: "GİZLİLİK & VERİ GÜVENLİĞİ",
+        title: "Gizlilik & Çerez Politikası",
+        subtitle: "Kişisel verileriniz ve tarayıcı depolama kullanımı hakkında şeffaf bilgilendirme.",
+        metaTitle: "Gizlilik ve Çerez Politikası — Deal Hunter Fiyat İndeksi",
+        sections: [
+          ["01", "Toplanan Veriler", "Deal Hunter herkese açık, üyelik gerektirmeyen bir fiyat karşılaştırma ve fırsat dizinidir. Ziyaretçilerden ad, e-posta, telefon veya ödeme bilgisi talep edilmez ve saklanmaz."],
+          ["02", "Çerezler ve Yerel Depolama (localStorage)", "Sitede üçüncü parti reklam, profilleme veya takip (analytics) çerezi kullanılmaz. Yalnızca tema tercihiniz (Açık/Koyu Mod) ve İzleme Listeniz tarayıcınızın yerel depolama alanında (localStorage) cihazınızda saklanır; dilediğiniz zaman tarayıcı ayarlarından silebilirsiniz. Yönetim paneli yalnızca yetkili oturumlar için zorunlu HttpOnly güvenlik çerezi kullanır."],
+          ["03", "Üçüncü Parti Mağaza Bağlantıları", "Ürün kartlarındaki 'Ürüne Git' bağlantıları sizi doğrudan ilgili e-ticaret mağazasına yönlendirir. Bu mağazaların kendi gizlilik ve çerez politikaları geçerlidir."],
+          ["04", "Güvenlik Kayıtları", "Hizmet sürekliliği ve kötüye kullanım (DDoS / aşırı istek) önleme amacıyla sunucu katmanında standart erişim ve güvenlik günlükleri kısa süreli tutulabilir."],
+        ],
+      },
+      "/kullanim-kosullari": {
+        eyebrow: "HİZMET KOŞULLARI",
+        title: "Kullanım Koşulları & Sorumluluk Reddi",
+        subtitle: "Fiyat dizini, gerçek indirim analizi ve mağaza yönlendirmeleri hakkında bilgilendirme.",
+        metaTitle: "Kullanım Koşulları ve Yasal Bilgi — Deal Hunter Türkiye",
+        sections: [
+          ["01", "Hizmetin Niteliği", "Deal Hunter bir e-ticaret mağazası değildir; doğrudan ürün satışı, kargo, garanti veya iade işlemi yürütmez. 27 farklı mağazanın kamuya açık fiyat ve stok verilerini periyodik olarak derleyen bağımsız bir fiyat takip aracıdır."],
+          ["02", "Fiyat ve Stok Doğruluğu", "Fiyatlar ve stok durumları mağazalarda anlık değişebilir. Satın alma öncesinde nihai fiyat, kargo, taksit ve iade koşullarını ilgili mağazanın ürün sayfasından doğrulamanız gerekir."],
+          ["03", "İndirim ve Piyasa Analizi", "Sitedeki 'Gerçek Fırsat', 'En Düşük' veya 'Sahte İndirim' etiketleri geçmiş fiyat kayıtları ve emsal piyasa medyanına dayalı otomatik istatistiksel göstergelerdir; kesin yatırım veya ticari taahhüt niteliği taşımaz."],
+          ["04", "Marka ve Görsel Hakları", "Listelenen tüm marka adları, logolar ve ürün görselleri ilgili hak sahiplerine ve mağazalara aittir; yalnızca bilgilendirme ve fiyat karşılaştırma amacıyla kaynak linkiyle birlikte sunulur."],
+        ],
+      },
+    };
+    let _legalSwapTimer = null;
+    let _legalCurrentPath = null;
+    let _legalPrevTitle = null;
+
+    function _syncLegalBrandFromMain() {
+      const src = document.getElementById("brandIconSlot");
+      const dst = document.getElementById("legalBrandIconSlot");
+      if (src && dst) {
+        dst.className = src.className;
+        dst.innerHTML = src.innerHTML;
+      }
+      const st = document.querySelector(".brand-title");
+      const dt = document.getElementById("legalBrandTitle");
+      if (st && dt) dt.textContent = st.textContent;
+    }
+
+    function _renderLegalBody(data) {
+      const ey = document.getElementById("legalOvEyebrow");
+      const tt = document.getElementById("legalOvTitle");
+      const sb = document.getElementById("legalOvSub");
+      const list = document.getElementById("legalOvList");
+      if (ey) ey.textContent = data.eyebrow;
+      if (tt) tt.textContent = data.title;
+      if (sb) sb.textContent = data.subtitle;
+      if (list) {
+        list.innerHTML = data.sections.map(([n, h, p]) =>
+          `<section class="legal-ov-card"><div class="legal-ov-card-head"><span class="legal-ov-num">${esc(n)}</span><h3>${esc(h)}</h3></div><p>${esc(p)}</p></section>`
+        ).join("");
+      }
+    }
+
+    function _updateLegalTabGlide(instant = false) {
+      const nav = document.getElementById("legalOvTabs");
+      const pill = document.getElementById("legalOvGlidePill");
+      if (!nav || !pill) return;
+      const active = nav.querySelector(".legal-ov-tab.active");
+      if (!active) return;
+      nav.classList.add("has-glide");
+      _glidePillTo(pill, active.offsetLeft, 4, active.offsetWidth, active.offsetHeight, instant);
+    }
+
+    function openLegalOverlay(path, pushHist = true) {
+      const data = LEGAL_OVERLAY_DATA[path];
+      const ov = document.getElementById("legalOverlay");
+      if (!data || !ov) return;
+      const infoWrap = document.getElementById("infoMenuWrap");
+      if (infoWrap) infoWrap.classList.remove("open");
+      const infoBtn = document.getElementById("infoMenuBtn");
+      if (infoBtn) infoBtn.setAttribute("aria-expanded", "false");
+
+      const wasOpen = ov.classList.contains("open");
+      if (!wasOpen) {
+        _legalPrevTitle = document.title;
+        _syncLegalBrandFromMain();
+        syncThemeToggleUI();
+        _renderLegalBody(data);
+        ov.scrollTop = 0;
+        document.getElementById("legalOvTabs")?.querySelectorAll(".legal-ov-tab").forEach(b => {
+          b.classList.toggle("active", b.dataset.legalPath === path);
+          b.setAttribute("aria-selected", String(b.dataset.legalPath === path));
+        });
+        ov.setAttribute("aria-hidden", "false");
+        document.documentElement.classList.add("legal-open");
+        document.body.classList.add("legal-open");
+        requestAnimationFrame(() => {
+          ov.classList.add("open");
+          _updateLegalTabGlide(true);
+        });
+      } else if (_legalCurrentPath !== path) {
+        const copy = document.getElementById("legalOvCopy");
+        const list = document.getElementById("legalOvList");
+        document.getElementById("legalOvTabs")?.querySelectorAll(".legal-ov-tab").forEach(b => {
+          const on = b.dataset.legalPath === path;
+          b.classList.toggle("active", on);
+          b.setAttribute("aria-selected", String(on));
+        });
+        _updateLegalTabGlide(false);
+        clearTimeout(_legalSwapTimer);
+        if (!_prefersReducedMotion()) {
+          copy?.classList.add("swapping");
+          list?.classList.add("swapping");
+        }
+        const finish = () => {
+          _renderLegalBody(data);
+          requestAnimationFrame(() => {
+            copy?.classList.remove("swapping");
+            list?.classList.remove("swapping");
+          });
+        };
+        if (_prefersReducedMotion()) finish();
+        else _legalSwapTimer = setTimeout(finish, 115);
+        if (ov.scrollTop > 100) ov.scrollTo({ top: 0, behavior: _prefersReducedMotion() ? "auto" : "smooth" });
+      }
+      _legalCurrentPath = path;
+      document.title = data.metaTitle;
+      if (pushHist && window.location.pathname !== path) {
+        try { history.pushState({ legal: path }, "", path); } catch {}
+      }
+    }
+
+    function closeLegalOverlay(pushHist = true) {
+      const ov = document.getElementById("legalOverlay");
+      if (!ov || !ov.classList.contains("open")) return;
+      ov.classList.remove("open");
+      ov.setAttribute("aria-hidden", "true");
+      document.documentElement.classList.remove("legal-open");
+      document.body.classList.remove("legal-open");
+      _legalCurrentPath = null;
+      if (_legalPrevTitle) document.title = _legalPrevTitle;
+      if (pushHist && LEGAL_OVERLAY_DATA[window.location.pathname]) {
+        try { history.pushState({}, "", "/"); } catch {}
+      }
+    }
+
+    // Intercept all /gizlilik & /kullanim-kosullari links inside the app for silky zero-reload open/close
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest && e.target.closest('a[href="/gizlilik"], a[href="/kullanim-kosullari"]');
+      if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      const href = a.getAttribute("href");
+      if (LEGAL_OVERLAY_DATA[href]) {
+        e.preventDefault();
+        openLegalOverlay(href, true);
+      }
+    });
+    window.addEventListener("popstate", () => {
+      const p = window.location.pathname;
+      if (LEGAL_OVERLAY_DATA[p]) openLegalOverlay(p, false);
+      else closeLegalOverlay(false);
+    });
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        const ov = document.getElementById("legalOverlay");
+        if (ov && ov.classList.contains("open")) closeLegalOverlay(true);
+      }
+    });
+    window.addEventListener("resize", () => {
+      const ov = document.getElementById("legalOverlay");
+      if (ov && ov.classList.contains("open")) requestAnimationFrame(() => _updateLegalTabGlide(true));
+    }, { passive: true });
 
     let appBooted = false;
     async function bootApp() {

@@ -984,18 +984,25 @@ def create_app(
     }}
     .icon-btn {{
       position: relative;
-      width: 40px;
-      height: 40px;
-      border-radius: 999px;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
       border: 1px solid var(--border-strong);
       background: var(--surface);
-      color: var(--text);
-      display: grid;
-      place-items: center;
+      color: var(--muted-2, var(--muted));
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
       overflow: hidden;
       -webkit-tap-highlight-color: transparent;
-      transition: background-color 180ms ease, border-color 180ms ease;
+      transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+    }}
+    .icon-btn::after {{
+      content: "";
+      position: absolute;
+      inset: -7px;
+      border-radius: inherit;
     }}
     .icon-btn .theme-ico-slot {{
       position: absolute;
@@ -1014,23 +1021,33 @@ def create_app(
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      height: 40px;
-      padding: 0 14px;
-      border-radius: 999px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 8px;
       border: 1px solid var(--border-strong);
-      background: var(--surface-2);
-      color: var(--text);
-      font-size: 0.8rem;
+      background: var(--surface);
+      color: var(--text-2);
+      font-size: 0.78rem;
       font-weight: 600;
       white-space: nowrap;
       -webkit-tap-highlight-color: transparent;
-      transition: background-color 160ms ease, border-color 160ms ease;
+      transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease, border-color 160ms ease, color 160ms ease;
     }}
     @media (hover: hover) and (pointer: fine) {{
       .icon-btn:hover, .back-pill:hover {{
         border-color: var(--border-hover);
         background: var(--surface-2);
+        color: var(--text);
       }}
+    }}
+    @keyframes legalPageIn {{
+      from {{ opacity: 0; transform: translate3d(0, 14px, 0) scale(0.99); }}
+      to   {{ opacity: 1; transform: translate3d(0, 0, 0) scale(1); }}
+    }}
+    main.is-leaving {{
+      opacity: 0;
+      transform: translate3d(0, 14px, 0) scale(0.99);
+      transition: opacity 200ms ease, transform 220ms cubic-bezier(0.32, 0.72, 0, 1);
     }}
     .icon-btn:focus-visible, .back-pill:focus-visible, .legal-tab:focus-visible, footer a:focus-visible {{
       outline: 2px solid var(--primary);
@@ -1042,6 +1059,7 @@ def create_app(
       max-width: 820px;
       margin: 0 auto;
       padding: 24px 18px calc(52px + env(safe-area-inset-bottom, 0px));
+      animation: legalPageIn 280ms cubic-bezier(0.32, 0.72, 0, 1) both;
     }}
     .legal-hero {{
       background: var(--surface);
@@ -1551,6 +1569,16 @@ def create_app(
           document.addEventListener("touchcancel", endPull, {{ passive: true }});
         }}
       }}
+
+      document.querySelectorAll('a[href="/"]').forEach(function(homeLink) {{
+        homeLink.addEventListener("click", function(e) {{
+          if (e.metaKey || e.ctrlKey || e.shiftKey || prefersReduced) return;
+          e.preventDefault();
+          var m = document.querySelector("main");
+          if (m) m.classList.add("is-leaving");
+          setTimeout(function() {{ window.location.href = "/"; }}, 190);
+        }});
+      }});
 
       // Auto-update checker for iOS Standalone PWA
       var lastChk = 0;
