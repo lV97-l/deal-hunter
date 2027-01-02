@@ -27,7 +27,8 @@ _ALWAYS_UNWANTED_RE = re.compile(
     r"argb\s*sata\s*konnektör|fan\s*merkezi|fan\s*kontrolcü|"
     r"optik\s*okuyucu|optik\s*sürücü|optik\s*surucu|dvd\s*yazıcı|dvd\s*yazici|"
     r"yayıncı\s*ekranı|yayinci\s*ekrani|temalı\s*lcd\s*ekran|temali\s*lcd\s*ekran|"
-    r"aydınlatma\s*kit|aydinlatma\s*kit)",
+    r"aydınlatma\s*kit|aydinlatma\s*kit|"
+    r"\bgamepad\b|oyun\s*kolu?|\bjoystick\b|\bdualsense\b|\bdualshock\b|direksiyon\s*seti?)",
     re.I,
 )
 
@@ -140,6 +141,18 @@ def _is_component_category(norm_category: str) -> bool:
     )
 
 
+_CASE_CATEGORY_KEEP_RE = re.compile(
+    r"\b(?:kasa|kasası|kasasi|tower|chassis|temperli\s*cam\w*|tempered\s*glass|panoramik|dual\s*chamber|mesh\s*ön\s*panel)\b",
+    re.I,
+)
+
+_NON_CASE_PART_RE = re.compile(
+    r"(?:\bnvme\b|\bm\.?2\s*ssd\b|\bssd\b|\bharddisk\b|\bhdd\b|"
+    r"\b(?:ddr[45]|lpddr\d|udimm|sodimm)\b|\bcl\d{2}\b|\b\d+x\d+gb\b)",
+    re.I,
+)
+
+
 def _category_mismatch(low_title: str, norm_category: str) -> bool:
     """Reject standalone parts that leak into Laptop/Prebuilt/GPU/CPU (or vice versa)."""
     is_laptop_or_system = any(
@@ -161,6 +174,14 @@ def _category_mismatch(low_title: str, norm_category: str) -> bool:
 
     if "ekran kart" in norm_category:
         if _STANDALONE_CPU_SIGNAL_RE.search(low_title) and not _STANDALONE_GPU_SIGNAL_RE.search(low_title):
+            return True
+
+    if "kasa" in norm_category and not _CASE_CATEGORY_KEEP_RE.search(low_title):
+        if (
+            _NON_CASE_PART_RE.search(low_title)
+            or _STANDALONE_CPU_SIGNAL_RE.search(low_title)
+            or _STANDALONE_GPU_SIGNAL_RE.search(low_title)
+        ):
             return True
 
     return False

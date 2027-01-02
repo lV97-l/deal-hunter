@@ -4478,10 +4478,11 @@
 
     const _prefersReducedMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    function _glidePillTo(pill, x, y, w, h, instant = false) {
+    function _glidePillTo(pill, x, y, w, h, instant = false, overrideFromRect = null) {
       if (!pill) return;
       const hadPos = pill.classList.contains("ready") && pill.dataset.gx !== undefined;
       const sameTarget =
+        !overrideFromRect &&
         hadPos &&
         Math.abs(Number(pill.dataset.gx) - x) < 1 &&
         Math.abs(Number(pill.dataset.gw) - w) < 1 &&
@@ -4490,7 +4491,9 @@
       if (sameTarget) return;
 
       let fromRect = null;
-      if (hadPos && !instant && !_prefersReducedMotion() && typeof pill.animate === "function") {
+      if (overrideFromRect && overrideFromRect.width > 0 && !instant && !_prefersReducedMotion() && typeof pill.animate === "function") {
+        fromRect = overrideFromRect;
+      } else if (hadPos && !instant && !_prefersReducedMotion() && typeof pill.animate === "function") {
         fromRect = pill.getBoundingClientRect();
       }
       if (pill._glideAnim) {
@@ -4629,7 +4632,7 @@
       _glidePillTo(pill, active.offsetLeft, null, active.offsetWidth, null, instant);
     }
 
-    function updateCategoryGlidePill(instant = false) {
+    function updateCategoryGlidePill(instant = false, overrideFromRect = null) {
       const ribbon = document.getElementById("catRibbon");
       if (!ribbon || ribbon.offsetParent === null) return;
       let pill = ribbon.querySelector(":scope > .cat-glide-pill");
@@ -4644,10 +4647,10 @@
         pill.className = "cat-glide-pill";
         pill.setAttribute("aria-hidden", "true");
         ribbon.prepend(pill);
-        instant = true;
+        if (!overrideFromRect) instant = true;
       }
       ribbon.classList.add("has-glide");
-      _glidePillTo(pill, active.offsetLeft, active.offsetTop, active.offsetWidth, active.offsetHeight, instant);
+      _glidePillTo(pill, active.offsetLeft, active.offsetTop, active.offsetWidth, active.offsetHeight, instant, overrideFromRect);
     }
 
     function updateAllSegmentedGlides() {
@@ -5342,12 +5345,20 @@
       </button>`;
     }
 
-    function renderCategoryRibbon() {
+    function renderCategoryRibbon(preserveGlide = false) {
       const ribbon = document.getElementById("catRibbon");
       if (state.tab === "watchlist" || state.tab === "builder") {
         ribbon.innerHTML = "";
         ribbon.style.display = "none";
         return;
+      }
+      let prevRect = null;
+      if (preserveGlide) {
+        const prevPill = ribbon.querySelector(":scope > .cat-glide-pill.ready");
+        if (prevPill) {
+          const r = prevPill.getBoundingClientRect();
+          if (r.width > 0) prevRect = r;
+        }
       }
       ribbon.style.display = "";
       const cats = getActiveCategories();
@@ -5359,14 +5370,27 @@
           `<span class="cat-divider" aria-hidden="true"></span>`,
           ...cats.map(c => renderCategoryTile(c, c)),
         ].join("");
-        requestAnimationFrame(() => updateCategoryGlidePill(true));
-        return;
+      } else {
+        ribbon.innerHTML = [
+          renderCategoryTile("", "Tümü"),
+          ...cats.map(c => renderCategoryTile(c, c)),
+        ].join("");
       }
-      ribbon.innerHTML = [
-        renderCategoryTile("", "Tümü"),
-        ...cats.map(c => renderCategoryTile(c, c)),
-      ].join("");
-      requestAnimationFrame(() => updateCategoryGlidePill(true));
+      if (prevRect) {
+        updateCategoryGlidePill(false, prevRect);
+        const activeTile = ribbon.querySelector(".cat-tile.active");
+        if (activeTile && window.innerWidth <= 980) {
+          activeTile.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+        }
+      } else {
+        requestAnimationFrame(() => updateCategoryGlidePill(true));
+      }
+    }
+
+    function _swapGridAndFilter() {
+      const grid = document.getElementById("grid");
+      if (grid && !_prefersReducedMotion()) grid.classList.add("grid-swapping");
+      setTimeout(() => onFilterChange(), 110);
     }
 
     function selectDealsDomain(dom) {
@@ -5375,8 +5399,8 @@
       document.getElementById("siteFilter").value = "";
       populateDropdowns();
       syncSidebarVisibility();
-      renderCategoryRibbon();
-      onFilterChange();
+      renderCategoryRibbon(true);
+      _swapGridAndFilter();
     }
 
     function selectQuickCategory(cat) {
@@ -5388,14 +5412,32 @@
         const pcCats = state.meta?.categories?.pc || [];
         const fashCats = state.meta?.categories?.fashion || [];
         const targetDom = pcCats.includes(cat) ? "pc" : (fashCats.includes(cat) ? "fashion" : state.dealsDomain);
-        if (targetDom !== state.dealsDomain) {
+        const domainChanged = targetDom !== state.dealsDomain;
+        if (domainChanged) {
           state.dealsDomain = targetDom;
           populateDropdowns();
         }
         state.category = cat;
         syncSidebarVisibility();
-        renderCategoryRibbon();
-        onFilterChange();
+
+        const ribbon = document.getElementById("catRibbon");
+        const tiles = ribbon ? ribbon.querySelectorAll(".cat-tile[data-cat]") : [];
+        if (!domainChanged && tiles.length > 0) {
+          // Same domain in Son Fırsatlar (e.g. Gömlek -> Sweatshirt): preserve DOM & glide smoothly
+          tiles.forEach(t => t.classList.toggle("active", t.dataset.cat === cat));
+          ribbon.querySelectorAll(".cat-tile[data-dom]").forEach(d => {
+            d.classList.remove("active");
+            d.classList.toggle("domain-on", d.dataset.dom === state.dealsDomain);
+          });
+          updateCategoryGlidePill(false);
+          const activeTile = ribbon.querySelector(".cat-tile.active");
+          if (activeTile && window.innerWidth <= 980) {
+            activeTile.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+          }
+        } else {
+          renderCategoryRibbon(true);
+        }
+        _swapGridAndFilter();
         return;
       }
       state.category = cat;
@@ -5412,9 +5454,7 @@
       } else {
         renderCategoryRibbon();
       }
-      const grid = document.getElementById("grid");
-      if (grid && !_prefersReducedMotion()) grid.classList.add("grid-swapping");
-      setTimeout(() => onFilterChange(), 110);
+      _swapGridAndFilter();
     }
 
     function populateDropdowns() {

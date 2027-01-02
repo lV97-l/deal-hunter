@@ -606,6 +606,24 @@ def test_pc_filter_blocks_chargers_enclosures_optical_lcd_led_kits() -> None:
     assert is_unwanted_pc_accessory(
         "Crucial 1TB X9 Serisi Portable 1050MB/1050MB SSD (Solid State Disk)", "SSD"
     )
+    assert is_unwanted_pc_accessory(
+        "James Donkey Akira Kablosuz Hall Effect Kahverengi Gamepad (2.4G, Bluetooth, Kablolu) (PC Uyumlu)", "Kasa"
+    )
+    assert is_unwanted_pc_accessory(
+        "GamePower Force RGB Kablosuz Beyaz Gamepad (2.4G, Bluetooth, Kablolu) (PC Uyumlu & Taşıma Çantası Hediyeli)", "Kasa"
+    )
+    assert is_unwanted_pc_accessory(
+        "Lexar NM610PRO 500GB Gen3x4 3300/1700MB/sn NVMe PCIe M.2 SSD Disk (LNM610P500G-RNNNG)", "Kasa"
+    )
+    assert is_unwanted_pc_accessory(
+        "Intel Core Ultra 5 Processor 250KF Plus Arrow Lake 3.3 GHz 18 Çekirdek 30MB L2 Önbellek Soket 1851 İşlemci Tray", "Kasa"
+    )
+    assert is_unwanted_pc_accessory(
+        "Lexar THOR RGB 2nd Gen LD5U16G60C36BV-RGS 16GB (1x16GB) DDR5 6000MHz CL36 Ram (Bellek)", "Kasa"
+    )
+    assert is_unwanted_pc_accessory(
+        "Gigabyte A520M K V2 1.0 DDR4 AMD A520 Soket AM4 DDR4 5100(OC)MHz mATX Gaming (Oyuncu) Anakart", "Kasa"
+    )
 
     # Must preserve real hardware & real bundles
     assert not is_unwanted_pc_accessory(
@@ -1164,6 +1182,18 @@ def test_seo_geo_endpoints_and_metadata(tmp_path: Path, monkeypatch) -> None:
     assert '"Organization"' in home_html
     assert '"WebSite"' in home_html
     assert '"FAQPage"' in home_html
+
+    # Legal pages use opaque sticky header, iOS safe-area/status-bar sync, dark mode, proper CSP, and no blur
+    for path in ("/gizlilik", "/kullanim-kosullari"):
+        lresp = client.get(path)
+        assert "style-src" in lresp.headers.get("content-security-policy", "")
+        lhtml = lresp.text
+        assert 'id="iosTopSampler"' in lhtml
+        assert 'id="metaThemeColor"' in lhtml
+        assert 'env(safe-area-inset-top' in lhtml
+        assert 'backdrop-filter' not in lhtml
+        assert 'dh_theme' in lhtml
+        assert 'legal-tabs' in lhtml
 
 
 

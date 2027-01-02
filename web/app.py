@@ -439,12 +439,22 @@ def create_app(
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         if enable_background_sync:
-            eng.start_background_sync()
-            _threading.Thread(
-                target=_prewarm_gaminggen_loop,
-                name="gaminggen-img-prewarm",
-                daemon=True,
-            ).start()
+            if is_cloud:
+                # On Cloud Run (cpu-throttling enabled), background threads are throttled
+                # between HTTP requests. Run initial sync synchronously during startup
+                # while startup-cpu-boost provides full CPU; periodic refreshes come from
+                # Cloud Scheduler -> POST /api/sync.
+                try:
+                    eng.sync_github_db()
+                except Exception:
+                    logger.exception("Initial cloud DB sync failed during startup")
+            else:
+                eng.start_background_sync()
+                _threading.Thread(
+                    target=_prewarm_gaminggen_loop,
+                    name="gaminggen-img-prewarm",
+                    daemon=True,
+                ).start()
         try:
             yield
         finally:
@@ -605,36 +615,102 @@ def create_app(
         meta_description: str | None = None,
     ) -> HTMLResponse:
         cfg = cfg_store.get_config()
-        site_name = _html.escape(cfg.get("site_name") or "Deal Hunter", quote=True)
+        raw_site_name = cfg.get("site_name") or "Deal Hunter"
+        site_name = _html.escape(raw_site_name, quote=True)
+        v = int(cfg.get("logo_version") or 1)
+        default_theme = cfg.get("default_theme") if cfg.get("default_theme") in ("light", "dark") else "light"
+        bg = cfg.get("bg_color") or "#f8f7f4"
+        surface = cfg.get("surface_color") or "#ffffff"
+        accent = cfg.get("accent_color") or "#141413"
+        text_color = cfg.get("text_color") or "#141413"
+        muted_color = cfg.get("muted_color") or "#575651"
+        dark_bg = cfg.get("dark_bg_color") or "#111110"
+        dark_surface = cfg.get("dark_surface_color") or "#1a1917"
+        dark_accent = cfg.get("dark_accent_color") or "#f5f4f0"
+        dark_text = cfg.get("dark_text_color") or "#f5f4f0"
+        dark_muted = cfg.get("dark_muted_color") or "#b5b2a8"
+        radius = int(cfg.get("card_radius") or 12)
+        logo_size = min(38, max(28, int(cfg.get("logo_size") or 36)))
+        logo_zoom = round((int(cfg.get("logo_zoom") or 100)) / 100.0, 4)
+        logo_url = (
+            f"/static/pwa/logo.png?v={v}"
+            if cfg.get("has_custom_logo")
+            else ("/static/icons/logo.png" if (ICONS_DIR / "logo.png").exists() else "")
+        )
+        if logo_url:
+            brand_icon_html = (
+                f'<div class="brand-icon has-img">'
+                f'<img class="ico-brand" src="{logo_url}" alt="{site_name}" />'
+                f'</div>'
+            )
+        else:
+            brand_icon_html = (
+                '<div class="brand-icon">'
+                '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+                'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
+                '<path d="M4 7h6v5h5v5h5"/><path d="M4 17l6-6 4 4 6-7"/>'
+                '</svg></div>'
+            )
+
         base_url = _public_base_url()
         canonical = f"{base_url}{path}"
-        doc_title = _html.escape(meta_title or f"{title} — {site_name}", quote=True)
-        doc_desc = _html.escape(meta_description or f"{site_name} — {subtitle}", quote=True)
+        doc_title = _html.escape(meta_title or f"{title} — {raw_site_name}", quote=True)
+        doc_desc = _html.escape(meta_description or f"{raw_site_name} — {subtitle}", quote=True)
         gsc_meta = _google_verification_meta()
+        initial_tc = dark_surface if default_theme == "dark" else surface
         jsonld = json.dumps(
             {
                 "@context": "https://schema.org",
                 "@type": "WebPage",
-                "name": meta_title or f"{title} — {cfg.get('site_name') or 'Deal Hunter'}",
+                "name": meta_title or f"{title} — {raw_site_name}",
                 "description": meta_description or subtitle,
                 "url": canonical,
                 "inLanguage": "tr-TR",
-                "isPartOf": {"@type": "WebSite", "name": cfg.get("site_name") or "Deal Hunter", "url": f"{base_url}/"},
+                "isPartOf": {"@type": "WebSite", "name": raw_site_name, "url": f"{base_url}/"},
             },
             ensure_ascii=False,
         )
+        def _split_num(heading: str, idx: int) -> tuple[str, str]:
+            parts = heading.split(". ", 1)
+            if len(parts) == 2 and parts[0].isdigit():
+                return f"{int(parts[0]):02d}", parts[1]
+            return f"{idx:02d}", heading
+
         body_html = "".join(
-            f'<section class="card"><h2>{h}</h2><p>{p}</p></section>' for h, p in sections
+            (
+                f'<section class="legal-card">'
+                f'<div class="legal-card-head">'
+                f'<span class="legal-num">{num}</span>'
+                f'<h2>{clean_h}</h2>'
+                f'</div>'
+                f'<p>{p}</p>'
+                f'</section>'
+            )
+            for idx, (h, p) in enumerate(sections, start=1)
+            for num, clean_h in [_split_num(h, idx)]
         )
+        priv_active = "active" if path == "/gizlilik" else ""
+        terms_active = "active" if path == "/kullanim-kosullari" else ""
+        priv_aria = ' aria-current="page"' if path == "/gizlilik" else ""
+        terms_aria = ' aria-current="page"' if path == "/kullanim-kosullari" else ""
+        eyebrow = "GİZLİLİK & VERİ GÜVENLİĞİ" if path == "/gizlilik" else "HİZMET KOŞULLARI"
+
         page_html = f"""<!DOCTYPE html>
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" id="metaThemeColor" content="{initial_tc}" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="apple-mobile-web-app-title" content="{site_name}" />
   <title>{doc_title}</title>
   <meta name="description" content="{doc_desc}" />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="{canonical}" />
+  <link rel="manifest" href="/manifest.json?v={v}" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/static/pwa/apple-touch-icon-{v}.png" />
+  <link rel="icon" type="image/png" href="/static/pwa/icon-192.png?v={v}" />
   {gsc_meta}
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="{site_name}" />
@@ -649,40 +725,492 @@ def create_app(
   <script type="application/ld+json">{jsonld}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
   <style>
-    :root {{ --bg:#f8f7f4; --surface:#ffffff; --text:#141413; --muted:#575651; --border:rgba(20,20,19,.1); }}
-    * {{ box-sizing:border-box; margin:0; padding:0; }}
-    body {{ font-family:"Plus Jakarta Sans",-apple-system,sans-serif; background:var(--bg); color:var(--text); line-height:1.65; -webkit-font-smoothing:antialiased; }}
-    header {{ max-width:740px; margin:0 auto; padding:28px 20px 0; }}
-    main {{ max-width:740px; margin:0 auto; padding:18px 20px 64px; }}
-    .back {{ display:inline-flex; align-items:center; gap:6px; color:var(--muted); text-decoration:none; font-size:.86rem; font-weight:600; }}
-    .back:hover {{ color:var(--text); text-decoration:underline; text-underline-offset:3px; }}
-    h1 {{ font-size:1.7rem; letter-spacing:-.03em; margin-bottom:6px; }}
-    .sub {{ color:var(--muted); font-size:.92rem; margin-bottom:28px; }}
-    .card {{ background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:20px 22px; margin-bottom:14px; box-shadow:0 1px 2px rgba(20,20,19,.04); }}
-    h2 {{ font-size:1.02rem; margin-bottom:8px; letter-spacing:-.01em; }}
-    p {{ font-size:.92rem; color:#3f3e3a; }}
-    footer {{ margin-top:32px; padding-top:16px; border-top:1px solid var(--border); font-size:.82rem; color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; }}
-    footer a {{ color:var(--text); text-decoration:underline; text-underline-offset:3px; }}
+    :root {{
+      color-scheme: light;
+      --bg: {bg};
+      --surface: {surface};
+      --surface-2: #f2f0eb;
+      --border: rgba(20, 20, 19, 0.08);
+      --border-strong: rgba(20, 20, 19, 0.14);
+      --border-hover: rgba(20, 20, 19, 0.28);
+      --primary: {accent};
+      --primary-ink: #ffffff;
+      --text: {text_color};
+      --text-2: #3f3e3a;
+      --muted: {muted_color};
+      --shadow-card: 0 1px 2px rgba(20, 20, 19, 0.04), 0 4px 14px rgba(20, 20, 19, 0.03);
+      --shadow-topbar: 0 1px 0 rgba(20, 20, 19, 0.06);
+      --radius: {radius}px;
+      --logo-size: {logo_size}px;
+      --logo-zoom: {logo_zoom};
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }}
+    :root[data-theme="dark"] {{
+      color-scheme: dark;
+      --bg: {dark_bg};
+      --surface: {dark_surface};
+      --surface-2: #23221f;
+      --border: rgba(245, 244, 240, 0.08);
+      --border-strong: rgba(245, 244, 240, 0.15);
+      --border-hover: rgba(245, 244, 240, 0.30);
+      --primary: {dark_accent};
+      --primary-ink: #111110;
+      --text: {dark_text};
+      --text-2: #d6d3cb;
+      --muted: {dark_muted};
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28), 0 4px 16px rgba(0, 0, 0, 0.18);
+      --shadow-topbar: 0 1px 0 rgba(245, 244, 240, 0.08);
+    }}
+    * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+    html {{
+      background-color: var(--surface);
+      -webkit-text-size-adjust: 100%;
+    }}
+    #iosTopSampler {{
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      z-index: 9999;
+      pointer-events: none;
+      background-color: var(--surface);
+    }}
+    body {{
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100svh;
+      overflow-x: clip;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }}
+    html.theme-fade body,
+    html.theme-fade .topbar,
+    html.theme-fade .legal-hero,
+    html.theme-fade .legal-card,
+    html.theme-fade .legal-tabs {{
+      transition: background-color 220ms ease, color 220ms ease, border-color 220ms ease;
+    }}
+    a {{ color: inherit; text-decoration: none; }}
+    button {{ font-family: inherit; }}
+
+    /* Opaque Sticky Topbar (zero blur on iOS Safari / standalone PWA) */
+    .topbar {{
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-topbar);
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-left: env(safe-area-inset-left, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+    }}
+    .topbar-inner {{
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }}
+    .brand {{
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      -webkit-tap-highlight-color: transparent;
+    }}
+    .brand-icon {{
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      color: var(--text);
+      overflow: hidden;
+      flex-shrink: 0;
+    }}
+    .brand-icon.has-img {{
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: auto;
+      min-width: var(--logo-size);
+      height: var(--logo-size);
+    }}
+    :root[data-theme="dark"] .brand-icon.has-img {{
+      background: #f2f0eb;
+      border-radius: 9px;
+      padding: 3px 6px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.34);
+    }}
+    .ico-brand {{
+      height: 100%;
+      width: auto;
+      max-width: calc(var(--logo-size) * 2.6);
+      object-fit: contain;
+      transform: scale(var(--logo-zoom));
+      transform-origin: center;
+      display: block;
+    }}
+    .brand-text {{ min-width: 0; }}
+    .brand-title {{
+      font-size: 0.96rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }}
+    .brand-sub {{
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-top: 1px;
+    }}
+    .top-actions {{
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }}
+    .icon-btn {{
+      position: relative;
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 180ms ease, border-color 180ms ease;
+    }}
+    .icon-btn .theme-ico-slot {{
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+    }}
+    .icon-btn .theme-ico-slot svg {{ width: 15px; height: 15px; display: block; }}
+    .icon-btn .theme-ico-moon {{ opacity: 1; transform: rotate(0deg) scale(1); }}
+    .icon-btn .theme-ico-sun  {{ opacity: 0; transform: rotate(-90deg) scale(0.5); }}
+    :root[data-theme="dark"] .icon-btn .theme-ico-moon {{ opacity: 0; transform: rotate(90deg) scale(0.5); }}
+    :root[data-theme="dark"] .icon-btn .theme-ico-sun  {{ opacity: 1; transform: rotate(0deg) scale(1); }}
+
+    .back-pill {{
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 40px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 160ms ease, border-color 160ms ease;
+    }}
+    @media (hover: hover) and (pointer: fine) {{
+      .icon-btn:hover, .back-pill:hover {{
+        border-color: var(--border-hover);
+        background: var(--surface-2);
+      }}
+    }}
+    .icon-btn:focus-visible, .back-pill:focus-visible, .legal-tab:focus-visible, footer a:focus-visible {{
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }}
+
+    /* Main Content Container */
+    main {{
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 24px 18px calc(52px + env(safe-area-inset-bottom, 0px));
+    }}
+    .legal-hero {{
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: calc(var(--radius) + 4px);
+      padding: 26px 24px 22px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 16px;
+    }}
+    .legal-eyebrow {{
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }}
+    h1 {{
+      font-size: clamp(1.42rem, 3.8vw, 1.85rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+      color: var(--text);
+      margin-bottom: 8px;
+    }}
+    .sub {{
+      color: var(--text-2);
+      font-size: 0.92rem;
+      line-height: 1.58;
+      max-width: 64ch;
+    }}
+    .legal-tabs {{
+      display: inline-flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      margin-top: 20px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }}
+    .legal-tabs::-webkit-scrollbar {{ display: none; }}
+    .legal-tab {{
+      display: inline-flex;
+      align-items: center;
+      min-height: 36px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 180ms ease, color 180ms ease;
+    }}
+    .legal-tab.active {{
+      background: var(--primary);
+      color: var(--primary-ink);
+      font-weight: 700;
+    }}
+    @media (hover: hover) and (pointer: fine) {{
+      .legal-tab:not(.active):hover {{ color: var(--text); }}
+    }}
+
+    .legal-list {{
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }}
+    .legal-card {{
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: var(--shadow-card);
+    }}
+    .legal-card-head {{
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin-bottom: 10px;
+    }}
+    .legal-num {{
+      display: inline-grid;
+      place-items: center;
+      min-width: 28px;
+      height: 28px;
+      padding: 0 7px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums slashed-zero;
+      flex-shrink: 0;
+    }}
+    h2 {{
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.3;
+      color: var(--text);
+    }}
+    .legal-card p {{
+      font-size: 0.9rem;
+      line-height: 1.68;
+      color: var(--text-2);
+      padding-left: 39px;
+    }}
+
+    footer {{
+      margin-top: 28px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }}
+    .footer-links {{
+      display: inline-flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }}
+    footer a {{
+      color: var(--text-2);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-color: var(--border-strong);
+    }}
+    @media (hover: hover) and (pointer: fine) {{
+      footer a:hover {{
+        color: var(--text);
+        text-decoration-color: var(--text);
+      }}
+    }}
+
+    @media (max-width: 600px) {{
+      .topbar-inner {{ padding: 10px 14px; }}
+      main {{ padding: 16px 14px calc(44px + env(safe-area-inset-bottom, 0px)); }}
+      .legal-hero {{ padding: 20px 16px 18px; }}
+      .legal-card {{ padding: 16px; }}
+      .legal-card p {{ padding-left: 0; font-size: 0.88rem; }}
+      .back-pill span.back-full {{ display: none; }}
+    }}
+    @media (prefers-reduced-motion: reduce) {{
+      *, *::before, *::after {{ transition: none !important; animation: none !important; }}
+    }}
   </style>
+  <script>
+    (function(){{
+      try {{
+        var t = localStorage.getItem("dh_theme");
+        var active = (t === "dark" || t === "light") ? t : "{default_theme}";
+        var root = document.documentElement;
+        var col = active === "dark" ? "{dark_surface}" : "{surface}";
+        if (active === "dark") root.setAttribute("data-theme", "dark");
+        root.style.colorScheme = active;
+        root.style.backgroundColor = col;
+        var tc = document.getElementById("metaThemeColor");
+        if (tc) tc.setAttribute("content", col);
+      }} catch (e) {{}}
+    }})();
+  </script>
 </head>
 <body>
-  <header>
-    <nav aria-label="Üst Gezinme"><a class="back" href="/">&larr; {site_name} Ana Sayfaya Dön</a></nav>
+  <div id="iosTopSampler" aria-hidden="true"></div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="{site_name} ana sayfası">
+        {brand_icon_html}
+        <span class="brand-text">
+          <span class="brand-title">{site_name}</span>
+          <span class="brand-sub">Yasal Bilgiler</span>
+        </span>
+      </a>
+      <div class="top-actions">
+        <button class="icon-btn" id="legalThemeBtn" type="button" onclick="toggleLegalTheme()" aria-label="Açık / koyu tema değiştir" title="Tema değiştir">
+          <span class="theme-ico-slot theme-ico-moon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
+          <span class="theme-ico-slot theme-ico-sun"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span>
+        </button>
+        <a class="back-pill" href="/">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          <span>Ana Sayfa<span class="back-full">'ya Dön</span></span>
+        </a>
+      </div>
+    </div>
   </header>
   <main>
     <article>
-      <h1>{title}</h1>
-      <p class="sub">{subtitle}</p>
-      {body_html}
+      <div class="legal-hero">
+        <span class="legal-eyebrow">{eyebrow}</span>
+        <h1>{title}</h1>
+        <p class="sub">{subtitle}</p>
+        <nav class="legal-tabs" aria-label="Yasal Sayfalar">
+          <a class="legal-tab {priv_active}" href="/gizlilik"{priv_aria}>Gizlilik &amp; Çerez Politikası</a>
+          <a class="legal-tab {terms_active}" href="/kullanim-kosullari"{terms_aria}>Kullanım Koşulları</a>
+        </nav>
+      </div>
+      <div class="legal-list">
+        {body_html}
+      </div>
     </article>
     <footer role="contentinfo">
-      <span>&copy; {site_name}</span>
-      <a href="/gizlilik">Gizlilik &amp; Çerez Politikası</a>
-      <a href="/kullanim-kosullari">Kullanım Koşulları</a>
+      <span>&copy; {site_name} — Bağımsız fiyat takip dizini</span>
+      <span class="footer-links">
+        <a href="/">Ana Sayfa</a>
+        <a href="/gizlilik">Gizlilik &amp; Çerez Politikası</a>
+        <a href="/kullanim-kosullari">Kullanım Koşulları</a>
+      </span>
     </footer>
   </main>
+  <script>
+    (function(){{
+      var DARK_COL = "{dark_surface}";
+      var LIGHT_COL = "{surface}";
+      function syncTop(dark) {{
+        var col = dark ? DARK_COL : LIGHT_COL;
+        var root = document.documentElement;
+        root.style.colorScheme = dark ? "dark" : "light";
+        root.style.backgroundColor = col;
+        var sampler = document.getElementById("iosTopSampler");
+        if (sampler) sampler.style.backgroundColor = col;
+        var prev = document.getElementById("metaThemeColor");
+        if (prev) prev.remove();
+        var fresh = document.createElement("meta");
+        fresh.name = "theme-color";
+        fresh.id = "metaThemeColor";
+        fresh.content = col;
+        document.head.appendChild(fresh);
+        var btn = document.getElementById("legalThemeBtn");
+        if (btn) {{
+          btn.title = dark ? "Açık temaya geç" : "Koyu temaya geç";
+          btn.setAttribute("aria-label", dark ? "Açık temaya geç" : "Koyu temaya geç");
+        }}
+      }}
+      syncTop(document.documentElement.getAttribute("data-theme") === "dark");
+      var fadeTimer = null;
+      window.toggleLegalTheme = function() {{
+        var root = document.documentElement;
+        var toDark = root.getAttribute("data-theme") !== "dark";
+        clearTimeout(fadeTimer);
+        root.classList.add("theme-fade");
+        if (toDark) root.setAttribute("data-theme", "dark");
+        else root.removeAttribute("data-theme");
+        try {{ localStorage.setItem("dh_theme", toDark ? "dark" : "light"); }} catch (e) {{}}
+        syncTop(toDark);
+        void root.offsetHeight;
+        fadeTimer = setTimeout(function() {{ root.classList.remove("theme-fade"); }}, 250);
+      }};
+    }})();
+  </script>
 </body>
 </html>"""
         return HTMLResponse(
@@ -1194,8 +1722,7 @@ def create_app(
         eng.reload_if_changed()
         cfg = cfg_store.get_config()
         cfg_sig = hashlib.sha256(json.dumps(cfg, sort_keys=True).encode("utf-8")).hexdigest()[:12]
-        sync_status = getattr(eng, "last_sync_status", None) or {}
-        sync_in_prog = bool(sync_status.get("in_progress")) if isinstance(sync_status, dict) else False
+        sync_in_prog = bool(getattr(eng, "sync_in_progress", False))
         cache_key = ("meta", round(float(getattr(eng, "_last_reload_at", 0.0)), 3), cfg_sig, sync_in_prog)
 
         def _compute():

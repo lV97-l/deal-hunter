@@ -389,7 +389,11 @@ def apply_security_headers(request: Request, response: Response) -> Response:
 
     if path.startswith("/api/"):
         response.headers.setdefault("Content-Security-Policy", CSP_API)
-    elif path in {"/", "/admin"} or path.endswith(".html"):
+    elif (
+        path in {"/", "/admin", "/gizlilik", "/kullanim-kosullari"}
+        or path.endswith(".html")
+        or response.headers.get("content-type", "").startswith("text/html")
+    ):
         response.headers.setdefault("Content-Security-Policy", CSP_HTML_HTTPS if https else CSP_HTML)
     else:
         response.headers.setdefault("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none';")
