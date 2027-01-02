@@ -446,6 +446,15 @@
       letter-spacing: 0.04em;
       flex-shrink: 0;
     }
+    @keyframes dhViewIn {
+      from { opacity: 0; transform: translate3d(0, 8px, 0); }
+      to   { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    @keyframes dhPanelOpen {
+      from { opacity: 0; transform: translate3d(0, -4px, 0); }
+      to   { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+
     .did-you-mean {
       display: none;
       align-items: center;
@@ -458,7 +467,10 @@
       font-size: 0.8rem;
       color: var(--text-2);
     }
-    .did-you-mean.show { display: flex; }
+    .did-you-mean.show {
+      display: flex;
+      animation: dhPanelOpen 220ms cubic-bezier(0.32, 0.72, 0, 1) both;
+    }
     .did-you-mean strong { color: var(--text); }
 
     /* Topbar Legal / Info Popover */
@@ -554,14 +566,22 @@
       font-size: 0.95rem;
       color: var(--muted);
       flex-shrink: 0;
+      display: inline-block;
+      transition: transform 240ms cubic-bezier(0.32, 0.72, 0, 1), color 180ms ease;
     }
-    .seo-faq-item[open] summary::after { content: "−"; }
+    .seo-faq-item[open] summary::after {
+      transform: rotate(45deg);
+      color: var(--text);
+    }
     .seo-faq-item p {
       padding: 0 0 12px;
       font-size: 0.8rem;
       line-height: 1.55;
       color: var(--text-2);
       max-width: 78ch;
+    }
+    .seo-faq-item[open] p {
+      animation: dhPanelOpen 240ms cubic-bezier(0.32, 0.72, 0, 1) both;
     }
 
     .site-footer {
@@ -783,12 +803,19 @@
       height: 22px;
       border-radius: 5px;
       cursor: pointer;
-      display: none;
+      display: grid;
       place-items: center;
-      transition: color 0.12s ease, background 0.12s ease;
+      opacity: 0;
+      transform: scale(0.8);
+      pointer-events: none;
+      transition: opacity 180ms ease, transform 200ms cubic-bezier(0.32, 0.72, 0, 1), color 140ms ease, background-color 140ms ease;
     }
     .search-clear:hover { background: var(--surface-2); color: var(--text); }
-    .search-clear.show { display: grid; }
+    .search-clear.show {
+      opacity: 1;
+      transform: scale(1);
+      pointer-events: auto;
+    }
 
     /* Sync controls */
     .sync-box {
@@ -1266,8 +1293,9 @@
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-pill);
       user-select: none;
-      transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease;
+      transition: border-color 200ms ease, background-color 200ms ease, color 200ms ease, transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
+    .qtoggle:active { transform: scale(0.96); }
     .qtoggle:hover { border-color: var(--border-hover); color: var(--text); }
     .qtoggle input { display: none; }
     .qtoggle.on {
@@ -1296,7 +1324,10 @@
       padding: 2px;
       gap: 2px;
     }
-    .gender-seg.show { display: inline-flex; }
+    .gender-seg.show {
+      display: inline-flex;
+      animation: dhViewIn 240ms cubic-bezier(0.32, 0.72, 0, 1) both;
+    }
     .gender-btn {
       background: transparent;
       border: 1px solid transparent;
@@ -1428,12 +1459,15 @@
       border-bottom: 1.5px solid var(--muted);
       transform: rotate(45deg);
       margin-right: 3px;
-      transition: transform 0.14s ease;
+      transition: transform 240ms cubic-bezier(0.32, 0.72, 0, 1);
     }
     .facet-group:not([open]) summary::after { transform: rotate(-45deg); }
     .facet-group:not([open]) summary { margin-bottom: 0; }
 
     .facet-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .facet-group[open] .facet-chips {
+      animation: dhPanelOpen 220ms cubic-bezier(0.32, 0.72, 0, 1) both;
+    }
 
     .chip {
       background: var(--bg);
@@ -1447,8 +1481,9 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      transition: border-color 0.12s ease, color 0.12s ease, background 0.12s ease;
+      transition: border-color 200ms ease, color 200ms ease, background-color 200ms ease, transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
+    .chip:active { transform: scale(0.95); }
     .chip:hover { border-color: var(--border-hover); color: var(--text); background: var(--surface-2); }
     .chip.active {
       background: var(--primary);
@@ -3168,7 +3203,7 @@
       font-size: 0.78rem;
       font-weight: 600;
       cursor: pointer;
-      transition: border-color 120ms ease, color 120ms ease, background 120ms ease;
+      transition: border-color 200ms ease, color 200ms ease, background-color 200ms ease, transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .pcb-chip:hover { border-color: var(--primary); color: var(--primary); }
     .pcb-chip.active { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); font-weight: 700; }
@@ -3187,7 +3222,7 @@
       font-size: 0.82rem;
       font-weight: 600;
       cursor: pointer;
-      transition: all 120ms ease;
+      transition: border-color 200ms ease, color 200ms ease, background-color 200ms ease, transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .pcb-prof-btn:hover { border-color: var(--primary); color: var(--primary); }
     .pcb-prof-btn.active {
@@ -3422,11 +3457,19 @@
       font-size: 0.74rem;
       font-weight: 600;
       cursor: pointer;
+      transition: border-color 200ms ease, color 200ms ease, background-color 200ms ease, transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .pcb-alt-btn.active {
       background: var(--primary);
       border-color: var(--primary);
       color: var(--primary-ink);
+    }
+    .pcb-col-body,
+    .pcb-col {
+      animation: dhViewIn 260ms cubic-bezier(0.32, 0.72, 0, 1) both;
+    }
+    #pcBuilderView[style*="flex"] {
+      animation: dhViewIn 280ms cubic-bezier(0.32, 0.72, 0, 1) both;
     }
     .pcb-empty {
       padding: 26px 14px;
@@ -6215,8 +6258,10 @@
     function goPage(p) {
       state.pageDir = p > state.page ? 1 : (p < state.page ? -1 : 0);
       state.page = p;
-      runSearch();
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      const grid = document.getElementById("grid");
+      if (grid && !_prefersReducedMotion()) grid.classList.add("grid-swapping");
+      window.scrollTo({ top: 0, behavior: _prefersReducedMotion() ? "auto" : "smooth" });
+      setTimeout(() => runSearch(), _prefersReducedMotion() ? 0 : 110);
     }
 
     function bumpWatchCounter(delta) {
