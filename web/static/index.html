@@ -1689,10 +1689,12 @@
       .spot-card:hover::before { opacity: 1; }
     }
 
-    /* Global Segmented Control Glide Pill (Gender, CPU Brand, GPU Brand) */
+    /* Global Segmented Control Glide Pill (Gender, Profiles, CPU Brand, GPU Brand) */
     .gender-seg,
-    .pcb-seg {
+    .pcb-seg,
+    .pcb-profiles {
       position: relative;
+      isolation: isolate;
     }
     .seg-glide-pill {
       position: absolute;
@@ -1711,18 +1713,30 @@
       -webkit-backface-visibility: hidden;
       transition: opacity 160ms ease;
     }
-    .pcb-seg .seg-glide-pill { border-radius: 6px; }
+    .pcb-seg .seg-glide-pill {
+      top: 3px;
+      height: calc(100% - 6px);
+      border-radius: 6px;
+    }
+    .pcb-profiles .seg-glide-pill {
+      top: 0;
+      height: auto;
+      border-radius: 7px;
+    }
     .seg-glide-pill.ready { opacity: 1; }
     .gender-seg > button,
-    .pcb-seg > button {
+    .pcb-seg > button,
+    .pcb-profiles > button {
       position: relative;
       z-index: 1;
       -webkit-tap-highlight-color: transparent;
       user-select: none;
+      transform: translate3d(0, 0, 0);
       transition: color 220ms ease 40ms;
     }
     .gender-seg.has-glide .gender-btn.active,
-    .pcb-seg.has-glide .pcb-seg-btn.active {
+    .pcb-seg.has-glide .pcb-seg-btn.active,
+    .pcb-profiles.has-glide .pcb-prof-btn.active {
       background: transparent !important;
       border-color: transparent !important;
       color: var(--primary-ink) !important;
@@ -3347,17 +3361,60 @@
     .pcb-panel {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px 20px;
+      border-radius: 16px;
+      padding: 20px 22px;
+      box-shadow: var(--shadow-card);
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      grid-template-areas:
+        "budget profile"
+        "chips  brands"
+        "lock   lock"
+        "locked locked"
+        "footer footer";
+      gap: 14px 24px;
+      align-items: end;
+    }
+    .pcb-area-budget { grid-area: budget; }
+    .pcb-area-chips { grid-area: chips; }
+    .pcb-area-profile { grid-area: profile; }
+    .pcb-area-brands { grid-area: brands; }
+    .pcb-area-lock { grid-area: lock; }
+    .pcb-area-locked { grid-area: locked; }
+    .pcb-area-footer { grid-area: footer; }
+    .pcb-field {
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 7px;
+      min-width: 0;
     }
-    .pcb-row {
+    .pcb-field-head {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
+      justify-content: space-between;
       gap: 10px;
+      min-height: 24px;
+    }
+    .pcb-field-lbl {
+      font-size: 0.69rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pcb-field-opt {
+      font-weight: 500;
+      letter-spacing: 0;
+      text-transform: none;
+      opacity: 0.78;
+    }
+    .pcb-adv-toggle {
+      display: none;
+      grid-area: advtoggle;
     }
     .pcb-budget-box {
       display: flex;
@@ -3365,94 +3422,146 @@
       background: var(--bg);
       border: 1px solid var(--border-strong);
       border-radius: 10px;
-      padding: 0 12px;
-      height: 42px;
-      gap: 6px;
-      min-width: 190px;
+      padding: 0 14px;
+      height: 44px;
+      gap: 8px;
+      width: 100%;
+      transition: border-color 140ms ease, box-shadow 140ms ease;
     }
-    .pcb-budget-box:focus-within { border-color: #71717a; }
+    .pcb-budget-box:focus-within {
+      border-color: var(--border-hover);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 8%, transparent);
+    }
     .pcb-budget-input {
       background: transparent;
       border: none;
       outline: none;
       color: var(--text);
       font-family: var(--mono);
-      font-size: 1rem;
-      font-weight: 600;
-      width: 120px;
+      font-size: 1.04rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      flex: 1;
+      width: 100%;
+      min-width: 0;
     }
     .pcb-budget-unit {
       color: var(--muted);
-      font-size: 0.82rem;
-      font-weight: 600;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
     }
     .pcb-chips {
-      display: flex;
-      flex-wrap: wrap;
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
       gap: 6px;
+      width: 100%;
     }
     .pcb-chip {
-      height: 32px;
-      padding: 0 11px;
-      border-radius: var(--radius-xs);
-      border: 1px solid var(--border-strong);
-      background: var(--surface-2);
+      height: 36px;
+      padding: 0 6px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
       color: var(--text-2);
       font-family: var(--mono);
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 600;
+      font-variant-numeric: tabular-nums;
       cursor: pointer;
-      transition: border-color 200ms ease, color 200ms ease, background-color 200ms ease, transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+      white-space: nowrap;
+      transition: border-color 180ms ease, color 180ms ease, background-color 180ms ease, transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .pcb-chip:hover { border-color: var(--primary); color: var(--primary); }
+    .pcb-chip:hover { border-color: var(--border-hover); color: var(--text); background: var(--surface-2); }
     .pcb-chip.active { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); font-weight: 700; }
     .pcb-profiles {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 3px;
+      padding: 3px;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      height: 44px;
+      width: 100%;
     }
     .pcb-prof-btn {
-      height: 34px;
-      padding: 0 13px;
-      border-radius: var(--radius-xs);
-      border: 1px solid var(--border-strong);
-      background: var(--surface);
-      color: var(--text-2);
-      font-size: 0.82rem;
+      height: 100%;
+      padding: 0 8px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: var(--text-soft);
+      font-size: 0.8rem;
       font-weight: 600;
+      white-space: nowrap;
       cursor: pointer;
-      transition: border-color 200ms ease, color 200ms ease, background-color 200ms ease, transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+      transition: color 200ms ease, background-color 180ms ease, transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .pcb-prof-btn:hover { border-color: var(--primary); color: var(--primary); }
+    @media (hover: hover) and (pointer: fine) {
+      .pcb-prof-btn:not(.active):hover { color: var(--text); }
+    }
     .pcb-prof-btn.active {
       background: var(--primary);
-      border-color: var(--primary);
       color: var(--primary-ink);
       font-weight: 700;
     }
     .pcb-run-btn {
       height: 42px;
-      padding: 0 18px;
-      border-radius: var(--radius);
+      min-width: 176px;
+      padding: 0 22px;
+      border-radius: 10px;
       border: 1px solid var(--primary);
       background: var(--primary);
       color: var(--primary-ink);
       font-size: 0.86rem;
       font-weight: 700;
       cursor: pointer;
-      margin-left: auto;
-      transition: background 120ms ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 140ms ease, border-color 140ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .pcb-run-btn:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
-    .pcb-run-btn:disabled { opacity: 0.5; cursor: default; }
+    .pcb-run-btn:disabled { opacity: 0.55; cursor: default; }
+    .pcb-footer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
     .pcb-meta {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 0.82rem;
+      gap: 8px 10px;
+      font-size: 0.8rem;
       color: var(--muted);
+      line-height: 1.45;
+      min-width: 0;
+      flex: 1;
+    }
+    .pcb-meta-text strong {
+      color: var(--text);
+      font-weight: 700;
+    }
+    .pcb-meta-time {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--muted-2);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
     .pcb-grid {
       display: grid;
@@ -3682,22 +3791,23 @@
     .pcb-switch-btn {
       display: inline-flex;
       align-items: center;
-      gap: 9px;
-      height: 34px;
-      padding: 0 12px 0 8px;
+      gap: 8px;
+      height: 26px;
+      padding: 0 9px 0 4px;
       border-radius: 99px;
       border: 1px solid var(--border);
       background: var(--bg);
-      color: var(--text-soft);
-      font-size: 0.8rem;
-      font-weight: 500;
+      color: var(--muted-2);
+      font-size: 0.74rem;
+      font-weight: 600;
       cursor: pointer;
-      transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+      white-space: nowrap;
+      transition: border-color 160ms ease, color 160ms ease, background 160ms ease;
     }
-    .pcb-switch-btn:hover { border-color: var(--border-strong); color: var(--text); }
+    .pcb-switch-btn:hover { border-color: var(--border-hover); color: var(--text); }
     .pcb-switch-btn.active {
-      border-color: rgba(34, 197, 94, 0.45);
-      background: rgba(34, 197, 94, 0.08);
+      border-color: var(--border-strong);
+      background: var(--surface-2);
       color: var(--text);
     }
     .pcb-switch-track {
@@ -3725,43 +3835,33 @@
     .pcb-switch-btn.active .pcb-switch-track { background: var(--primary); }
     .pcb-switch-btn.active .pcb-switch-thumb { transform: translate3d(16px, 0, 0); background: var(--primary-ink); }
 
-    .pcb-prefs-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 14px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-    }
-    .pcb-pref-group {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    .pcb-pref-lbl {
-      font-size: 0.76rem;
-      color: var(--muted);
-      font-weight: 600;
-      margin-right: 2px;
+    .pcb-brands-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+      gap: 12px;
+      width: 100%;
     }
     .pcb-seg {
-      display: inline-flex;
+      display: flex;
+      width: 100%;
+      height: 36px;
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 2px;
+      padding: 3px;
       gap: 2px;
     }
     .pcb-seg-btn {
-      height: 28px;
-      padding: 0 10px;
+      flex: 1 0 auto;
+      height: 100%;
+      padding: 0 8px;
       border: none;
       border-radius: 6px;
       background: transparent;
       color: var(--text-soft);
-      font-size: 0.76rem;
-      font-weight: 500;
+      font-size: 0.75rem;
+      font-weight: 600;
+      white-space: nowrap;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
       user-select: none;
@@ -3773,40 +3873,70 @@
     .pcb-seg-btn.active {
       background: var(--surface-2);
       color: var(--text);
-      font-weight: 600;
+      font-weight: 700;
     }
 
     .pcb-lock-bar {
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      padding-top: 10px;
+      gap: 7px;
+      padding-top: 14px;
       border-top: 1px solid var(--border);
     }
     .pcb-lock-controls {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       position: relative;
+      width: 100%;
+    }
+    .pcb-lock-controls .cselect-wrap {
+      flex: 0 0 182px;
+    }
+    .pcb-lock-controls .cselect-btn {
+      width: 100%;
+      min-width: 0;
+      height: 40px;
+      padding: 0 12px 0 14px;
+      border-radius: 10px;
+      background: var(--bg);
+      border-color: var(--border);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .pcb-lock-controls .cselect-btn:hover {
+      border-color: var(--border-hover);
+      background: var(--surface-2);
     }
     .pcb-lock-search-wrap {
       position: relative;
       flex: 1;
-      min-width: 220px;
+      min-width: 0;
     }
     .pcb-lock-input {
       width: 100%;
-      height: 36px;
-      padding: 0 12px;
-      border-radius: 8px;
+      height: 40px;
+      padding: 0 14px;
+      border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--bg);
       color: var(--text);
       font-size: 0.82rem;
       outline: none;
+      transition: border-color 140ms ease, box-shadow 140ms ease;
     }
-    .pcb-lock-input:focus { border-color: #71717a; }
+    .pcb-lock-input:focus {
+      border-color: var(--border-hover);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 8%, transparent);
+    }
+    .pcb-locked-area {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .pcb-locked-area:empty {
+      display: none;
+    }
     .pcb-lock-dd {
       position: absolute;
       top: calc(100% + 4px);
@@ -3922,99 +4052,195 @@
     @media (max-width: 1080px) {
       .pcb-grid { grid-template-columns: 1fr; }
     }
+    @media (max-width: 920px) {
+      .pcb-panel {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+          "budget"
+          "chips"
+          "profile"
+          "brands"
+          "lock"
+          "locked"
+          "footer";
+        gap: 14px;
+      }
+    }
     html, body {
       touch-action: manipulation;
     }
     @media (max-width: 760px) {
       input, select, textarea { font-size: 16px; }
-      .pcb-panel { padding: 13px; gap: 12px; }
-      .pcb-budget-row {
+      .pcb-panel {
+        padding: 14px;
+        border-radius: 14px;
+        display: flex;
         flex-direction: column;
+        gap: 12px;
         align-items: stretch;
-        gap: 10px;
+      }
+      .pcb-area-budget { order: 1; }
+      .pcb-area-chips { order: 2; margin-top: -2px; }
+      .pcb-area-profile { order: 3; }
+      .pcb-adv-toggle { order: 4; }
+      .pcb-area-brands { order: 5; }
+      .pcb-area-lock { order: 6; }
+      .pcb-area-locked { order: 7; }
+      .pcb-area-footer { order: 8; }
+      .pcb-area-chips > .pcb-field-lbl {
+        display: none;
       }
       .pcb-budget-box {
-        width: 100%;
-        min-width: 0;
-        height: 44px;
+        height: 46px;
+        padding: 0 13px;
       }
       .pcb-budget-input {
-        flex: 1;
-        width: auto;
-        min-width: 0;
-        font-size: 16px;
+        font-size: 1.05rem;
+      }
+      .pcb-switch-btn {
+        height: 28px;
+        padding: 0 9px 0 4px;
+        font-size: 0.72rem;
       }
       .pcb-chips {
-        display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 6px;
       }
       .pcb-chip {
-        width: 100%;
-        height: 34px;
-        padding: 0 6px;
-        text-align: center;
-      }
-      .pcb-profiles {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 6px;
-      }
-      .pcb-prof-btn {
-        width: 100%;
-        height: 36px;
-        padding: 0 8px;
+        height: 38px;
         font-size: 0.78rem;
       }
-      .pcb-run-btn {
-        width: 100%;
-        height: 44px;
-        margin-left: 0;
+      .pcb-profiles {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        height: auto;
+        gap: 4px;
+        padding: 4px;
       }
-      .pcb-prefs-row {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 10px;
+      .pcb-prof-btn {
+        height: 40px;
+        padding: 0 8px;
+        font-size: 0.8rem;
       }
-      .pcb-pref-group {
-        width: 100%;
+      .pcb-adv-toggle {
         display: flex;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 5px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        width: 100%;
+        height: 42px;
+        padding: 0 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--text-2);
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+        margin-top: 2px;
+        transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+      }
+      .pcb-adv-toggle:active {
+        transform: scale(0.985);
+      }
+      .pcb-adv-toggle-left {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+      .pcb-adv-toggle-right {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      .pcb-adv-summary {
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: var(--muted);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 99px;
+        padding: 2px 8px;
+        max-width: 132px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .pcb-adv-summary.has-active {
+        color: var(--text);
+        border-color: var(--border-strong);
+      }
+      .pcb-adv-chev {
+        width: 15px;
+        height: 15px;
+        color: var(--muted);
+        transition: transform 240ms cubic-bezier(0.32, 0.72, 0, 1);
+      }
+      .pcb-panel.is-adv-open .pcb-adv-toggle {
+        border-color: var(--border-strong);
+        color: var(--text);
+      }
+      .pcb-panel.is-adv-open .pcb-adv-chev {
+        transform: rotate(180deg);
+      }
+      .pcb-panel:not(.is-adv-open) .pcb-area-brands,
+      .pcb-panel:not(.is-adv-open) .pcb-area-lock {
+        display: none;
+      }
+      .pcb-panel.is-adv-open .pcb-area-brands,
+      .pcb-panel.is-adv-open .pcb-area-lock {
+        animation: dhPanelOpen 240ms cubic-bezier(0.32, 0.72, 0, 1) both;
+      }
+      .pcb-brands-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+        padding-top: 2px;
       }
       .pcb-seg {
-        width: 100%;
-        display: flex;
+        height: 38px;
       }
       .pcb-seg-btn {
-        flex: 1;
-        height: 34px;
-        padding: 0 6px;
         font-size: 0.76rem;
+        padding: 0 6px;
       }
-      .pcb-switch-btn {
-        width: 100%;
-        justify-content: space-between;
-        height: 38px;
-        padding: 0 12px;
+      .pcb-lock-bar {
+        padding-top: 4px;
+        border-top: none;
       }
       .pcb-lock-controls {
         flex-direction: column;
         align-items: stretch;
         gap: 8px;
       }
-      .pcb-lock-controls select {
-        width: 100% !important;
-        height: 40px;
-      }
-      .pcb-lock-search-wrap {
-        min-width: 0;
+      .pcb-lock-controls .cselect-wrap {
+        flex: none;
         width: 100%;
       }
+      .pcb-lock-controls .cselect-btn {
+        height: 42px;
+      }
       .pcb-lock-input {
-        height: 40px;
+        height: 42px;
         font-size: 16px;
+      }
+      .pcb-footer-bar {
+        flex-direction: column-reverse;
+        align-items: stretch;
+        gap: 10px;
+        padding-top: 12px;
+        margin-top: 2px;
+        border-top: 1px solid var(--border);
+      }
+      .pcb-run-btn {
+        width: 100%;
+        min-width: 0;
+        height: 46px;
+        font-size: 0.9rem;
+      }
+      .pcb-meta {
+        justify-content: space-between;
+        font-size: 0.76rem;
       }
       .pcb-lock-opt > div:first-child {
         min-width: 0;
@@ -4362,60 +4588,80 @@
 
     <!-- Budget PC Recommender View -->
     <section id="pcBuilderView" class="pcb-wrap" style="display:none;">
-      <div class="pcb-panel">
-        <div class="pcb-row">
+      <div class="pcb-panel" id="pcbPanel">
+        <div class="pcb-field pcb-area-budget">
+          <div class="pcb-field-head">
+            <label class="pcb-field-lbl" for="pcbBudgetInput">Bütçe</label>
+            <button type="button" class="pcb-switch-btn" id="pcbFlexBtn" role="switch" aria-checked="false" onclick="togglePcbFlex()" title="Bütçeyi en fazla %5 aşan çok daha yüksek performanslı seçeneklere izin ver">
+              <span class="pcb-switch-track"><span class="pcb-switch-thumb"></span></span>
+              <span>+%5 Esnet</span>
+            </button>
+          </div>
           <div class="pcb-budget-box" title="Toplam Bütçe (TL — ör. 60000, 60k, 60 bin)">
             <input type="text" inputmode="decimal" id="pcbBudgetInput" class="pcb-budget-input" value="60000" placeholder="60000 veya 60k" onblur="normalizePcbBudgetInput()" onkeydown="if(event.key==='Enter'){ normalizePcbBudgetInput(); runPcBuilder(true); }" />
             <span class="pcb-budget-unit">TL</span>
           </div>
+        </div>
+
+        <div class="pcb-field pcb-area-chips">
+          <span class="pcb-field-lbl">Hızlı Seçim</span>
           <div class="pcb-chips" id="pcbBudgetChips">
-            <button class="pcb-chip" data-val="30000" onclick="setPcbBudget(30000)">30K</button>
-            <button class="pcb-chip" data-val="45000" onclick="setPcbBudget(45000)">45K</button>
-            <button class="pcb-chip active" data-val="60000" onclick="setPcbBudget(60000)">60K</button>
-            <button class="pcb-chip" data-val="80000" onclick="setPcbBudget(80000)">80K</button>
-            <button class="pcb-chip" data-val="100000" onclick="setPcbBudget(100000)">100K</button>
-            <button class="pcb-chip" data-val="150000" onclick="setPcbBudget(150000)">150K</button>
+            <button type="button" class="pcb-chip" data-val="30000" onclick="setPcbBudget(30000)">30K</button>
+            <button type="button" class="pcb-chip" data-val="45000" onclick="setPcbBudget(45000)">45K</button>
+            <button type="button" class="pcb-chip active" data-val="60000" onclick="setPcbBudget(60000)">60K</button>
+            <button type="button" class="pcb-chip" data-val="80000" onclick="setPcbBudget(80000)">80K</button>
+            <button type="button" class="pcb-chip" data-val="100000" onclick="setPcbBudget(100000)">100K</button>
+            <button type="button" class="pcb-chip" data-val="150000" onclick="setPcbBudget(150000)">150K</button>
           </div>
-          <button class="pcb-run-btn" id="pcbRunBtn" onclick="runPcBuilder(true)">
-            <span class="btn-prog-bar" id="pcbProgBar" aria-hidden="true"></span>
-            <span class="btn-prog-label" id="pcbRunLbl">En İyisini Bul</span>
-          </button>
         </div>
-        <div class="pcb-row" style="justify-content: space-between;">
+
+        <div class="pcb-field pcb-area-profile">
+          <div class="pcb-field-head">
+            <span class="pcb-field-lbl">Kullanım Amacı</span>
+          </div>
           <div class="pcb-profiles" id="pcbProfiles">
-            <button class="pcb-prof-btn active" data-prof="balanced" onclick="setPcbProfile('balanced')">Dengeli</button>
-            <button class="pcb-prof-btn" data-prof="gaming" onclick="setPcbProfile('gaming')">Oyun</button>
-            <button class="pcb-prof-btn" data-prof="work" onclick="setPcbProfile('work')">İş / Üretkenlik</button>
-            <button class="pcb-prof-btn" data-prof="office" onclick="setPcbProfile('office')">Günlük / Ofis</button>
+            <button type="button" class="pcb-prof-btn active" data-prof="balanced" onclick="setPcbProfile('balanced')">Dengeli</button>
+            <button type="button" class="pcb-prof-btn" data-prof="gaming" onclick="setPcbProfile('gaming')">Oyun</button>
+            <button type="button" class="pcb-prof-btn" data-prof="work" onclick="setPcbProfile('work')">İş / Üretkenlik</button>
+            <button type="button" class="pcb-prof-btn" data-prof="office" onclick="setPcbProfile('office')">Günlük / Ofis</button>
           </div>
-          <button type="button" class="pcb-switch-btn" id="pcbFlexBtn" role="switch" aria-checked="false" onclick="togglePcbFlex()" title="Bütçeyi en fazla %5 aşan çok daha yüksek performanslı seçeneklere izin ver">
-            <span class="pcb-switch-track"><span class="pcb-switch-thumb"></span></span>
-            <span>+%5 Bütçe Esnet</span>
-          </button>
         </div>
-        <div class="pcb-prefs-row">
-          <div class="pcb-pref-group">
-            <span class="pcb-pref-lbl">İşlemci:</span>
+
+        <button type="button" class="pcb-adv-toggle" id="pcbAdvToggle" aria-expanded="false" onclick="togglePcbAdv()">
+          <span class="pcb-adv-toggle-left">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="14" y2="12"/><line x1="4" y1="18" x2="18" y2="18"/><circle cx="17" cy="12" r="2"/></svg>
+            <span>Marka ve Kilit Parça</span>
+          </span>
+          <span class="pcb-adv-toggle-right">
+            <span class="pcb-adv-summary" id="pcbAdvSummary">İsteğe bağlı</span>
+            <svg class="pcb-adv-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+          </span>
+        </button>
+
+        <div class="pcb-brands-grid pcb-area-brands">
+          <div class="pcb-field">
+            <span class="pcb-field-lbl">İşlemci</span>
             <div class="pcb-seg" id="pcbCpuBrandSeg">
-              <button class="pcb-seg-btn active" data-val="any" onclick="setPcbBrand('cpu', 'any')">Fark Etmez</button>
-              <button class="pcb-seg-btn" data-val="amd" onclick="setPcbBrand('cpu', 'amd')">AMD</button>
-              <button class="pcb-seg-btn" data-val="intel" onclick="setPcbBrand('cpu', 'intel')">Intel</button>
+              <button type="button" class="pcb-seg-btn active" data-val="any" onclick="setPcbBrand('cpu', 'any')">Fark Etmez</button>
+              <button type="button" class="pcb-seg-btn" data-val="amd" onclick="setPcbBrand('cpu', 'amd')">AMD</button>
+              <button type="button" class="pcb-seg-btn" data-val="intel" onclick="setPcbBrand('cpu', 'intel')">Intel</button>
             </div>
           </div>
-          <div class="pcb-pref-group">
-            <span class="pcb-pref-lbl">Ekran Kartı:</span>
+          <div class="pcb-field">
+            <span class="pcb-field-lbl">Ekran Kartı</span>
             <div class="pcb-seg" id="pcbGpuBrandSeg">
-              <button class="pcb-seg-btn active" data-val="any" onclick="setPcbBrand('gpu', 'any')">Fark Etmez</button>
-              <button class="pcb-seg-btn" data-val="nvidia" onclick="setPcbBrand('gpu', 'nvidia')">NVIDIA</button>
-              <button class="pcb-seg-btn" data-val="amd" onclick="setPcbBrand('gpu', 'amd')">AMD</button>
-              <button class="pcb-seg-btn" data-val="intel" onclick="setPcbBrand('gpu', 'intel')">Intel Arc</button>
+              <button type="button" class="pcb-seg-btn active" data-val="any" onclick="setPcbBrand('gpu', 'any')">Fark Etmez</button>
+              <button type="button" class="pcb-seg-btn" data-val="nvidia" onclick="setPcbBrand('gpu', 'nvidia')">NVIDIA</button>
+              <button type="button" class="pcb-seg-btn" data-val="amd" onclick="setPcbBrand('gpu', 'amd')">AMD</button>
+              <button type="button" class="pcb-seg-btn" data-val="intel" onclick="setPcbBrand('gpu', 'intel')">Intel Arc</button>
             </div>
           </div>
         </div>
-        <div class="pcb-lock-bar">
+
+        <div class="pcb-lock-bar pcb-area-lock">
+          <span class="pcb-field-lbl">Kilit Parça <span class="pcb-field-opt">· İsteğe bağlı</span></span>
           <div class="pcb-lock-controls">
-            <span class="pcb-pref-lbl">Kilit Parça:</span>
-            <select class="ctrl-select" id="pcbLockCat" style="height:36px; font-size:0.8rem;" onchange="searchPcbLockParts()">
+            <select class="ctrl-select" id="pcbLockCat" onchange="searchPcbLockParts()">
               <option value="">Tüm Parçalar</option>
               <option value="Ekran Kartı">Ekran Kartı</option>
               <option value="İşlemci">İşlemci</option>
@@ -4426,15 +4672,25 @@
               <option value="Kasa">Kasa</option>
             </select>
             <div class="pcb-lock-search-wrap">
-              <input type="text" id="pcbLockInput" class="pcb-lock-input" placeholder="Kesin olsun istediğin parçayı ara (ör. 5070, 7800x3d, 32gb)..." autocomplete="off" oninput="onPcbLockInput()" onfocus="searchPcbLockParts()" />
+              <input type="text" id="pcbLockInput" class="pcb-lock-input" placeholder="Parça ara (ör. 5070, 7800x3d, 32gb)..." autocomplete="off" oninput="onPcbLockInput()" onfocus="searchPcbLockParts()" />
               <div class="pcb-lock-dd" id="pcbLockDropdown"></div>
             </div>
           </div>
+        </div>
+
+        <div class="pcb-locked-area pcb-area-locked">
           <div class="pcb-locked-chips" id="pcbLockedChips"></div>
           <div class="pcb-warn" id="pcbLockWarn" style="display:none;"></div>
         </div>
-        <div class="pcb-meta" id="pcbMeta">
-          <span>Bütçeni ve kullanım amacını seç; stoktaki tüm parça, hazır sistem ve laptoplar anlık olarak hesaplanır.</span>
+
+        <div class="pcb-footer-bar pcb-area-footer">
+          <div class="pcb-meta" id="pcbMeta">
+            <span class="pcb-meta-text">Bütçeni ve kullanım amacını seç; stoktaki tüm parça, hazır sistem ve laptoplar anlık hesaplanır.</span>
+          </div>
+          <button type="button" class="pcb-run-btn" id="pcbRunBtn" onclick="runPcBuilder(true)">
+            <span class="btn-prog-bar" id="pcbProgBar" aria-hidden="true"></span>
+            <span class="btn-prog-label" id="pcbRunLbl">En İyisini Bul</span>
+          </button>
         </div>
       </div>
       <div class="pcb-grid" id="pcbGrid"></div>
@@ -4790,7 +5046,14 @@
       pill.dataset.gx = String(x);
       pill.dataset.gy = String(y ?? 0);
       pill.dataset.gw = String(w);
-      pill.classList.add("ready");
+      if (instant || !hadPos) {
+        pill.style.transition = "none";
+        pill.classList.add("ready");
+        void pill.offsetWidth;
+        pill.style.transition = "";
+      } else {
+        pill.classList.add("ready");
+      }
 
       if (fromRect && fromRect.width > 0) {
         const toRect = pill.getBoundingClientRect();
@@ -4897,7 +5160,7 @@
       window.addEventListener("resize", () => requestAnimationFrame(updateAllSegmentedGlides), { passive: true });
     })();
 
-    function _syncSegGlide(containerId, btnSelector, instant = false) {
+    function _syncSegGlide(containerId, btnSelector, instant = false, twoD = false) {
       const box = document.getElementById(containerId);
       if (!box || box.offsetParent === null) return;
       let pill = box.querySelector(":scope > .seg-glide-pill");
@@ -4911,7 +5174,14 @@
       const active = box.querySelector(btnSelector + ".active");
       if (!active) return;
       box.classList.add("has-glide");
-      _glidePillTo(pill, active.offsetLeft, null, active.offsetWidth, null, instant);
+      _glidePillTo(
+        pill,
+        active.offsetLeft,
+        twoD ? active.offsetTop : null,
+        active.offsetWidth,
+        twoD ? active.offsetHeight : null,
+        instant
+      );
     }
 
     function updateCategoryGlidePill(instant = false, overrideFromRect = null) {
@@ -4940,6 +5210,7 @@
       updateCategoryGlidePill();
       _syncSegGlide("viewToggle", ".view-btn");
       _syncSegGlide("genderSeg", ".gender-btn");
+      _syncSegGlide("pcbProfiles", ".pcb-prof-btn", false, true);
       _syncSegGlide("pcbCpuBrandSeg", ".pcb-seg-btn");
       _syncSegGlide("pcbGpuBrandSeg", ".pcb-seg-btn");
     }
@@ -7360,6 +7631,37 @@
       }
     }
 
+    function updatePcbAdvSummary() {
+      const sumEl = document.getElementById("pcbAdvSummary");
+      if (!sumEl) return;
+      const parts = [];
+      if (pcbState.cpuBrand === "amd") parts.push("AMD");
+      else if (pcbState.cpuBrand === "intel") parts.push("Intel");
+      if (pcbState.gpuBrand === "nvidia") parts.push("NVIDIA");
+      else if (pcbState.gpuBrand === "amd") parts.push("AMD GPU");
+      else if (pcbState.gpuBrand === "intel") parts.push("Intel Arc");
+      if (pcbState.locked && pcbState.locked.length) parts.push(`${pcbState.locked.length} kilit`);
+      if (parts.length) {
+        sumEl.textContent = parts.join(" · ");
+        sumEl.classList.add("has-active");
+      } else {
+        sumEl.textContent = "İsteğe bağlı";
+        sumEl.classList.remove("has-active");
+      }
+    }
+
+    function togglePcbAdv(forceState) {
+      const panel = document.getElementById("pcbPanel");
+      const btn = document.getElementById("pcbAdvToggle");
+      if (!panel || !btn) return;
+      const open = typeof forceState === "boolean" ? forceState : !panel.classList.contains("is-adv-open");
+      panel.classList.toggle("is-adv-open", open);
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) {
+        requestAnimationFrame(() => updateAllSegmentedGlides());
+      }
+    }
+
     function setPcbBrand(kind, val) {
       if (kind === "cpu") {
         pcbState.cpuBrand = val;
@@ -7372,6 +7674,7 @@
           b.classList.toggle("active", b.dataset.val === val);
         });
       }
+      updatePcbAdvSummary();
       requestAnimationFrame(() => updateAllSegmentedGlides());
     }
 
@@ -7459,6 +7762,7 @@
     }
 
     function renderPcbLockedChips() {
+      updatePcbAdvSummary();
       const box = document.getElementById("pcbLockedChips");
       if (!box) return;
       if (!pcbState.locked.length) {
@@ -7636,8 +7940,8 @@
       const flexNote = data.flex_pct > 0 ? ` (+%${data.flex_pct} esnek tavan: ${fmtPrice(data.effective_budget)})` : "";
       if (metaEl) {
         metaEl.innerHTML = `
-          <span><strong>${esc(data.profile_label)}</strong> — ${esc(data.profile_desc)}${flexNote}</span>
-          <span class="mono">${data.elapsed_ms} ms</span>
+          <span class="pcb-meta-text"><strong>${esc(data.profile_label)}</strong> — ${esc(data.profile_desc)}${flexNote}</span>
+          <span class="pcb-meta-time mono">${data.elapsed_ms} ms</span>
         `;
       }
 
