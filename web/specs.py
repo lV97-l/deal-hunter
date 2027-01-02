@@ -27,23 +27,42 @@ _GPU_PATTERNS: list[tuple[re.Pattern[str], str, str]] = [
     (re.compile(r"\brtx\s*4060\s*ti\b", re.I), "RTX 4060 Ti", "NVIDIA"),
     (re.compile(r"\brtx\s*4060\b", re.I), "RTX 4060", "NVIDIA"),
     (re.compile(r"\brtx\s*4050\b", re.I), "RTX 4050", "NVIDIA"),
-    # NVIDIA RTX 30 / GT
+    # NVIDIA RTX 30 / 20 / GTX / GT
+    (re.compile(r"\brtx\s*3090\s*ti\b", re.I), "RTX 3090 Ti", "NVIDIA"),
+    (re.compile(r"\brtx\s*3090\b", re.I), "RTX 3090", "NVIDIA"),
+    (re.compile(r"\brtx\s*3080\s*ti\b", re.I), "RTX 3080 Ti", "NVIDIA"),
+    (re.compile(r"\brtx\s*3080\b", re.I), "RTX 3080", "NVIDIA"),
+    (re.compile(r"\brtx\s*3070\s*ti\b", re.I), "RTX 3070 Ti", "NVIDIA"),
+    (re.compile(r"\brtx\s*3070\b", re.I), "RTX 3070", "NVIDIA"),
+    (re.compile(r"\brtx\s*3060\s*ti\b", re.I), "RTX 3060 Ti", "NVIDIA"),
     (re.compile(r"\brtx\s*3060\b", re.I), "RTX 3060", "NVIDIA"),
     (re.compile(r"\brtx\s*3050\b", re.I), "RTX 3050", "NVIDIA"),
+    (re.compile(r"\brtx\s*2080\b", re.I), "RTX 2080", "NVIDIA"),
+    (re.compile(r"\brtx\s*2070\b", re.I), "RTX 2070", "NVIDIA"),
+    (re.compile(r"\brtx\s*2060\b", re.I), "RTX 2060", "NVIDIA"),
+    (re.compile(r"\bgtx\s*1660\b", re.I), "GTX 1660", "NVIDIA"),
+    (re.compile(r"\bgtx\s*1650\b", re.I), "GTX 1650", "NVIDIA"),
     (re.compile(r"\bgt\s*1030\b", re.I), "GT 1030", "NVIDIA"),
     (re.compile(r"\bgt\s*730\b", re.I), "GT 730", "NVIDIA"),
     (re.compile(r"\bgt\s*710\b", re.I), "GT 710", "NVIDIA"),
     # AMD Radeon RX 9000 / 7000 / 6000 / 500
     (re.compile(r"\brx\s*9070\s*xt\b", re.I), "RX 9070 XT", "AMD"),
+    (re.compile(r"\brx\s*9070\s*gre\b", re.I), "RX 9070 GRE", "AMD"),
     (re.compile(r"\brx\s*9070\b", re.I), "RX 9070", "AMD"),
     (re.compile(r"\brx\s*9060\s*xt\b", re.I), "RX 9060 XT", "AMD"),
     (re.compile(r"\brx\s*9060\b", re.I), "RX 9060", "AMD"),
     (re.compile(r"\brx\s*7900\s*xtx\b", re.I), "RX 7900 XTX", "AMD"),
     (re.compile(r"\brx\s*7900\s*xt\b", re.I), "RX 7900 XT", "AMD"),
+    (re.compile(r"\brx\s*7900\s*gre\b", re.I), "RX 7900 GRE", "AMD"),
     (re.compile(r"\brx\s*7800\s*xt\b", re.I), "RX 7800 XT", "AMD"),
     (re.compile(r"\brx\s*7700\s*xt\b", re.I), "RX 7700 XT", "AMD"),
     (re.compile(r"\brx\s*7600\s*xt\b", re.I), "RX 7600 XT", "AMD"),
     (re.compile(r"\brx\s*7600\b", re.I), "RX 7600", "AMD"),
+    (re.compile(r"\brx\s*6900\s*xt\b", re.I), "RX 6900 XT", "AMD"),
+    (re.compile(r"\brx\s*6800\s*xt\b", re.I), "RX 6800 XT", "AMD"),
+    (re.compile(r"\brx\s*6800\b", re.I), "RX 6800", "AMD"),
+    (re.compile(r"\brx\s*6750\s*xt\b", re.I), "RX 6750 XT", "AMD"),
+    (re.compile(r"\brx\s*6700\s*xt\b", re.I), "RX 6700 XT", "AMD"),
     (re.compile(r"\brx\s*6600\b", re.I), "RX 6600", "AMD"),
     (re.compile(r"\brx\s*580\b", re.I), "RX 580", "AMD"),
     # Intel Arc
@@ -69,14 +88,27 @@ _GUARANTEED_DESKTOP_VRAM: dict[str, str] = {
     "RTX 4070 Super": "12 GB",
     "RTX 4070": "12 GB",
     "RTX 4060": "8 GB",
+    "RTX 3090 Ti": "24 GB",
+    "RTX 3090": "24 GB",
+    "RTX 3080 Ti": "12 GB",
+    "RTX 3070 Ti": "8 GB",
+    "RTX 3070": "8 GB",
+    "RTX 3060 Ti": "8 GB",
     "RX 9070 XT": "16 GB",
+    "RX 9070 GRE": "12 GB",
     "RX 9070": "16 GB",
     "RX 7900 XTX": "24 GB",
     "RX 7900 XT": "20 GB",
+    "RX 7900 GRE": "16 GB",
     "RX 7800 XT": "16 GB",
     "RX 7700 XT": "12 GB",
     "RX 7600 XT": "16 GB",
     "RX 7600": "8 GB",
+    "RX 6900 XT": "16 GB",
+    "RX 6800 XT": "16 GB",
+    "RX 6800": "16 GB",
+    "RX 6750 XT": "12 GB",
+    "RX 6700 XT": "12 GB",
     "RX 6600": "8 GB",
     "Arc B580": "12 GB",
     "Arc B570": "10 GB",
@@ -144,14 +176,16 @@ _VRAM_AFTER_GPU_RE = re.compile(
 _ANY_VRAM_RE = re.compile(r"\b(4|6|8|10|12|16|20|24|32)\s*g(?:b)?\b", re.I)
 
 _RAM_RE = re.compile(
-    r"\b(8|16|24|32|48|64|96|128)\s*gb\s*(?:ddr[45]\s*)?(?:ram\b|ddr[45]\b)"
+    r"\b(8|16|24|32|48|64|96|128)\s*gb\s*(?:ddr[45]\s*)?(?:ram\b|ddr[45]\b|lpddr\d\w*)"
     r"|\b2\s*x\s*(8|16|32)\s*gb\b"
-    r"|\b(16|32|64)\s*gb\b(?=[^a-z0-9]*(?:500|512|256|1\s*tb|2\s*tb|4\s*tb|ssd|nvme|m\.?2))",
+    r"|\b(8|16|24|32|48|64)\s*gb\b(?=[^a-z0-9]*(?:256|480|500|512|1000|1024|1\s*tb|2\s*tb|4\s*tb)(?:\s*gb)?\s*(?:ssd|nvme|m\.?2)?)",
     re.I,
 )
 
 _SSD_RE = re.compile(
-    r"\b(256\s*gb|480\s*gb|500\s*gb|512\s*gb|1\s*tb|2\s*tb|4\s*tb)\b(?:\s*(?:m\.?2|nvme|pcie|gen\d|ssd))?",
+    r"\b(256\s*gb|480\s*gb|500\s*gb|512\s*gb|1\s*tb|2\s*tb|4\s*tb)\b(?:\s*(?:m\.?2|nvme|pcie|gen\d|ssd))?"
+    r"|\b(256|480|500|512|1000|1024)\s*ssd\b"
+    r"|\b(1|2|4)\s*tb\s*ssd\b",
     re.I,
 )
 _SSD_NVME_RE = re.compile(r"\bnvme|\bm\.?2\b|\bpcie\b|\bpci-e\b|\bgen\s*[345]\b|\b(?:2280|2230|2242)\b", re.I)
@@ -170,6 +204,7 @@ _STANDALONE_RAM_CAP_RE = re.compile(
 def _normalize_blob(title: str, url: str) -> str:
     url_path = urllib.parse.unquote(urllib.parse.urlparse(url).path)
     raw = f"{title} {url_path}"
+    raw = re.sub(r"[™®©\*]+", " ", raw)
     raw = re.sub(r"[/_\-\.,|+]+", " ", raw)
     return re.sub(r"\s+", " ", raw).strip()
 
@@ -356,7 +391,13 @@ def extract_pc_specs(title: str, url: str, category: str) -> dict[str, str]:
     if ptype in ("Hazır Sistem", "Laptop", "SSD"):
         m_ssd = _SSD_RE.search(blob)
         if m_ssd:
-            raw_ssd = re.sub(r"\s+", " ", m_ssd.group(1).upper())
+            if m_ssd.group(1):
+                raw_ssd = re.sub(r"\s+", " ", m_ssd.group(1).upper())
+            elif m_ssd.group(2):
+                n = int(m_ssd.group(2))
+                raw_ssd = "1 TB" if n >= 1000 else f"{n} GB"
+            else:
+                raw_ssd = f"{m_ssd.group(3)} TB"
             if raw_ssd in ("480 GB", "500 GB", "512 GB", "480GB", "500GB", "512GB"):
                 specs["ssd"] = "500-512 GB"
             elif raw_ssd in ("256 GB", "256GB"):

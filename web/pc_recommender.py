@@ -23,23 +23,26 @@ PROFILES: dict[str, dict[str, Any]] = {
     "balanced": {
         "label": "Dengeli",
         "desc": "Oyun ve günlük/iş kullanımı arasında dengeli donanım",
-        "weights": {"gpu": 0.42, "cpu": 0.30, "ram": 0.13, "ssd": 0.08, "value": 0.07},
-        "bottleneck_weight": 0.35,
+        "weights": {"gpu": 0.45, "cpu": 0.28, "ram": 0.12, "ssd": 0.08, "value": 0.07},
+        "bottleneck_weight": 0.65,
         "allow_igpu_desktop": False,
+        "allow_workstation_gpu": False,
     },
     "gaming": {
         "label": "Oyun",
         "desc": "Ekran kartı ve FPS odaklı, darboğaz dengeli yapı",
-        "weights": {"gpu": 0.55, "cpu": 0.25, "ram": 0.10, "ssd": 0.05, "value": 0.05},
-        "bottleneck_weight": 0.50,
+        "weights": {"gpu": 0.60, "cpu": 0.22, "ram": 0.09, "ssd": 0.05, "value": 0.04},
+        "bottleneck_weight": 1.0,
         "allow_igpu_desktop": False,
+        "allow_workstation_gpu": False,
     },
     "work": {
         "label": "İş / Üretkenlik",
         "desc": "Çok çekirdekli işlemci, yüksek RAM ve hızlı depolama odaklı",
-        "weights": {"gpu": 0.18, "cpu": 0.44, "ram": 0.23, "ssd": 0.10, "value": 0.05},
+        "weights": {"gpu": 0.20, "cpu": 0.43, "ram": 0.22, "ssd": 0.10, "value": 0.05},
         "bottleneck_weight": 0.15,
         "allow_igpu_desktop": True,
+        "allow_workstation_gpu": True,
     },
     "office": {
         "label": "Günlük / Ofis",
@@ -47,70 +50,105 @@ PROFILES: dict[str, dict[str, Any]] = {
         "weights": {"gpu": 0.08, "cpu": 0.38, "ram": 0.24, "ssd": 0.18, "value": 0.12},
         "bottleneck_weight": 0.0,
         "allow_igpu_desktop": True,
+        "allow_workstation_gpu": False,
     },
 }
 
 # ---------------------------------------------------------------------------
 # GPU Benchmark Scores (0–100) & TDP (Watts)
+# Grounded in TechPowerUp / Tom's Hardware 1440p/4K raster + RT/upscaling
+# Mapped on a perceptual tier curve (score = 100 * rel**0.72, RTX 5090 = 100)
+# so GPU & CPU scores align naturally for bottleneck parity checks.
+# Every laptop GPU is strictly weaker than its desktop namesake.
 # ---------------------------------------------------------------------------
 
+def _gpu_curve(rel_vs_5090: float) -> float:
+    return round(min(100.0, max(1.0, 100.0 * (max(0.005, rel_vs_5090 / 100.0) ** 0.72))), 1)
+
+
 _DESKTOP_GPU_SCORES: dict[str, tuple[float, int]] = {
-    # model: (score, tdp_watts)
-    "RTX 5090": (100.0, 575),
-    "RTX 4090": (88.0, 450),
-    "RTX 5080": (85.0, 360),
-    "RTX 5070 Ti": (77.0, 300),
-    "RTX 4080 Super": (76.0, 320),
-    "RX 7900 XTX": (76.0, 355),
-    "RX 9070 XT": (75.0, 304),
-    "RTX 4080": (74.0, 320),
-    "RTX 4070 Ti Super": (70.0, 285),
-    "RX 7900 XT": (69.0, 315),
-    "RTX 5070": (67.0, 250),
-    "RX 9070": (66.0, 220),
-    "RTX 4070 Ti": (66.0, 285),
-    "RTX 4070 Super": (63.0, 220),
-    "RX 7800 XT": (60.0, 263),
-    "RTX 4070": (56.0, 200),
-    "RTX 5060 Ti": (55.0, 180),
-    "RX 7700 XT": (54.0, 245),
-    "RX 9060 XT": (53.0, 170),
-    "RTX 5060": (49.0, 145),
-    "RTX 4060 Ti": (48.0, 165),
-    "RX 9060": (45.0, 140),
-    "Arc B580": (44.0, 190),
-    "RTX 4060": (42.0, 115),
-    "RX 7600 XT": (42.0, 190),
-    "RTX 5050": (39.0, 130),
-    "Arc B570": (39.0, 150),
-    "RX 7600": (38.0, 165),
-    "RTX 3060": (36.0, 170),
-    "Arc A770": (38.0, 225),
-    "Arc A750": (35.0, 225),
-    "RX 6600": (32.0, 132),
-    "RTX 4050": (32.0, 115),
-    "RTX 3050": (23.0, 130),
-    "RX 580": (18.0, 185),
-    "GT 1030": (7.0, 30),
-    "GT 730": (4.0, 38),
-    "GT 710": (3.0, 25),
+    # model: (score_0_100, tdp_watts)
+    "RTX 5090": (_gpu_curve(100.0), 575),
+    "RTX 4090": (_gpu_curve(86.0), 450),
+    "RTX 5080": (_gpu_curve(77.0), 360),
+    "RTX 4080 Super": (_gpu_curve(70.0), 320),
+    "RTX 5070 Ti": (_gpu_curve(69.0), 300),
+    "RTX 4080": (_gpu_curve(68.5), 320),
+    "RX 7900 XTX": (_gpu_curve(67.0), 355),
+    "RX 9070 XT": (_gpu_curve(66.0), 304),
+    "RTX 4070 Ti Super": (_gpu_curve(63.5), 285),
+    "RX 7900 XT": (_gpu_curve(59.5), 315),
+    "RTX 4070 Ti": (_gpu_curve(58.5), 285),
+    "RTX 5070": (_gpu_curve(57.5), 250),
+    "RX 9070": (_gpu_curve(56.5), 220),
+    "RX 9070 GRE": (_gpu_curve(52.5), 220),
+    "RTX 4070 Super": (_gpu_curve(55.0), 220),
+    "RX 7900 GRE": (_gpu_curve(52.0), 260),
+    "RTX 3090 Ti": (_gpu_curve(51.5), 450),
+    "RX 7800 XT": (_gpu_curve(50.5), 263),
+    "RTX 3090": (_gpu_curve(48.5), 350),
+    "RTX 4070": (_gpu_curve(48.5), 200),
+    "RTX 3080 Ti": (_gpu_curve(47.5), 350),
+    "RX 6900 XT": (_gpu_curve(46.0), 300),
+    "RX 7700 XT": (_gpu_curve(44.5), 245),
+    "RTX 3080": (_gpu_curve(44.0), 320),
+    "RTX 5060 Ti": (_gpu_curve(44.5), 180),  # 16GB base; 8GB adjusted down below
+    "RX 9060 XT": (_gpu_curve(42.5), 170),   # 16GB base; 8GB adjusted down below
+    "RX 6800 XT": (_gpu_curve(42.5), 300),
+    "RTX 3070 Ti": (_gpu_curve(39.5), 290),
+    "RTX 4060 Ti": (_gpu_curve(38.5), 165),  # 16GB base; 8GB adjusted down below
+    "RX 6800": (_gpu_curve(38.0), 250),
+    "RTX 5060": (_gpu_curve(37.0), 145),
+    "RX 6750 XT": (_gpu_curve(36.0), 250),
+    "RTX 3070": (_gpu_curve(35.5), 220),
+    "RX 9060": (_gpu_curve(34.5), 140),
+    "RX 6700 XT": (_gpu_curve(34.0), 230),
+    "Arc B580": (_gpu_curve(34.0), 190),
+    "RTX 3060 Ti": (_gpu_curve(32.5), 200),
+    "RTX 4060": (_gpu_curve(31.5), 115),
+    "RX 7600 XT": (_gpu_curve(31.5), 190),
+    "Arc B570": (_gpu_curve(30.0), 150),
+    "RTX 5050": (_gpu_curve(29.0), 130),
+    "RX 7600": (_gpu_curve(28.5), 165),
+    "Arc A770": (_gpu_curve(27.5), 225),
+    "RTX 3060": (_gpu_curve(27.0), 170),     # 12GB base; 8GB adjusted down below
+    "Arc A750": (_gpu_curve(25.5), 225),
+    "RTX 2080": (_gpu_curve(25.5), 215),
+    "RX 6600": (_gpu_curve(23.5), 132),
+    "RTX 4050": (_gpu_curve(23.0), 115),
+    "RTX 2070": (_gpu_curve(22.0), 175),
+    "RTX 2060": (_gpu_curve(19.5), 160),
+    "RTX 3050": (_gpu_curve(18.0), 130),     # 8GB base; 6GB adjusted down below
+    "GTX 1660": (_gpu_curve(17.0), 120),
+    "RX 580": (_gpu_curve(14.0), 185),
+    "GTX 1650": (_gpu_curve(12.0), 75),
+    "GT 1030": (_gpu_curve(6.0), 30),
+    "GT 730": (_gpu_curve(3.5), 38),
+    "GT 710": (_gpu_curve(2.5), 25),
 }
 
 _LAPTOP_GPU_SCORES: dict[str, float] = {
-    "RTX 5090": 86.0,
-    "RTX 5080": 76.0,
-    "RTX 4090": 77.0,
-    "RTX 4080": 69.0,
-    "RTX 5070 Ti": 66.0,
-    "RTX 5070": 58.0,
-    "RTX 4070": 54.0,
-    "RTX 5060": 49.0,
-    "RTX 4060": 45.0,
-    "RTX 5050": 39.0,
-    "RTX 4050": 35.0,
-    "RTX 3060": 35.0,
-    "RTX 3050": 24.0,
+    "RTX 5090": 77.0,     # ~desktop 5070 Ti / 4080S (24GB GDDR7)
+    "RTX 4090": 71.0,     # ~desktop 4070 Ti Super (16GB)
+    "RTX 5080": 67.5,     # ~desktop RTX 5070 (16GB GDDR7)
+    "RTX 4080": 62.0,     # ~desktop RX 7800 XT (12GB)
+    "RTX 5070 Ti": 61.0,  # ~desktop RTX 4070 / 7800 XT (12GB GDDR7)
+    "RTX 5070": 52.0,     # ~desktop RTX 5060 Ti 8GB (8GB GDDR7)
+    "RTX 4070": 46.5,     # ~desktop Arc B580 / 4060 Ti 8GB (8GB)
+    "RTX 5060": 43.5,     # ~desktop RTX 4060 (8GB GDDR7)
+    "RTX 4060": 38.5,     # ~88% of desktop RTX 4060 (8GB)
+    "RTX 5050": 35.5,     # ~86% of desktop RTX 5050 (8GB)
+    "RTX 4050": 29.5,     # strictly below desktop 4050 (6GB)
+    "RTX 3060": 29.0,     # strictly below desktop 3060 (6GB)
+    "RTX 3050": 20.0,     # strictly below desktop 3050 (6GB; 4GB lower)
 }
+
+_WORKSTATION_GPU_RE = re.compile(
+    r"\b(?:h100|h200|a100|a30|a16|a10|l40s?|l4|v100s?|quadro|alveo|tesla|"
+    r"rtx\s*pro\s*\d+|rtx\s*\d{4}\s*ada|rtx\s*a\d{4}|ai\s*pro\s*r\d+|arc\s*pro\s*b\d+)\b"
+    r"|iş\s*istasyonu|sunucu\s*ekran\s*kart",
+    re.I,
+)
 
 # ---------------------------------------------------------------------------
 # CPU Benchmark Patterns (ordered most specific -> least specific)
@@ -294,6 +332,10 @@ def _score_cpu(title: str, url: str, specs: dict[str, str]) -> tuple[str, float,
     return "Bilinmiyor", 35.0, 65, False
 
 
+def _is_workstation_gpu(title: str) -> bool:
+    return bool(_WORKSTATION_GPU_RE.search(title or ""))
+
+
 def _score_gpu(specs: dict[str, str], is_laptop: bool = False, title: str = "") -> tuple[str, float, int]:
     model = specs.get("gpu_model") or ""
     vram_gb = _parse_gb(specs.get("vram"))
@@ -301,26 +343,61 @@ def _score_gpu(specs: dict[str, str], is_laptop: bool = False, title: str = "") 
         if is_laptop:
             base = _LAPTOP_GPU_SCORES.get(model)
             if base is None:
-                base = (_DESKTOP_GPU_SCORES.get(model, (28.0, 120))[0]) * 0.85
-            if vram_gb >= 16:
-                base = min(100.0, base + 2.0)
-            return model, round(base, 1), 0
-        base, tdp = _DESKTOP_GPU_SCORES.get(model, (30.0, 150))
-        # Bonus for 16GB variants of dual-VRAM cards (RTX 5060 Ti 16GB, RX 9060 XT 16GB, RTX 4060 Ti 16GB)
-        if model in ("RTX 5060 Ti", "RX 9060 XT", "RTX 4060 Ti") and vram_gb >= 16:
-            base += 3.5
-        return model, round(base, 1), tdp
+                d_base = _DESKTOP_GPU_SCORES.get(model, (26.0, 120))[0]
+                base = round(d_base * 0.80, 1)
+            if model == "RTX 3050" and 0 < vram_gb <= 4:
+                base -= 2.5
+            elif vram_gb >= 16 and model in ("RTX 5090", "RTX 5080", "RTX 4090"):
+                base += 0.5
+            return model, round(min(100.0, max(1.0, base)), 1), 0
+        base, tdp = _DESKTOP_GPU_SCORES.get(model, (26.0, 150))
+        # Dual-VRAM adjustments (base is higher-VRAM variant for modern dual-tier cards)
+        if model in ("RTX 5060 Ti", "RX 9060 XT"):
+            if 0 < vram_gb <= 8:
+                base -= 3.8
+        elif model == "RTX 4060 Ti":
+            if 0 < vram_gb <= 8:
+                base -= 2.8
+        elif model == "RTX 3060":
+            if 0 < vram_gb <= 8:
+                base -= 2.7
+        elif model == "RTX 3050":
+            if 0 < vram_gb <= 6:
+                base -= 3.6
+        elif model == "Arc A770" and vram_gb >= 16:
+            base += 1.5
+        return model, round(min(100.0, max(1.0, base)), 1), tdp
 
-    # Integrated GPU fallback
-    t_low = title.lower()
-    if any(k in t_low for k in ("m4 max", "m3 max")):
-        return "Apple Max GPU", 58.0, 0
-    if any(k in t_low for k in ("m4 pro", "m3 pro")):
-        return "Apple Pro GPU", 42.0, 0
-    if any(k in t_low for k in ("apple m4", "apple m3", "m4 ", "m3 ", "macbook")):
-        return "Apple GPU", 28.0, 0
-    if any(k in t_low for k in ("890m", "880m", "780m", "8700g")):
-        return "Dahili Radeon", 20.0, 0
+    # Workstation / AI accelerator card fallback (only allowed in work profile)
+    if _is_workstation_gpu(title):
+        t_vram = vram_gb
+        if not t_vram:
+            m_v = _GB_RE.search(title or "")
+            t_vram = int(m_v.group(1)) if m_v else 0
+        if t_vram >= 48:
+            ws_sc = 90.0
+        elif t_vram >= 24:
+            ws_sc = 76.0
+        elif t_vram >= 16:
+            ws_sc = 56.0
+        elif t_vram >= 12:
+            ws_sc = 38.0
+        elif t_vram >= 8:
+            ws_sc = 24.0
+        else:
+            ws_sc = 11.0
+        return "İş İstasyonu GPU", ws_sc, (300 if t_vram >= 24 else 70)
+
+    # Integrated GPU fallback (strict word boundaries so "Slim3" never matches "m3")
+    t_low = (title or "").lower()
+    if re.search(r"\b(?:apple\s*)?m[34]\s*max\b", t_low):
+        return "Apple Max GPU", 52.0, 0
+    if re.search(r"\b(?:apple\s*)?m[34]\s*pro\b", t_low):
+        return "Apple Pro GPU", 38.0, 0
+    if re.search(r"\bapple\s*m[1-4]\b|\bmacbook\b|\bm[1-4]\s*(?:çip|chip|8-?core|10-?core)\b", t_low):
+        return "Apple GPU", 26.0, 0
+    if re.search(r"\b(?:890m|880m|780m|8700g)\b", t_low):
+        return "Dahili Radeon", 19.0, 0
     return "Dahili GPU", 12.0, 0
 
 
@@ -370,14 +447,27 @@ def _compute_composite_score(
     profile_key: str,
     deal_drop_pct: float = 0.0,
     extra_bonus: float = 0.0,
-) -> tuple[float, dict[str, float]]:
+    *,
+    ddr: str = "",
+    vram_gb: int = 0,
+    is_laptop: bool = False,
+    is_discrete_gpu: bool = False,
+) -> tuple[float, dict[str, float], list[str]]:
     prof = PROFILES.get(profile_key, PROFILES["balanced"])
     w = prof["weights"]
+    warnings: list[str] = []
 
-    # Value score: rewards good hardware per budget ratio + genuine deals
+    # Value score: uses active profile's hardware weights + gentle deal tie-breaker (max +3.0)
+    hw_weight_sum = w["gpu"] + w["cpu"] + w["ram"] + w["ssd"]
+    raw_perf = (
+        w["gpu"] * gpu_score
+        + w["cpu"] * cpu_score
+        + w["ram"] * ram_score
+        + w["ssd"] * ssd_score
+    ) / max(hw_weight_sum, 0.01)
     budget_util = min(1.0, price / max(budget, 1.0))
-    raw_perf = (gpu_score * 0.55 + cpu_score * 0.45)
-    value_score = min(100.0, raw_perf * (1.15 - 0.25 * budget_util) + min(15.0, deal_drop_pct * 0.5))
+    deal_bonus = min(3.0, max(0.0, deal_drop_pct) * 0.12)
+    value_score = min(100.0, raw_perf * (1.14 - 0.24 * budget_util) + deal_bonus)
 
     total = (
         w["gpu"] * gpu_score
@@ -388,14 +478,36 @@ def _compute_composite_score(
         + extra_bonus
     )
 
-    # Bottleneck penalty for gaming/balanced builds
+    # Asymmetric bottleneck penalty for discrete GPUs (no gpu_score >= 25 blind spot!)
     bw = prof["bottleneck_weight"]
     bottleneck_pen = 0.0
-    if bw > 0 and gpu_score >= 25.0:
-        gap = abs(gpu_score - cpu_score)
-        if gap > 22.0:
-            bottleneck_pen = min(12.0, (gap - 22.0) * 0.28 * bw)
+    if bw > 0 and is_discrete_gpu:
+        if cpu_score - gpu_score > 16.0:
+            # Weak GPU paired with overpowered CPU (e.g. RX 580 + Core Ultra 5)
+            bottleneck_pen = min(22.0, (cpu_score - gpu_score - 16.0) * 0.45 * bw)
+        elif gpu_score - cpu_score > 20.0:
+            # Strong GPU held back by weak CPU
+            bottleneck_pen = min(14.0, (gpu_score - cpu_score - 20.0) * 0.32 * bw)
+        if bottleneck_pen >= 1.5:
             total -= bottleneck_pen
+            warnings.append(f"Darboğaz -{bottleneck_pen:.1f}")
+        else:
+            bottleneck_pen = 0.0
+
+    # Gaming/Balanced tier mismatch penalty for obsolete/entry GPUs on mid/high budgets
+    if profile_key == "gaming" and budget >= 35000 and gpu_score < 32.0:
+        total -= 12.0
+    elif profile_key == "balanced" and budget >= 45000 and gpu_score < 28.0:
+        total -= 7.0
+
+    # High-budget DDR4 penalty (desktop only)
+    if not is_laptop and ddr.upper() == "DDR4" and budget >= 85000:
+        total -= 6.5
+        warnings.append("DDR4 Platform")
+
+    # Surface 8GB (or less) VRAM note on mid/high gaming/balanced systems
+    if is_discrete_gpu and 0 < vram_gb <= 8 and profile_key in ("gaming", "balanced") and budget >= 52000:
+        warnings.append(f"{vram_gb} GB VRAM")
 
     total = max(1.0, min(100.0, round(total, 1)))
     breakdown = {
@@ -406,7 +518,7 @@ def _compute_composite_score(
         "value": round(value_score, 1),
         "bottleneck_penalty": round(bottleneck_pen, 1),
     }
-    return total, breakdown
+    return total, breakdown, warnings
 
 
 def _product_card(p: Any, role: str | None = None) -> dict[str, Any]:
@@ -478,8 +590,13 @@ def _recommend_single_systems(
         if price < 8000:
             continue
 
+        prof_cfg = PROFILES.get(profile, PROFILES["balanced"])
+        if not prof_cfg.get("allow_workstation_gpu", False) and _is_workstation_gpu(p.title):
+            continue
+
         cpu_label, cpu_score, _, _ = _score_cpu(p.title, p.url, p.specs)
         gpu_label, gpu_score, _ = _score_gpu(p.specs, is_laptop=is_laptop, title=p.title)
+        vram_gb = _parse_gb(p.specs.get("vram"))
 
         if cpu_brand != "any" and _detect_cpu_brand(cpu_label, p.title, p.specs) != cpu_brand:
             continue
@@ -490,8 +607,9 @@ def _recommend_single_systems(
         ssd_gb = _parse_gb(p.specs.get("ssd"))
         ddr = p.specs.get("ddr") or ""
 
-        # For gaming profile, require a discrete GPU if budget >= 28K
-        if profile == "gaming" and budget >= 28000 and gpu_score < 22.0:
+        # For gaming profile, require a genuine discrete GPU if budget >= 28K
+        is_discrete = bool(p.specs.get("gpu_model")) or gpu_label == "İş İstasyonu GPU"
+        if profile == "gaming" and budget >= 28000 and (not is_discrete or gpu_score < 22.0):
             continue
 
         ram_score = _score_ram_gb(ram_gb, ddr)
@@ -500,13 +618,13 @@ def _recommend_single_systems(
         # Laptop display bonus (144Hz+, OLED, QHD)
         extra_bonus = 0.0
         if is_laptop:
-            hz = int(re.sub(r"\D", "", p.specs.get("hz") or "0") or 0)
+            hz = int(re.sub(r"\D", "", p.specs.get("refresh_rate") or "0") or 0)
             if hz >= 144:
                 extra_bonus += 2.0
-            if "oled" in p.title.lower() or "2.5k" in p.title.lower() or "qhd" in p.title.lower():
+            if any(k in p.title.lower() for k in ("oled", "2.5k", "qhd")):
                 extra_bonus += 1.5
 
-        score, breakdown = _compute_composite_score(
+        score, breakdown, warnings = _compute_composite_score(
             gpu_score=gpu_score,
             cpu_score=cpu_score,
             ram_score=ram_score,
@@ -516,6 +634,10 @@ def _recommend_single_systems(
             profile_key=profile,
             deal_drop_pct=float(p.drop_pct),
             extra_bonus=extra_bonus,
+            ddr=ddr,
+            vram_gb=vram_gb,
+            is_laptop=is_laptop,
+            is_discrete_gpu=is_discrete,
         )
 
         highlights: list[str] = []
@@ -538,6 +660,7 @@ def _recommend_single_systems(
                 "total_price": round(price, 2),
                 "remaining_budget": round(budget - price, 2),
                 "breakdown": breakdown,
+                "warnings": warnings,
                 "highlights": highlights,
                 "product": _product_card(p),
             }
@@ -683,6 +806,8 @@ def _recommend_custom_builds(
             continue
 
         if cat == "Ekran Kartı":
+            if not is_locked and not prof.get("allow_workstation_gpu", False) and _is_workstation_gpu(p.title):
+                continue
             label, sc, tdp = _score_gpu(sp, is_laptop=False, title=p.title)
             if not is_locked:
                 if sc < 15.0:
@@ -850,14 +975,16 @@ def _recommend_custom_builds(
                             if total_price > budget:
                                 continue
 
-                            gpu_sc = gpu.score if gpu else (20.0 if "8700g" in cpu.label.lower() else 14.0)
+                            gpu_sc = gpu.score if gpu else (19.0 if "8700g" in cpu.label.lower() else 12.0)
                             platform_bonus = 2.0 if ddr == "DDR5" else 0.0
-                            avg_drop = max(
-                                [float(p.product.drop_pct) for p in [gpu, cpu, mobo, ram, ssd, case_part, psu_part] if p],
-                                default=0.0,
+                            active_parts = [pt for pt in (gpu, cpu, mobo, ram, ssd, case_part, psu_part) if pt]
+                            weighted_drop = (
+                                sum(float(pt.product.drop_pct) * pt.price for pt in active_parts)
+                                / max(total_price, 1.0)
                             )
+                            gpu_vram_gb = _parse_gb(gpu.product.specs.get("vram")) if gpu else 0
 
-                            score, breakdown = _compute_composite_score(
+                            score, breakdown, warnings = _compute_composite_score(
                                 gpu_score=gpu_sc,
                                 cpu_score=cpu.score,
                                 ram_score=ram.score,
@@ -865,8 +992,12 @@ def _recommend_custom_builds(
                                 price=total_price,
                                 budget=budget,
                                 profile_key=profile,
-                                deal_drop_pct=avg_drop * 0.5,
+                                deal_drop_pct=weighted_drop,
                                 extra_bonus=platform_bonus,
+                                ddr=ddr,
+                                vram_gb=gpu_vram_gb,
+                                is_laptop=False,
+                                is_discrete_gpu=(gpu is not None),
                             )
 
                             def _mk(part_obj: _PartInfo, role_name: str) -> dict[str, Any]:
@@ -907,6 +1038,7 @@ def _recommend_custom_builds(
                                     "total_price": round(total_price, 2),
                                     "remaining_budget": round(budget - total_price, 2),
                                     "breakdown": breakdown,
+                                    "warnings": warnings,
                                     "highlights": highlights,
                                     "compat_tags": compat_tags,
                                     "parts": parts_list,

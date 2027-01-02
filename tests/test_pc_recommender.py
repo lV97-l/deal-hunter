@@ -184,3 +184,82 @@ def test_brand_filters_and_locked_parts(tmp_path: Path) -> None:
 
     ram_hits = search_pc_parts(eng._products, q="ddr5", category="RAM")
     assert ram_hits and all("so-dimm" not in r["title"].lower() for r in ram_hits)
+
+
+def test_gpu_scoring_accuracy_and_penalties() -> None:
+    from web.pc_recommender import (
+        _DESKTOP_GPU_SCORES,
+        _LAPTOP_GPU_SCORES,
+        _compute_composite_score,
+        _score_gpu,
+    )
+    from web.specs import extract_pc_specs
+
+    # 1. Every laptop GPU scores strictly below its desktop namesake
+    for model, lap_sc in _LAPTOP_GPU_SCORES.items():
+        assert _DESKTOP_GPU_SCORES[model][0] > lap_sc, f"Desktop must beat laptop for {model}"
+
+    # 2. Dual-VRAM cards differentiate 16GB vs 8GB accurately
+    _, sc_5060ti_16, _ = _score_gpu({"gpu_model": "RTX 5060 Ti", "vram": "16 GB"}, False)
+    _, sc_5060ti_8, _ = _score_gpu({"gpu_model": "RTX 5060 Ti", "vram": "8 GB"}, False)
+    assert sc_5060ti_16 > sc_5060ti_8
+
+    _, sc_9060xt_16, _ = _score_gpu({"gpu_model": "RX 9060 XT", "vram": "16 GB"}, False)
+    _, sc_9060xt_8, _ = _score_gpu({"gpu_model": "RX 9060 XT", "vram": "8 GB"}, False)
+    assert sc_9060xt_16 > sc_9060xt_8
+
+    # 3. Trademark symbol doesn't break RTX detection & RX 9070 GRE != RX 9070
+    sp_tm = extract_pc_specs("ASUS Rog Astral O16G Gaming GeForce RTX™ 5080 16 GB Ekran Kartı", "", "Ekran Kartı")
+    assert sp_tm.get("gpu_model") == "RTX 5080"
+
+    sp_gre = extract_pc_specs("Apollon | AMD Ryzen 5 7600X | 16 GB DDR5 | Powercolor RX 9070 GRE 12 GB | 1 TB SSD OEM Paket", "", "Hazır Sistem")
+    assert sp_gre.get("gpu_model") == "RX 9070 GRE"
+    assert sp_gre.get("vram") == "12 GB"
+    _, sc_9070_gre, _ = _score_gpu(sp_gre, False)
+    _, sc_9070, _ = _score_gpu({"gpu_model": "RX 9070", "vram": "16 GB"}, False)
+    assert sc_9070_gre < sc_9070
+
+    # 4. "Slim3" never falsely matches Apple M3 GPU, and shorthand RAM/SSD parses cleanly
+    slim_title = 'Lenovo Ideapad Slım3 82XQ00RWTX001 Ryzen5 7520U 8GB 512SSD 15.6" W11P Dizüstü Bilgisayar'
+    sp_slim = extract_pc_specs(slim_title, "", "Laptop")
+    lbl_slim, _, _ = _score_gpu(sp_slim, True, slim_title)
+    assert lbl_slim != "Apple GPU"
+    assert sp_slim.get("ram") == "8 GB"
+    assert sp_slim.get("ssd") == "500-512 GB"
+
+    # 5. Entry workstation 4GB card (RTX A400) never beats mainstream GPUs
+    _, sc_a400, _ = _score_gpu({}, False, "PNY Quadro RTX A400 4GB GDDR6 64 Bit Ekran Kartı")
+    assert sc_a400 < 15.0
+
+    # 6. Weak GPU + strong CPU triggers bottleneck penalty even below gpu_score 25
+    tot_bad, brk_bad, warn_bad = _compute_composite_score(
+        gpu_score=24.3, cpu_score=77.0, ram_score=74.0, ssd_score=63.0,
+        price=43000, budget=45000, profile_key="gaming",
+        is_discrete_gpu=True,
+    )
+    assert brk_bad["bottleneck_penalty"] > 10.0
+    assert any("Darboğaz" in w for w in warn_bad)
+
+    # 7. Integrated GPU does NOT emit a false bottleneck warning in work profile
+    _, brk_igpu, warn_igpu = _compute_composite_score(
+        gpu_score=12.0, cpu_score=72.0, ram_score=68.0, ssd_score=60.0,
+        price=36000, budget=45000, profile_key="work",
+        is_discrete_gpu=False,
+    )
+    assert brk_igpu["bottleneck_penalty"] == 0.0
+    assert warn_igpu == []
+
+    # 8. DDR4 penalty & warning on high-budget desktop builds (85K+)
+    tot_ddr5, _, warn_ddr5 = _compute_composite_score(
+        gpu_score=66.3, cpu_score=78.0, ram_score=96.0, ssd_score=85.0,
+        price=95000, budget=100000, profile_key="gaming",
+        ddr="DDR5", vram_gb=16, is_discrete_gpu=True,
+    )
+    tot_ddr4, _, warn_ddr4 = _compute_composite_score(
+        gpu_score=66.3, cpu_score=78.0, ram_score=90.0, ssd_score=85.0,
+        price=95000, budget=100000, profile_key="gaming",
+        ddr="DDR4", vram_gb=16, is_discrete_gpu=True,
+    )
+    assert tot_ddr5 - tot_ddr4 > 6.0
+    assert "DDR4 Platform" in warn_ddr4
+    assert "DDR4 Platform" not in warn_ddr5

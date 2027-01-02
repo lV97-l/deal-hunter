@@ -3600,9 +3600,9 @@
       font-weight: 600;
       padding: 2px 7px;
       border-radius: 6px;
-      background: rgba(34, 197, 94, 0.14);
-      color: #4ade80;
-      border: 1px solid rgba(34, 197, 94, 0.3);
+      background: var(--green-soft);
+      color: var(--green-text);
+      border: 1px solid var(--green-border);
     }
     .pcb-score-badge {
       font-family: var(--mono);
@@ -3645,9 +3645,16 @@
       color: var(--text-soft);
     }
     .pcb-tag.compat {
-      border-color: rgba(34, 197, 94, 0.3);
-      color: #86efac;
-      background: rgba(34, 197, 94, 0.08);
+      border-color: var(--green-border);
+      color: var(--green-text);
+      background: var(--green-soft);
+      font-weight: 600;
+    }
+    .pcb-tag.warn {
+      border-color: var(--amber-border);
+      color: var(--amber-text);
+      background: var(--amber-soft);
+      font-weight: 600;
     }
     .pcb-bars {
       display: grid;
@@ -3675,7 +3682,7 @@
     .pcb-bar-fill {
       height: 100%;
       border-radius: 99px;
-      background: #e4e4e7;
+      background: var(--primary);
     }
     .pcb-parts {
       display: flex;
@@ -7970,6 +7977,8 @@
           ? `Kalan: ${fmtPrice(item.remaining_budget)}`
           : `Bütçe farkı: +${fmtPrice(Math.abs(item.remaining_budget))}`;
 
+        const warnSvg = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;vertical-align:-1px;margin-right:3px;"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`;
+        const warnHtml = (item.warnings || []).map(t => `<span class="pcb-tag warn" style="display:inline-flex;align-items:center;">${warnSvg}${esc(t)}</span>`).join("");
         let bodyHtml = "";
         if (mode === "custom") {
           const compatHtml = (item.compat_tags || []).map(t => `<span class="pcb-tag compat">${esc(t)}</span>`).join("");
@@ -7991,7 +8000,7 @@
             </div>`;
           }).join("");
           bodyHtml = `
-            <div class="pcb-tags">${compatHtml}${hlHtml}</div>
+            <div class="pcb-tags">${compatHtml}${hlHtml}${warnHtml}</div>
             ${_renderScoreBars(item.breakdown || {})}
             <div class="pcb-parts">${partsHtml}</div>
           `;
@@ -8008,6 +8017,7 @@
             <div class="pcb-tags">
               <span class="pcb-tag">${esc((p.site || "").toUpperCase())}</span>
               ${hlHtml}
+              ${warnHtml}
             </div>
             ${_renderScoreBars(item.breakdown || {})}
             <a class="btn btn-primary" href="${esc(safeUrl(p.url || "#"))}" target="_blank" rel="noopener noreferrer" style="width:100%; justify-content:center; text-decoration:none;">
