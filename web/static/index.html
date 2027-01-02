@@ -5605,6 +5605,18 @@
       });
       // Commit GPU tab glide pill immediately on frame 0 before any heavy DOM work (smooth 60/120fps on iOS Safari)
       updateAllSegmentedGlides();
+      const mainTabsEl = document.getElementById("mainTabs");
+      const activeMainTab = mainTabsEl ? mainTabsEl.querySelector(".tab.active") : null;
+      if (mainTabsEl && activeMainTab && window.innerWidth <= 980 && mainTabsEl.scrollWidth > mainTabsEl.clientWidth) {
+        const targetLeft = Math.max(
+          0,
+          Math.min(
+            mainTabsEl.scrollWidth - mainTabsEl.clientWidth,
+            activeMainTab.offsetLeft - (mainTabsEl.clientWidth - activeMainTab.offsetWidth) / 2
+          )
+        );
+        mainTabsEl.scrollTo({ left: targetLeft, behavior: _prefersReducedMotion() ? "auto" : "smooth" });
+      }
       toggleMobileFilters(false);
 
       syncSidebarVisibility();
