@@ -618,6 +618,67 @@ def create_app(
         response = await call_next(request)
         return apply_security_headers(request, response)
 
+    LEGAL_PAGES_DATA: dict[str, dict[str, Any]] = {
+        "/gizlilik": {
+            "path": "/gizlilik",
+            "eyebrow": "GİZLİLİK & VERİ GÜVENLİĞİ",
+            "title": "Gizlilik & Çerez Politikası",
+            "subtitle": "Kişisel verileriniz ve tarayıcı depolama kullanımı hakkında şeffaf bilgilendirme.",
+            "meta_title": "Gizlilik ve Çerez Politikası — Deal Hunter Fiyat İndeksi",
+            "meta_description": "Deal Hunter gizlilik ve çerez politikası: üçüncü parti takip çerezi kullanılmaz, yalnızca tema ve izleme listeniz tarayıcınızda güvenle saklanır.",
+            "sections": [
+                (
+                    "1. Toplanan Veriler",
+                    "Deal Hunter herkese açık, üyelik gerektirmeyen bir fiyat karşılaştırma ve fırsat dizinidir. Ziyaretçilerden ad, e-posta, telefon veya ödeme bilgisi talep edilmez ve saklanmaz.",
+                ),
+                (
+                    "2. Çerezler ve Yerel Depolama (localStorage)",
+                    "Sitede üçüncü parti reklam, profilleme veya takip (analytics) çerezi kullanılmaz. Yalnızca tema tercihiniz (Açık/Koyu Mod) ve İzleme Listeniz tarayıcınızın yerel depolama alanında (localStorage) cihazınızda saklanır; dilediğiniz zaman tarayıcı ayarlarından silebilirsiniz. Yönetim paneli yalnızca yetkili oturumlar için zorunlu HttpOnly güvenlik çerezi kullanır.",
+                ),
+                (
+                    "3. Üçüncü Parti Mağaza Bağlantıları",
+                    "Ürün kartlarındaki 'Ürüne Git' bağlantıları sizi doğrudan ilgili e-ticaret mağazasına yönlendirir. Bu mağazaların kendi gizlilik ve çerez politikaları geçerlidir.",
+                ),
+                (
+                    "4. Güvenlik Kayıtları",
+                    "Hizmet sürekliliği ve kötüye kullanım (DDoS / aşırı istek) önleme amacıyla sunucu katmanında standart erişim ve güvenlik günlükleri kısa süreli tutulabilir.",
+                ),
+            ],
+        },
+        "/kullanim-kosullari": {
+            "path": "/kullanim-kosullari",
+            "eyebrow": "HİZMET KOŞULLARI",
+            "title": "Kullanım Koşulları & Sorumluluk Reddi",
+            "subtitle": "Fiyat dizini, gerçek indirim analizi ve mağaza yönlendirmeleri hakkında bilgilendirme.",
+            "meta_title": "Kullanım Koşulları ve Yasal Bilgi — Deal Hunter Türkiye",
+            "meta_description": "Deal Hunter kullanım koşulları, bağımsız fiyat karşılaştırma hizmetinin kapsamı, stok doğruluğu ve gerçek indirim analizi sorumluluk reddi bilgileri.",
+            "sections": [
+                (
+                    "1. Hizmetin Niteliği",
+                    "Deal Hunter bir e-ticaret mağazası değildir; doğrudan ürün satışı, kargo, garanti veya iade işlemi yürütmez. 27 farklı mağazanın kamuya açık fiyat ve stok verilerini periyodik olarak derleyen bağımsız bir fiyat takip aracıdır.",
+                ),
+                (
+                    "2. Fiyat ve Stok Doğruluğu",
+                    "Fiyatlar ve stok durumları mağazalarda anlık değişebilir. Satın alma öncesinde nihai fiyat, kargo, taksit ve iade koşullarını ilgili mağazanın ürün sayfasından doğrulamanız gerekir.",
+                ),
+                (
+                    "3. İndirim ve Piyasa Analizi",
+                    "Sitedeki 'Gerçek Fırsat', 'En Düşük' veya 'Sahte İndirim' etiketleri geçmiş fiyat kayıtları ve emsal piyasa medyanına dayalı otomatik istatistiksel göstergelerdir; kesin yatırım veya ticari taahhüt niteliği taşımaz.",
+                ),
+                (
+                    "4. Marka ve Görsel Hakları",
+                    "Listelenen tüm marka adları, logolar ve ürün görselleri ilgili hak sahiplerine ve mağazalara aittir; yalnızca bilgilendirme ve fiyat karşılaştırma amacıyla kaynak linkiyle birlikte sunulur.",
+                ),
+            ],
+        },
+    }
+
+    def _split_legal_heading(heading: str, idx: int) -> tuple[str, str]:
+        parts = heading.split(". ", 1)
+        if len(parts) == 2 and parts[0].isdigit():
+            return f"{int(parts[0]):02d}", parts[1]
+        return f"{idx:02d}", heading
+
     def _render_legal_page(
         title: str,
         subtitle: str,
@@ -788,10 +849,26 @@ def create_app(
       top: 0;
       left: 0;
       right: 0;
-      height: 1px;
+      height: 2px;
       z-index: 9999;
       pointer-events: none;
       background-color: var(--surface);
+    }}
+    ::view-transition {{
+      background: var(--surface);
+    }}
+    ::view-transition-old(root),
+    ::view-transition-new(root) {{
+      animation: none;
+      mix-blend-mode: normal;
+    }}
+    ::view-transition-old(root) {{ z-index: 1; }}
+    ::view-transition-new(root) {{ z-index: 9999; }}
+    html.vt-snap,
+    html.vt-snap *,
+    html.vt-snap *::before,
+    html.vt-snap *::after {{
+      transition: none !important;
     }}
     body {{
       font-family: var(--font-sans);
@@ -816,14 +893,15 @@ def create_app(
     a {{ color: inherit; text-decoration: none; }}
     button {{ font-family: inherit; }}
 
-    /* Opaque Sticky Topbar (zero blur on iOS Safari / standalone PWA) */
+    /* Opaque Sticky Topbar (zero blur, zero subpixel white seam on iOS Safari / standalone PWA) */
     .topbar {{
       position: sticky;
       top: 0;
       z-index: 50;
       background: var(--surface);
       border-bottom: 1px solid var(--border);
-      padding-top: env(safe-area-inset-top, 0px);
+      margin-top: -1px;
+      padding-top: calc(env(safe-area-inset-top, 0px) + 1px);
       padding-left: env(safe-area-inset-left, 0px);
       padding-right: env(safe-area-inset-right, 0px);
     }}
@@ -1075,6 +1153,18 @@ def create_app(
       display: flex;
       flex-direction: column;
       gap: 12px;
+      will-change: transform, opacity;
+      transition: opacity 240ms ease, transform 280ms cubic-bezier(0.32, 0.72, 0, 1);
+    }}
+    .legal-list.swapping,
+    .legal-hero-copy.swapping {{
+      opacity: 0;
+      transform: translate3d(0, 8px, 0);
+      transition: opacity 110ms ease, transform 110ms ease;
+    }}
+    .legal-hero-copy {{
+      will-change: transform, opacity;
+      transition: opacity 240ms ease, transform 280ms cubic-bezier(0.32, 0.72, 0, 1);
     }}
     .legal-card {{
       background: var(--surface);
@@ -1208,15 +1298,17 @@ def create_app(
   <main>
     <article>
       <div class="legal-hero">
-        <span class="legal-eyebrow">{eyebrow}</span>
-        <h1>{title}</h1>
-        <p class="sub">{subtitle}</p>
+        <div class="legal-hero-copy" id="legalHeroCopy">
+          <span class="legal-eyebrow" id="legalEyebrow">{eyebrow}</span>
+          <h1 id="legalTitle">{title}</h1>
+          <p class="sub" id="legalSub">{subtitle}</p>
+        </div>
         <nav class="legal-tabs" aria-label="Yasal Sayfalar">
-          <a class="legal-tab {priv_active}" href="/gizlilik"{priv_aria}>Gizlilik &amp; Çerez Politikası</a>
-          <a class="legal-tab {terms_active}" href="/kullanim-kosullari"{terms_aria}>Kullanım Koşulları</a>
+          <a class="legal-tab {priv_active}" data-path="/gizlilik" href="/gizlilik"{priv_aria}>Gizlilik &amp; Çerez Politikası</a>
+          <a class="legal-tab {terms_active}" data-path="/kullanim-kosullari" href="/kullanim-kosullari"{terms_aria}>Kullanım Koşulları</a>
         </nav>
       </div>
-      <div class="legal-list">
+      <div class="legal-list" id="legalList">
         {body_html}
       </div>
     </article>
@@ -1224,20 +1316,26 @@ def create_app(
       <span>&copy; {site_name} — Bağımsız fiyat takip dizini</span>
       <span class="footer-links">
         <a href="/">Ana Sayfa</a>
-        <a href="/gizlilik">Gizlilik &amp; Çerez Politikası</a>
-        <a href="/kullanim-kosullari">Kullanım Koşulları</a>
+        <a href="/gizlilik" data-legal-link="/gizlilik">Gizlilik &amp; Çerez Politikası</a>
+        <a href="/kullanim-kosullari" data-legal-link="/kullanim-kosullari">Kullanım Koşulları</a>
       </span>
     </footer>
   </main>
   <script>
+    window.__LEGAL_PAGES__ = {json.dumps({k: {**val, "sections": [{"num": _split_legal_heading(h, i)[0], "heading": _split_legal_heading(h, i)[1], "body": p} for i, (h, p) in enumerate(val["sections"], start=1)]} for k, val in LEGAL_PAGES_DATA.items()}, ensure_ascii=False)};
+    window.__LEGAL_BASE_URL__ = "{base_url}";
     (function(){{
       var DARK_COL = "{dark_surface}";
       var LIGHT_COL = "{surface}";
       var prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      function syncTop(dark) {{
+      var isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      function escHtml(s) {{
+        return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }}
+      function syncTop(dark, deferScheme) {{
         var col = dark ? DARK_COL : LIGHT_COL;
         var root = document.documentElement;
-        root.style.colorScheme = dark ? "dark" : "light";
+        if (!deferScheme) root.style.colorScheme = dark ? "dark" : "light";
         root.style.backgroundColor = "";
         var sampler = document.getElementById("iosTopSampler");
         if (sampler) sampler.style.backgroundColor = "";
@@ -1254,22 +1352,58 @@ def create_app(
           btn.setAttribute("aria-label", dark ? "Açık temaya geç" : "Koyu temaya geç");
         }}
       }}
-      syncTop(document.documentElement.getAttribute("data-theme") === "dark");
+      syncTop(document.documentElement.getAttribute("data-theme") === "dark", false);
       var fadeTimer = null;
       window.toggleLegalTheme = function() {{
         var root = document.documentElement;
         var toDark = root.getAttribute("data-theme") !== "dark";
+        var btn = document.getElementById("legalThemeBtn");
+        var apply = function(deferScheme) {{
+          if (toDark) root.setAttribute("data-theme", "dark");
+          else root.removeAttribute("data-theme");
+          try {{ localStorage.setItem("dh_theme", toDark ? "dark" : "light"); }} catch (e) {{}}
+          syncTop(toDark, deferScheme);
+        }};
+        if (isIOS) {{
+          clearTimeout(fadeTimer);
+          if (!prefersReduced) root.classList.add("theme-fade");
+          apply(true);
+          void root.offsetHeight;
+          fadeTimer = setTimeout(function() {{
+            root.style.colorScheme = toDark ? "dark" : "light";
+            root.classList.remove("theme-fade");
+          }}, 240);
+          return;
+        }}
+        syncTop(toDark, false);
+        if (!prefersReduced && typeof document.startViewTransition === "function" && btn) {{
+          var rect = btn.getBoundingClientRect();
+          var x = rect.left + rect.width / 2;
+          var y = rect.top + rect.height / 2;
+          var maxR = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+          var vt = document.startViewTransition(function() {{
+            root.classList.add("vt-snap");
+            apply(false);
+            void root.offsetHeight;
+          }});
+          vt.ready.then(function() {{
+            root.classList.remove("vt-snap");
+            document.documentElement.animate(
+              {{ clipPath: ["circle(0px at " + x + "px " + y + "px)", "circle(" + Math.ceil(maxR) + "px at " + x + "px " + y + "px)"] }},
+              {{ duration: 480, easing: "cubic-bezier(0.32, 0.72, 0, 1)", pseudoElement: "::view-transition-new(root)" }}
+            );
+          }}).catch(function() {{ root.classList.remove("vt-snap"); }});
+          vt.finished.then(function() {{ root.classList.remove("vt-snap"); }}).catch(function() {{ root.classList.remove("vt-snap"); }});
+          return;
+        }}
         clearTimeout(fadeTimer);
         if (!prefersReduced) root.classList.add("theme-fade");
-        if (toDark) root.setAttribute("data-theme", "dark");
-        else root.removeAttribute("data-theme");
-        try {{ localStorage.setItem("dh_theme", toDark ? "dark" : "light"); }} catch (e) {{}}
-        syncTop(toDark);
+        apply(false);
         void root.offsetHeight;
         fadeTimer = setTimeout(function() {{ root.classList.remove("theme-fade"); }}, 250);
       }};
 
-      // Cohesive WAAPI gliding pill for Gizlilik <-> Kullanım Koşulları tabs
+      // In-place SPA gliding pill switcher for Gizlilik <-> Kullanım Koşulları (zero page reload!)
       var tabsNav = document.querySelector(".legal-tabs");
       if (tabsNav) {{
         var pill = document.createElement("span");
@@ -1278,48 +1412,103 @@ def create_app(
         tabsNav.prepend(pill);
         tabsNav.classList.add("has-glide");
 
-        function placePill(tabEl, animateFrom) {{
+        function glideTo(tabEl, instant) {{
           if (!tabEl) return;
           var x = tabEl.offsetLeft;
           var w = tabEl.offsetWidth;
+          var hadPos = pill.classList.contains("ready") && pill.dataset.gx !== undefined;
+          if (hadPos && Math.abs(Number(pill.dataset.gx) - x) < 1 && Math.abs(Number(pill.dataset.gw) - w) < 1) return;
+          var fromRect = (hadPos && !instant && !prefersReduced && typeof pill.animate === "function") ? pill.getBoundingClientRect() : null;
+          if (pill._glideAnim) {{ try {{ pill._glideAnim.cancel(); }} catch (e) {{}} pill._glideAnim = null; }}
           pill.style.left = x + "px";
           pill.style.width = w + "px";
           pill.style.transform = "translate3d(0, 0, 0)";
+          pill.dataset.gx = String(x);
+          pill.dataset.gw = String(w);
           pill.classList.add("ready");
-          if (animateFrom && !prefersReduced && typeof pill.animate === "function") {{
-            var dx = animateFrom.left - x;
-            var sx = w > 0 ? animateFrom.width / w : 1;
+          if (fromRect && fromRect.width > 0) {{
+            var toRect = pill.getBoundingClientRect();
+            var dx = fromRect.left - toRect.left;
+            var sx = toRect.width > 0 ? (fromRect.width / toRect.width) : 1;
             if (Math.abs(dx) > 1 || Math.abs(sx - 1) > 0.02) {{
-              pill.animate(
+              pill._glideAnim = pill.animate(
                 [
                   {{ transform: "translate3d(" + dx.toFixed(1) + "px, 0, 0) scaleX(" + sx.toFixed(4) + ")" }},
                   {{ transform: "translate3d(0, 0, 0) scaleX(1)" }}
                 ],
-                {{ duration: 420, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "none" }}
+                {{ duration: 480, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "none" }}
               );
+              pill._glideAnim.onfinish = function() {{ pill._glideAnim = null; }};
             }}
           }}
         }}
 
-        var activeTab = tabsNav.querySelector(".legal-tab.active");
-        requestAnimationFrame(function() {{ placePill(activeTab, null); }});
-
-        tabsNav.querySelectorAll(".legal-tab").forEach(function(a) {{
-          a.addEventListener("click", function(e) {{
-            if (a.classList.contains("active")) return;
-            if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-            e.preventDefault();
-            var href = a.getAttribute("href");
-            var prev = {{ left: pill.offsetLeft, width: pill.offsetWidth }};
-            tabsNav.querySelectorAll(".legal-tab").forEach(function(t) {{
-              t.classList.toggle("active", t === a);
+        var swapTimer = null;
+        function switchLegalPage(targetPath, pushHist) {{
+          var data = window.__LEGAL_PAGES__ && window.__LEGAL_PAGES__[targetPath];
+          if (!data) return false;
+          var targetTab = tabsNav.querySelector('.legal-tab[data-path="' + targetPath + '"]');
+          if (!targetTab) return false;
+          tabsNav.querySelectorAll(".legal-tab").forEach(function(t) {{
+            var on = t === targetTab;
+            t.classList.toggle("active", on);
+            if (on) t.setAttribute("aria-current", "page");
+            else t.removeAttribute("aria-current");
+          }});
+          glideTo(targetTab, false);
+          var heroCopy = document.getElementById("legalHeroCopy");
+          var listEl = document.getElementById("legalList");
+          clearTimeout(swapTimer);
+          if (!prefersReduced) {{
+            if (heroCopy) heroCopy.classList.add("swapping");
+            if (listEl) listEl.classList.add("swapping");
+          }}
+          if (pushHist && window.location.pathname !== targetPath) {{
+            try {{ history.pushState({{ path: targetPath }}, "", targetPath); }} catch (e) {{}}
+          }}
+          document.title = data.meta_title;
+          var canon = document.querySelector('link[rel="canonical"]');
+          if (canon) canon.setAttribute("href", window.__LEGAL_BASE_URL__ + targetPath);
+          var doSwap = function() {{
+            var ey = document.getElementById("legalEyebrow");
+            var tt = document.getElementById("legalTitle");
+            var sb = document.getElementById("legalSub");
+            if (ey) ey.textContent = data.eyebrow;
+            if (tt) tt.textContent = data.title;
+            if (sb) sb.textContent = data.subtitle;
+            if (listEl) {{
+              listEl.innerHTML = data.sections.map(function(s) {{
+                return '<section class="legal-card"><div class="legal-card-head"><span class="legal-num">' + escHtml(s.num) + '</span><h2>' + escHtml(s.heading) + '</h2></div><p>' + escHtml(s.body) + '</p></section>';
+              }}).join("");
+            }}
+            requestAnimationFrame(function() {{
+              if (heroCopy) heroCopy.classList.remove("swapping");
+              if (listEl) listEl.classList.remove("swapping");
             }});
-            placePill(a, prev);
-            setTimeout(function() {{ window.location.href = href; }}, prefersReduced ? 0 : 280);
+          }};
+          if (prefersReduced) doSwap();
+          else swapTimer = setTimeout(doSwap, 115);
+          return true;
+        }}
+
+        requestAnimationFrame(function() {{ glideTo(tabsNav.querySelector(".legal-tab.active"), true); }});
+        document.querySelectorAll(".legal-tab, a[data-legal-link]").forEach(function(a) {{
+          a.addEventListener("click", function(e) {{
+            if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+            var p = a.getAttribute("data-path") || a.getAttribute("data-legal-link");
+            if (!p) return;
+            if (window.location.pathname === p) {{ e.preventDefault(); return; }}
+            if (switchLegalPage(p, true)) {{
+              e.preventDefault();
+              if (window.scrollY > 120) window.scrollTo({{ top: 0, behavior: "smooth" }});
+            }}
           }});
         }});
+        window.addEventListener("popstate", function() {{
+          switchLegalPage(window.location.pathname, false);
+        }});
         window.addEventListener("resize", function() {{
-          placePill(tabsNav.querySelector(".legal-tab.active"), null);
+          glideTo(tabsNav.querySelector(".legal-tab.active"), true);
         }}, {{ passive: true }});
       }}
 
@@ -1397,58 +1586,26 @@ def create_app(
 
     @app.get("/gizlilik", response_class=HTMLResponse)
     def privacy_page():
+        d = LEGAL_PAGES_DATA["/gizlilik"]
         return _render_legal_page(
-            "Gizlilik & Çerez Politikası",
-            "Kişisel verileriniz ve tarayıcı depolama kullanımı hakkında şeffaf bilgilendirme.",
-            [
-                (
-                    "1. Toplanan Veriler",
-                    "Deal Hunter herkese açık, üyelik gerektirmeyen bir fiyat karşılaştırma ve fırsat dizinidir. Ziyaretçilerden ad, e-posta, telefon veya ödeme bilgisi talep edilmez ve saklanmaz.",
-                ),
-                (
-                    "2. Çerezler ve Yerel Depolama (localStorage)",
-                    "Sitede üçüncü parti reklam, profilleme veya takip (analytics) çerezi kullanılmaz. Yalnızca tema tercihiniz (Açık/Koyu Mod) ve İzleme Listeniz tarayıcınızın yerel depolama alanında (localStorage) cihazınızda saklanır; dilediğiniz zaman tarayıcı ayarlarından silebilirsiniz. Yönetim paneli yalnızca yetkili oturumlar için zorunlu HttpOnly güvenlik çerezi kullanır.",
-                ),
-                (
-                    "3. Üçüncü Parti Mağaza Bağlantıları",
-                    "Ürün kartlarındaki 'Ürüne Git' bağlantıları sizi doğrudan ilgili e-ticaret mağazasına yönlendirir. Bu mağazaların kendi gizlilik ve çerez politikaları geçerlidir.",
-                ),
-                (
-                    "4. Güvenlik Kayıtları",
-                    "Hizmet sürekliliği ve kötüye kullanım (DDoS / aşırı istek) önleme amacıyla sunucu katmanında standart erişim ve güvenlik günlükleri kısa süreli tutulabilir.",
-                ),
-            ],
+            d["title"],
+            d["subtitle"],
+            d["sections"],
             path="/gizlilik",
-            meta_title="Gizlilik ve Çerez Politikası — Deal Hunter Fiyat İndeksi",
-            meta_description="Deal Hunter gizlilik ve çerez politikası: üçüncü parti takip çerezi kullanılmaz, yalnızca tema ve izleme listeniz tarayıcınızda güvenle saklanır.",
+            meta_title=d["meta_title"],
+            meta_description=d["meta_description"],
         )
 
     @app.get("/kullanim-kosullari", response_class=HTMLResponse)
     def terms_page():
+        d = LEGAL_PAGES_DATA["/kullanim-kosullari"]
         return _render_legal_page(
-            "Kullanım Koşulları & Sorumluluk Reddi",
-            "Fiyat dizini, gerçek indirim analizi ve mağaza yönlendirmeleri hakkında bilgilendirme.",
-            [
-                (
-                    "1. Hizmetin Niteliği",
-                    "Deal Hunter bir e-ticaret mağazası değildir; doğrudan ürün satışı, kargo, garanti veya iade işlemi yürütmez. 27 farklı mağazanın kamuya açık fiyat ve stok verilerini periyodik olarak derleyen bağımsız bir fiyat takip aracıdır.",
-                ),
-                (
-                    "2. Fiyat ve Stok Doğruluğu",
-                    "Fiyatlar ve stok durumları mağazalarda anlık değişebilir. Satın alma öncesinde nihai fiyat, kargo, taksit ve iade koşullarını ilgili mağazanın ürün sayfasından doğrulamanız gerekir.",
-                ),
-                (
-                    "3. İndirim ve Piyasa Analizi",
-                    "Sitedeki 'Gerçek Fırsat', 'En Düşük' veya 'Sahte İndirim' etiketleri geçmiş fiyat kayıtları ve emsal piyasa medyanına dayalı otomatik istatistiksel göstergelerdir; kesin yatırım veya ticari taahhüt niteliği taşımaz.",
-                ),
-                (
-                    "4. Marka ve Görsel Hakları",
-                    "Listelenen tüm marka adları, logolar ve ürün görselleri ilgili hak sahiplerine ve mağazalara aittir; yalnızca bilgilendirme ve fiyat karşılaştırma amacıyla kaynak linkiyle birlikte sunulur.",
-                ),
-            ],
+            d["title"],
+            d["subtitle"],
+            d["sections"],
             path="/kullanim-kosullari",
-            meta_title="Kullanım Koşulları ve Yasal Bilgi — Deal Hunter Türkiye",
-            meta_description="Deal Hunter kullanım koşulları, bağımsız fiyat karşılaştırma hizmetinin kapsamı, stok doğruluğu ve gerçek indirim analizi sorumluluk reddi bilgileri.",
+            meta_title=d["meta_title"],
+            meta_description=d["meta_description"],
         )
 
     @app.get("/robots.txt", response_class=PlainTextResponse)

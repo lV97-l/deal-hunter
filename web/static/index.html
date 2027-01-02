@@ -170,7 +170,7 @@
       top: 0;
       left: 0;
       right: 0;
-      height: 1px;
+      height: 2px;
       z-index: 9999;
       pointer-events: none;
       background-color: var(--surface);
@@ -641,7 +641,8 @@
       position: sticky;
       top: 0;
       z-index: 50;
-      padding-top: env(safe-area-inset-top, 0px);
+      margin-top: -1px;
+      padding-top: calc(env(safe-area-inset-top, 0px) + 1px);
       padding-left: env(safe-area-inset-left, 0px);
       padding-right: env(safe-area-inset-right, 0px);
       background: color-mix(in srgb, var(--surface) 88%, transparent);
@@ -1529,6 +1530,9 @@
     .pill.pop { animation: pillPop 260ms cubic-bezier(0.22, 1, 0.36, 1); }
 
     /* Telegram / iOS-style Circular View Transition for Theme Switch + Smooth Fallback */
+    ::view-transition {
+      background: var(--surface);
+    }
     ::view-transition-old(root),
     ::view-transition-new(root) {
       animation: none;
@@ -1536,6 +1540,14 @@
     }
     ::view-transition-old(root) { z-index: 1; }
     ::view-transition-new(root) { z-index: 9999; }
+
+    /* Freeze child transitions during VT snapshot so pills/borders never flash white-on-white or leave a seam */
+    html.vt-snap,
+    html.vt-snap *,
+    html.vt-snap *::before,
+    html.vt-snap *::after {
+      transition: none !important;
+    }
 
     html.theme-fade,
     html.theme-fade #iosTopSampler,
@@ -4707,10 +4719,12 @@
       return (_lastSiteCfg && _lastSiteCfg.surface_color) || "#ffffff";
     }
 
-    function syncStatusBarThemeColor(dark, forceReplace = false) {
+    function syncStatusBarThemeColor(dark, forceReplace = false, deferColorScheme = false) {
       const color = getStatusBarThemeColor(dark);
       const root = document.documentElement;
-      root.style.colorScheme = dark ? "dark" : "light";
+      if (!deferColorScheme) {
+        root.style.colorScheme = dark ? "dark" : "light";
+      }
       // Keep html & #iosTopSampler driven by CSS var(--surface) so they animate in exact
       // lockstep with .topbar and body during theme-fade (eliminates 1px white flash seam).
       root.style.backgroundColor = "";
@@ -4849,26 +4863,36 @@
       const toDark = next === "dark";
       const btn = document.getElementById("themeToggleBtn");
 
-      const applyTheme = () => {
+      const applyTheme = (deferScheme = false) => {
         if (toDark) root.setAttribute("data-theme", "dark");
         else root.removeAttribute("data-theme");
         try { localStorage.setItem("dh_theme", next); } catch {}
         syncThemeToggleUI();
+        if (deferScheme) {
+          root.style.colorScheme = isDarkTheme() ? "light" : "dark";
+        }
       };
 
       // On iOS (especially iOS 26 Safari Liquid Glass), document.startViewTransition
       // locks the ::view-transition overlay for 480ms and prevents Safari's top-edge
       // status bar sampler from re-sampling until the transition finishes (~0.8s lag).
-      // Use a synchronized 220ms fade + immediate top-edge/html/meta update on iOS
-      // so the Dynamic Island status bar and the page cross-fade together on frame 0.
+      // Use a synchronized 220ms fade + deferred colorScheme swap so no white seam flashes.
       if (_isIOSDevice()) {
         clearTimeout(_themeFadeTimer);
         if (!_prefersReducedMotion()) root.classList.add("theme-fade");
-        syncStatusBarThemeColor(toDark, true);
-        applyTheme();
-        // Force synchronous style/layout flush so iOS 26 Safari samples the new top edge on frame 0
+        syncStatusBarThemeColor(toDark, true, true);
+        if (toDark) root.setAttribute("data-theme", "dark");
+        else root.removeAttribute("data-theme");
+        try { localStorage.setItem("dh_theme", next); } catch {}
+        if (btn) {
+          btn.title = toDark ? "Açık temaya geç" : "Koyu temaya geç";
+          btn.setAttribute("aria-label", toDark ? "Açık temaya geç" : "Koyu temaya geç");
+        }
         void root.offsetHeight;
-        _themeFadeTimer = setTimeout(() => root.classList.remove("theme-fade"), 250);
+        _themeFadeTimer = setTimeout(() => {
+          root.style.colorScheme = toDark ? "dark" : "light";
+          root.classList.remove("theme-fade");
+        }, 240);
         return;
       }
 
@@ -4883,8 +4907,13 @@
           Math.max(x, window.innerWidth - x),
           Math.max(y, window.innerHeight - y)
         );
-        const vt = document.startViewTransition(() => applyTheme());
+        const vt = document.startViewTransition(() => {
+          root.classList.add("vt-snap");
+          applyTheme();
+          void root.offsetHeight;
+        });
         vt.ready.then(() => {
+          root.classList.remove("vt-snap");
           document.documentElement.animate(
             {
               clipPath: [
@@ -4898,10 +4927,15 @@
               pseudoElement: "::view-transition-new(root)",
             }
           );
-        }).catch(() => {});
+        }).catch(() => {
+          root.classList.remove("vt-snap");
+        });
         vt.finished.then(() => {
+          root.classList.remove("vt-snap");
           syncStatusBarThemeColor(isDarkTheme());
-        }).catch(() => {});
+        }).catch(() => {
+          root.classList.remove("vt-snap");
+        });
         return;
       }
 

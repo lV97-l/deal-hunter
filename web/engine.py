@@ -702,13 +702,33 @@ class SearchEngine:
                     p.badges_json,
                     p.first_seen_at,
                     p.last_seen_at,
-                    MIN(CASE WHEN ph.price > 0 THEN ph.price END) AS all_time_low,
-                    MAX(CASE WHEN ph.price > 0 THEN ph.price END) AS all_time_high,
-                    MIN(CASE WHEN ph.price > 0 AND ph.recorded_at >= ? THEN ph.price END) AS low_30d,
-                    MAX(CASE WHEN ph.price > 0 AND ph.recorded_at >= ? THEN ph.price END) AS high_30d
+                    MIN(CASE
+                        WHEN ph.price > 0
+                         AND ph.price < 10000000
+                         AND NOT (LOWER(p.site) = 'koton' AND ph.price >= 100000)
+                        THEN ph.price END) AS all_time_low,
+                    MAX(CASE
+                        WHEN ph.price > 0
+                         AND ph.price < 10000000
+                         AND NOT (LOWER(p.site) = 'koton' AND ph.price >= 100000)
+                        THEN ph.price END) AS all_time_high,
+                    MIN(CASE
+                        WHEN ph.price > 0
+                         AND ph.price < 10000000
+                         AND NOT (LOWER(p.site) = 'koton' AND ph.price >= 100000)
+                         AND ph.recorded_at >= ?
+                        THEN ph.price END) AS low_30d,
+                    MAX(CASE
+                        WHEN ph.price > 0
+                         AND ph.price < 10000000
+                         AND NOT (LOWER(p.site) = 'koton' AND ph.price >= 100000)
+                         AND ph.recorded_at >= ?
+                        THEN ph.price END) AS high_30d
                 FROM products p
                 LEFT JOIN price_history ph ON ph.product_id = p.id
                 WHERE p.current_price > 0
+                  AND p.current_price < 10000000
+                  AND NOT (LOWER(p.site) = 'koton' AND p.current_price >= 100000)
                 GROUP BY p.id
                 """,
                 (cutoff_30d, cutoff_30d),
@@ -1367,7 +1387,10 @@ class SearchEngine:
                     SELECT ph.price, ph.in_stock, ph.recorded_at
                     FROM price_history ph
                     JOIN products p ON p.id = ph.product_id
-                    WHERE LOWER(p.site) = ? AND p.external_id = ? AND ph.price > 0
+                    WHERE LOWER(p.site) = ? AND p.external_id = ?
+                      AND ph.price > 0
+                      AND ph.price < 10000000
+                      AND NOT (LOWER(p.site) = 'koton' AND ph.price >= 100000)
                     ORDER BY ph.recorded_at ASC
                     """,
                     (site.lower(), external_id),

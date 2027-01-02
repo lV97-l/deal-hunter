@@ -70,6 +70,7 @@ jobs:
           if git fetch origin db-state --depth=1 2>/dev/null; then
             git show origin/db-state:data/deal_hunter.db > data/deal_hunter.db
             echo "Veritabanı db-state branch'inden geri yüklendi."
+            python scripts/sanitize_db.py data/deal_hunter.db
           else
             echo "Henüz db-state branch'i yok; ilk tarama otomatik seed olarak çalışacak."
           fi
