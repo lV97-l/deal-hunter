@@ -967,8 +967,8 @@ sites:
     selectors:
       item: ".product-item"
       title: "h2.product-item__info-name"
-      price: ".product-item__info-price--sale, .product-item__info-price"
-      old_price: ".product-item__info-price--old, .product-item__info-unitprice"
+      price: "pz-price.-actuel, .product-item__info-price--sale, .product-item__info-price"
+      old_price: "pz-price.-retail, .product-item__info-price--old, .product-item__info-unitprice"
       url: "a.product-link"
       image: ".product-item__body-image img"
       badge: ".product-campaign-label"

@@ -17,7 +17,15 @@ from loguru import logger
 
 from core.models import CategoryConfig, ScrapedProduct, SiteConfig
 
-_PRICE_TOKEN_RE = re.compile(r"-?\d[\d.,\s]*\d|-?\d")
+_PRICE_TOKEN_RE = re.compile(
+    r"-?(?:"
+    r"\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?"
+    r"|\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?"
+    r"|\d{1,3}(?:\s+\d{3})+(?:[.,]\d{1,2})?"
+    r"|\d+[.,]\d{1,2}"
+    r"|\d+"
+    r")"
+)
 
 _CHALLENGE_STATUS_CODES = {403, 429, 503}
 _CHALLENGE_MARKERS = (

@@ -624,6 +624,9 @@ def test_pc_filter_blocks_chargers_enclosures_optical_lcd_led_kits() -> None:
     assert is_unwanted_pc_accessory(
         "Gigabyte A520M K V2 1.0 DDR4 AMD A520 Soket AM4 DDR4 5100(OC)MHz mATX Gaming (Oyuncu) Anakart", "Kasa"
     )
+    assert is_unwanted_pc_accessory(
+        "Kingston 128GB USB3.2 Data Traveler EXODIA M", "RAM"
+    )
 
     # Must preserve real hardware & real bundles
     assert not is_unwanted_pc_accessory(

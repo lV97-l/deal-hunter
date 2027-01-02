@@ -113,7 +113,7 @@ class GenericHtmlScraper(BaseScraper):
             if price_el is None:
                 continue
             price = parse_turkish_price(price_el.get_text(" ", strip=True))
-            if price is None or price <= 0:
+            if price is None or price <= 0 or price > 10_000_000:
                 continue
 
             # Old price (optional)
@@ -122,7 +122,7 @@ class GenericHtmlScraper(BaseScraper):
                 old_price_el = self._select_first_in_order(item, selectors.old_price)
                 if old_price_el is not None:
                     parsed_old = parse_turkish_price(old_price_el.get_text(" ", strip=True))
-                    if parsed_old is not None and parsed_old > price:
+                    if parsed_old is not None and price < parsed_old <= 10_000_000:
                         old_price = parsed_old
 
             # URL

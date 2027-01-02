@@ -24,6 +24,8 @@ from scrapers.generic_html import GenericHtmlScraper
         ("0,99 ₺", Decimal("0.99")),
         ("12 499,00 TL", Decimal("12499.00")),
         ("1,299.99 USD", Decimal("1299.99")),
+        ("2899.99 1449.99 %50", Decimal("2899.99")),
+        ("5.299,99 2.649,99 TL", Decimal("5299.99")),
         ("-100 TL", None),
         ("", None),
         ("Fiyat Sorunuz", None),
