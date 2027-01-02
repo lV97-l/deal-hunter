@@ -162,6 +162,7 @@
 
     html {
       background-color: var(--surface);
+      overscroll-behavior-y: none;
     }
 
     #iosTopSampler {
@@ -176,6 +177,7 @@
     }
 
     body {
+      overscroll-behavior-y: none;
       font-family: var(--font-sans);
       background-color: var(--bg);
       color: var(--text);
@@ -357,14 +359,6 @@
       background: var(--surface-2);
       color: var(--text);
       font-weight: 700;
-    }
-    .cselect-opt.active::after {
-      content: "";
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--green);
-      flex-shrink: 0;
     }
 
     /* Search Suggestions & Autocomplete Dropdown */
@@ -654,10 +648,9 @@
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
-      box-shadow: var(--shadow-topbar);
     }
 
-    @media (display-mode: standalone) {
+    @media (display-mode: standalone), (max-width: 980px) {
       .topbar {
         background: var(--surface);
         backdrop-filter: none;
@@ -1276,32 +1269,22 @@
     }
     .qtoggle:hover { border-color: var(--border-hover); color: var(--text); }
     .qtoggle input { display: none; }
-    .qtoggle .qt-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--muted);
-      transition: background 0.12s ease;
-    }
     .qtoggle.on {
       background: var(--primary);
       border-color: var(--primary);
       color: var(--primary-ink);
       font-weight: 600;
     }
-    .qtoggle.on .qt-dot { background: var(--primary-ink); }
     .qtoggle.on.tone-green {
       background: var(--green-soft);
       border-color: var(--green-border);
       color: var(--green-text);
     }
-    .qtoggle.on.tone-green .qt-dot { background: var(--green); }
     .qtoggle.on.tone-amber {
       background: var(--amber-soft);
       border-color: var(--amber-border);
       color: var(--amber-text);
     }
-    .qtoggle.on.tone-amber .qt-dot { background: var(--amber); }
 
     .gender-seg {
       display: none;
@@ -1554,6 +1537,8 @@
     ::view-transition-old(root) { z-index: 1; }
     ::view-transition-new(root) { z-index: 9999; }
 
+    html.theme-fade,
+    html.theme-fade #iosTopSampler,
     html.theme-fade body,
     html.theme-fade .topbar,
     html.theme-fade .card,
@@ -4053,22 +4038,18 @@
             <div class="quick-toggles">
               <label class="qtoggle on" id="stockOnlyWrap" title="Sadece stoktaki ürünleri göster">
                 <input type="checkbox" id="stockOnly" checked onchange="syncQuickToggleUI(); onFilterChange()" />
-                <span class="qt-dot"></span>
                 <span>Stokta</span>
               </label>
               <label class="qtoggle tone-amber" id="atlOnlyWrap" title="Sadece tüm zamanların en düşük fiyatındaki ürünler">
                 <input type="checkbox" id="atlOnly" onchange="syncQuickToggleUI(); onFilterChange()" />
-                <span class="qt-dot"></span>
                 <span>En Düşük</span>
               </label>
               <label class="qtoggle tone-green" id="genuineOnlyWrap" title="Emsal piyasa medyanının en az %5 altındaki gerçek indirimler">
                 <input type="checkbox" id="genuineOnly" onchange="syncQuickToggleUI(); onFilterChange()" />
-                <span class="qt-dot"></span>
                 <span>Gerçek Fırsat</span>
               </label>
               <label class="qtoggle" id="hideFakeWrap" title="Emsal piyasaya göre şişirilmiş sahte indirimleri gizle">
                 <input type="checkbox" id="hideFakeDeals" onchange="syncQuickToggleUI(); onFilterChange()" />
-                <span class="qt-dot"></span>
                 <span>Sahte Gizle</span>
               </label>
             </div>
@@ -4730,9 +4711,11 @@
       const color = getStatusBarThemeColor(dark);
       const root = document.documentElement;
       root.style.colorScheme = dark ? "dark" : "light";
-      root.style.backgroundColor = color;
+      // Keep html & #iosTopSampler driven by CSS var(--surface) so they animate in exact
+      // lockstep with .topbar and body during theme-fade (eliminates 1px white flash seam).
+      root.style.backgroundColor = "";
       const sampler = document.getElementById("iosTopSampler");
-      if (sampler) sampler.style.backgroundColor = color;
+      if (sampler) sampler.style.backgroundColor = "";
 
       const existing = document.getElementById("metaThemeColor");
       if (!forceReplace && existing && existing.getAttribute("content") === color) {
@@ -4747,6 +4730,102 @@
       fresh.content = color;
       document.head.appendChild(fresh);
     }
+
+    // Stiff damped pull-down resistance at scroll top on mobile (~18px max elastic)
+    (function initTopPullResistance() {
+      if (!window.matchMedia || !window.matchMedia("(pointer: coarse)").matches) return;
+      const target = document.querySelector(".container");
+      if (!target) return;
+      let startY = null;
+      let startX = null;
+      let pulling = false;
+      let locked = false;
+
+      const blocked = (el) => Boolean(
+        el && el.closest &&
+        el.closest(".modal-backdrop.open, .mobile-filters-wrap.open, .cat-ribbon, .tabs, .cselect-menu, .search-suggest-dd, input, select, textarea")
+      );
+
+      document.addEventListener("touchstart", (e) => {
+        if (e.touches.length !== 1 || window.scrollY > 0 || blocked(e.target)) {
+          startY = null;
+          pulling = false;
+          return;
+        }
+        startY = e.touches[0].clientY;
+        startX = e.touches[0].clientX;
+        pulling = false;
+        locked = false;
+        target.style.transition = "";
+      }, { passive: true });
+
+      document.addEventListener("touchmove", (e) => {
+        if (startY === null || e.touches.length !== 1) return;
+        const dy = e.touches[0].clientY - startY;
+        const dx = e.touches[0].clientX - startX;
+        if (!pulling && !locked) {
+          if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 6) { locked = true; return; }
+          if (dy > 6 && window.scrollY <= 0) { pulling = true; }
+          else if (dy < -4) { locked = true; return; }
+        }
+        if (pulling && dy > 0 && window.scrollY <= 0) {
+          e.preventDefault();
+          const damped = Math.min(18, 18 * (1 - Math.exp(-dy / 160)));
+          target.style.transform = `translate3d(0, ${damped.toFixed(1)}px, 0)`;
+        }
+      }, { passive: false });
+
+      const resetPull = () => {
+        if (!pulling) { startY = null; return; }
+        pulling = false;
+        startY = null;
+        if (_prefersReducedMotion()) {
+          target.style.transform = "";
+          return;
+        }
+        target.style.transition = "transform 280ms cubic-bezier(0.22, 1, 0.36, 1)";
+        target.style.transform = "translate3d(0, 0, 0)";
+        setTimeout(() => {
+          target.style.transition = "";
+          target.style.transform = "";
+        }, 300);
+      };
+      document.addEventListener("touchend", resetPull, { passive: true });
+      document.addEventListener("touchcancel", resetPull, { passive: true });
+    })();
+
+    // Auto-update checker for iOS Standalone PWA (no browser reload button!)
+    (function initPwaAutoUpdate() {
+      let lastCheck = 0;
+      async function checkForUpdate() {
+        const buildId = window.__DH_BUILD_ID__;
+        if (!buildId) return;
+        const now = Date.now();
+        if (now - lastCheck < 12000) return;
+        lastCheck = now;
+        try {
+          const resp = await fetch(`/api/version?_t=${now}`, { cache: "no-store" });
+          if (!resp.ok) return;
+          const data = await resp.json();
+          if (data && data.build_id && data.build_id !== buildId) {
+            const guardKey = "dh_reloaded_for";
+            if (sessionStorage.getItem(guardKey) === data.build_id) return;
+            sessionStorage.setItem(guardKey, data.build_id);
+            window.location.reload();
+          }
+        } catch {}
+      }
+      setTimeout(checkForUpdate, 1600);
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
+          checkForUpdate();
+          if (typeof loadMeta === "function") loadMeta();
+        }
+      });
+      window.addEventListener("pageshow", (e) => {
+        if (e.persisted) checkForUpdate();
+      });
+    })();
 
     function syncThemeToggleUI() {
       const dark = isDarkTheme();

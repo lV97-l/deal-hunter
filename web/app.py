@@ -63,6 +63,19 @@ def _public_base_url() -> str:
     return DEFAULT_PUBLIC_BASE_URL
 
 
+def _compute_build_id() -> str:
+    h = hashlib.sha256()
+    for p in (Path(__file__), STATIC_DIR / "index.html"):
+        try:
+            h.update(p.read_bytes())
+        except OSError:
+            pass
+    return h.hexdigest()[:12]
+
+
+BUILD_ID = _compute_build_id()
+
+
 def _google_verification_meta() -> str:
     token = os.environ.get("GOOGLE_SITE_VERIFICATION", "").strip()
     if token:
@@ -767,6 +780,7 @@ def create_app(
     * {{ box-sizing: border-box; margin: 0; padding: 0; }}
     html {{
       background-color: var(--surface);
+      overscroll-behavior-y: none;
       -webkit-text-size-adjust: 100%;
     }}
     #iosTopSampler {{
@@ -785,10 +799,13 @@ def create_app(
       color: var(--text);
       min-height: 100svh;
       overflow-x: clip;
+      overscroll-behavior-y: none;
       line-height: 1.65;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
     }}
+    html.theme-fade,
+    html.theme-fade #iosTopSampler,
     html.theme-fade body,
     html.theme-fade .topbar,
     html.theme-fade .legal-hero,
@@ -806,7 +823,6 @@ def create_app(
       z-index: 50;
       background: var(--surface);
       border-bottom: 1px solid var(--border);
-      box-shadow: var(--shadow-topbar);
       padding-top: env(safe-area-inset-top, 0px);
       padding-left: env(safe-area-inset-left, 0px);
       padding-right: env(safe-area-inset-right, 0px);
@@ -981,6 +997,7 @@ def create_app(
       max-width: 64ch;
     }}
     .legal-tabs {{
+      position: relative;
       display: inline-flex;
       flex-wrap: nowrap;
       align-items: center;
@@ -995,7 +1012,27 @@ def create_app(
       scrollbar-width: none;
     }}
     .legal-tabs::-webkit-scrollbar {{ display: none; }}
+    .legal-glide-pill {{
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 0;
+      border-radius: 999px;
+      background: var(--primary);
+      box-shadow: 0 2px 8px rgba(20, 20, 19, 0.16);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0;
+      transform-origin: left center;
+      will-change: transform;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      transition: opacity 150ms ease;
+    }}
+    .legal-glide-pill.ready {{ opacity: 1; }}
     .legal-tab {{
+      position: relative;
+      z-index: 1;
       display: inline-flex;
       align-items: center;
       min-height: 36px;
@@ -1006,15 +1043,32 @@ def create_app(
       color: var(--muted);
       white-space: nowrap;
       -webkit-tap-highlight-color: transparent;
-      transition: background-color 180ms ease, color 180ms ease;
+      user-select: none;
+      transition: color 220ms ease 40ms, background-color 220ms ease;
     }}
     .legal-tab.active {{
       background: var(--primary);
       color: var(--primary-ink);
       font-weight: 700;
+      transition: color 260ms ease 140ms;
+    }}
+    .legal-tabs.has-glide .legal-tab.active {{
+      background: transparent !important;
+      color: var(--primary-ink) !important;
     }}
     @media (hover: hover) and (pointer: fine) {{
       .legal-tab:not(.active):hover {{ color: var(--text); }}
+    }}
+    .icon-btn:active, .back-pill:active {{
+      transform: scale(0.95);
+    }}
+    .icon-btn, .back-pill {{
+      will-change: transform;
+      transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease, border-color 180ms ease;
+    }}
+    @keyframes legalCardIn {{
+      from {{ opacity: 0; transform: translate3d(0, 10px, 0); }}
+      to {{ opacity: 1; transform: translate3d(0, 0, 0); }}
     }}
 
     .legal-list {{
@@ -1028,7 +1082,11 @@ def create_app(
       border-radius: var(--radius);
       padding: 20px 22px;
       box-shadow: var(--shadow-card);
+      animation: legalCardIn 320ms cubic-bezier(0.32, 0.72, 0, 1) both;
     }}
+    .legal-card:nth-child(2) {{ animation-delay: 40ms; }}
+    .legal-card:nth-child(3) {{ animation-delay: 80ms; }}
+    .legal-card:nth-child(4) {{ animation-delay: 120ms; }}
     .legal-card-head {{
       display: flex;
       align-items: center;
@@ -1109,6 +1167,7 @@ def create_app(
     }}
   </style>
   <script>
+    window.__DH_BUILD_ID__ = "{BUILD_ID}";
     (function(){{
       try {{
         var t = localStorage.getItem("dh_theme");
@@ -1117,7 +1176,6 @@ def create_app(
         var col = active === "dark" ? "{dark_surface}" : "{surface}";
         if (active === "dark") root.setAttribute("data-theme", "dark");
         root.style.colorScheme = active;
-        root.style.backgroundColor = col;
         var tc = document.getElementById("metaThemeColor");
         if (tc) tc.setAttribute("content", col);
       }} catch (e) {{}}
@@ -1175,13 +1233,14 @@ def create_app(
     (function(){{
       var DARK_COL = "{dark_surface}";
       var LIGHT_COL = "{surface}";
+      var prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       function syncTop(dark) {{
         var col = dark ? DARK_COL : LIGHT_COL;
         var root = document.documentElement;
         root.style.colorScheme = dark ? "dark" : "light";
-        root.style.backgroundColor = col;
+        root.style.backgroundColor = "";
         var sampler = document.getElementById("iosTopSampler");
-        if (sampler) sampler.style.backgroundColor = col;
+        if (sampler) sampler.style.backgroundColor = "";
         var prev = document.getElementById("metaThemeColor");
         if (prev) prev.remove();
         var fresh = document.createElement("meta");
@@ -1201,7 +1260,7 @@ def create_app(
         var root = document.documentElement;
         var toDark = root.getAttribute("data-theme") !== "dark";
         clearTimeout(fadeTimer);
-        root.classList.add("theme-fade");
+        if (!prefersReduced) root.classList.add("theme-fade");
         if (toDark) root.setAttribute("data-theme", "dark");
         else root.removeAttribute("data-theme");
         try {{ localStorage.setItem("dh_theme", toDark ? "dark" : "light"); }} catch (e) {{}}
@@ -1209,13 +1268,131 @@ def create_app(
         void root.offsetHeight;
         fadeTimer = setTimeout(function() {{ root.classList.remove("theme-fade"); }}, 250);
       }};
+
+      // Cohesive WAAPI gliding pill for Gizlilik <-> Kullanım Koşulları tabs
+      var tabsNav = document.querySelector(".legal-tabs");
+      if (tabsNav) {{
+        var pill = document.createElement("span");
+        pill.className = "legal-glide-pill";
+        pill.setAttribute("aria-hidden", "true");
+        tabsNav.prepend(pill);
+        tabsNav.classList.add("has-glide");
+
+        function placePill(tabEl, animateFrom) {{
+          if (!tabEl) return;
+          var x = tabEl.offsetLeft;
+          var w = tabEl.offsetWidth;
+          pill.style.left = x + "px";
+          pill.style.width = w + "px";
+          pill.style.transform = "translate3d(0, 0, 0)";
+          pill.classList.add("ready");
+          if (animateFrom && !prefersReduced && typeof pill.animate === "function") {{
+            var dx = animateFrom.left - x;
+            var sx = w > 0 ? animateFrom.width / w : 1;
+            if (Math.abs(dx) > 1 || Math.abs(sx - 1) > 0.02) {{
+              pill.animate(
+                [
+                  {{ transform: "translate3d(" + dx.toFixed(1) + "px, 0, 0) scaleX(" + sx.toFixed(4) + ")" }},
+                  {{ transform: "translate3d(0, 0, 0) scaleX(1)" }}
+                ],
+                {{ duration: 420, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "none" }}
+              );
+            }}
+          }}
+        }}
+
+        var activeTab = tabsNav.querySelector(".legal-tab.active");
+        requestAnimationFrame(function() {{ placePill(activeTab, null); }});
+
+        tabsNav.querySelectorAll(".legal-tab").forEach(function(a) {{
+          a.addEventListener("click", function(e) {{
+            if (a.classList.contains("active")) return;
+            if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+            e.preventDefault();
+            var href = a.getAttribute("href");
+            var prev = {{ left: pill.offsetLeft, width: pill.offsetWidth }};
+            tabsNav.querySelectorAll(".legal-tab").forEach(function(t) {{
+              t.classList.toggle("active", t === a);
+            }});
+            placePill(a, prev);
+            setTimeout(function() {{ window.location.href = href; }}, prefersReduced ? 0 : 280);
+          }});
+        }});
+        window.addEventListener("resize", function() {{
+          placePill(tabsNav.querySelector(".legal-tab.active"), null);
+        }}, {{ passive: true }});
+      }}
+
+      // Stiff pull-down resistance at scroll top (~18px max elastic)
+      if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) {{
+        var mainEl = document.querySelector("main");
+        if (mainEl) {{
+          var sy = null, sx = null, pulling = false, locked = false;
+          document.addEventListener("touchstart", function(e) {{
+            if (e.touches.length !== 1 || window.scrollY > 0 || (e.target.closest && e.target.closest(".legal-tabs"))) {{
+              sy = null; pulling = false; return;
+            }}
+            sy = e.touches[0].clientY; sx = e.touches[0].clientX;
+            pulling = false; locked = false; mainEl.style.transition = "";
+          }}, {{ passive: true }});
+          document.addEventListener("touchmove", function(e) {{
+            if (sy === null || e.touches.length !== 1) return;
+            var dy = e.touches[0].clientY - sy;
+            var dx = e.touches[0].clientX - sx;
+            if (!pulling && !locked) {{
+              if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 6) {{ locked = true; return; }}
+              if (dy > 6 && window.scrollY <= 0) pulling = true;
+              else if (dy < -4) {{ locked = true; return; }}
+            }}
+            if (pulling && dy > 0 && window.scrollY <= 0) {{
+              e.preventDefault();
+              var damped = Math.min(18, 18 * (1 - Math.exp(-dy / 160)));
+              mainEl.style.transform = "translate3d(0, " + damped.toFixed(1) + "px, 0)";
+            }}
+          }}, {{ passive: false }});
+          var endPull = function() {{
+            if (!pulling) {{ sy = null; return; }}
+            pulling = false; sy = null;
+            if (prefersReduced) {{ mainEl.style.transform = ""; return; }}
+            mainEl.style.transition = "transform 280ms cubic-bezier(0.22, 1, 0.36, 1)";
+            mainEl.style.transform = "translate3d(0, 0, 0)";
+            setTimeout(function() {{ mainEl.style.transition = ""; mainEl.style.transform = ""; }}, 300);
+          }};
+          document.addEventListener("touchend", endPull, {{ passive: true }});
+          document.addEventListener("touchcancel", endPull, {{ passive: true }});
+        }}
+      }}
+
+      // Auto-update checker for iOS Standalone PWA
+      var lastChk = 0;
+      function checkUpd() {{
+        var now = Date.now();
+        if (now - lastChk < 12000) return;
+        lastChk = now;
+        fetch("/api/version?_t=" + now, {{ cache: "no-store" }}).then(function(r) {{
+          return r.ok ? r.json() : null;
+        }}).then(function(d) {{
+          if (d && d.build_id && d.build_id !== window.__DH_BUILD_ID__) {{
+            if (sessionStorage.getItem("dh_reloaded_for") === d.build_id) return;
+            sessionStorage.setItem("dh_reloaded_for", d.build_id);
+            window.location.reload();
+          }}
+        }}).catch(function() {{}});
+      }}
+      document.addEventListener("visibilitychange", function() {{
+        if (document.visibilityState === "visible") checkUpd();
+      }});
+      window.addEventListener("pageshow", function(e) {{ if (e.persisted) checkUpd(); }});
     }})();
   </script>
 </body>
 </html>"""
         return HTMLResponse(
             content=page_html,
-            headers={"Cache-Control": "public, max-age=3600, stale-while-revalidate=86400"},
+            headers={
+                "Cache-Control": "no-cache, must-revalidate",
+                "Pragma": "no-cache",
+            },
         )
 
     @app.get("/gizlilik", response_class=HTMLResponse)
@@ -1322,7 +1499,18 @@ def create_app(
 
     @app.get("/api/health")
     def api_health() -> dict[str, Any]:
-        return {"ok": True}
+        return {"ok": True, "build_id": BUILD_ID}
+
+    @app.get("/api/version")
+    def api_version() -> JSONResponse:
+        return JSONResponse(
+            content={"build_id": BUILD_ID},
+            headers={
+                "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+                "Pragma": "no-cache",
+                "Expires": "0",
+            },
+        )
 
     @app.get("/api/auth/status")
     def api_auth_status(request: Request) -> dict[str, Any]:
@@ -1427,7 +1615,7 @@ def create_app(
             f'--text:{dark_text};--muted:{dark_muted};--muted-2:{dark_muted};'
             f'}}'
             f'</style>\n'
-            f'<script>(function(){{try{{var t=localStorage.getItem("dh_theme");'
+            f'<script>window.__DH_BUILD_ID__="{BUILD_ID}";(function(){{try{{var t=localStorage.getItem("dh_theme");'
             f'var active=(t==="dark"||t==="light")?t:"{default_theme}";'
             f'var tc=document.getElementById("metaThemeColor");'
             f'if(active==="dark"){{document.documentElement.setAttribute("data-theme","dark");'
@@ -1453,7 +1641,14 @@ def create_app(
                     f'</div>'
                 )
                 html = html[:s_idx] + ssr_icon + html[e_idx + len(end_tag):]
-        return HTMLResponse(content=html, headers={"Cache-Control": "no-cache"})
+        return HTMLResponse(
+            content=html,
+            headers={
+                "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+                "Pragma": "no-cache",
+                "Expires": "0",
+            },
+        )
 
     @app.get("/admin", response_class=HTMLResponse)
     def admin_page():

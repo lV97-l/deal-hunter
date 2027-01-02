@@ -1186,10 +1186,11 @@ def test_seo_geo_endpoints_and_metadata(tmp_path: Path, monkeypatch) -> None:
     assert '"WebSite"' in home_html
     assert '"FAQPage"' in home_html
 
-    # Legal pages use opaque sticky header, iOS safe-area/status-bar sync, dark mode, proper CSP, and no blur
+    # Legal pages use opaque sticky header, iOS safe-area/status-bar sync, dark mode, proper CSP, animations, and no blur
     for path in ("/gizlilik", "/kullanim-kosullari"):
         lresp = client.get(path)
         assert "style-src" in lresp.headers.get("content-security-policy", "")
+        assert "no-cache" in lresp.headers.get("cache-control", "")
         lhtml = lresp.text
         assert 'id="iosTopSampler"' in lhtml
         assert 'id="metaThemeColor"' in lhtml
@@ -1197,6 +1198,21 @@ def test_seo_geo_endpoints_and_metadata(tmp_path: Path, monkeypatch) -> None:
         assert 'backdrop-filter' not in lhtml
         assert 'dh_theme' in lhtml
         assert 'legal-tabs' in lhtml
+        assert 'legal-glide-pill' in lhtml
+        assert 'overscroll-behavior-y: none' in lhtml
+        assert 'window.__DH_BUILD_ID__' in lhtml
+
+    # PWA auto-update endpoint & home no-store caching + removed green dots
+    r_ver = client.get("/api/version")
+    assert r_ver.status_code == 200
+    assert "no-store" in r_ver.headers.get("cache-control", "")
+    assert r_ver.json().get("build_id")
+
+    r_home = client.get("/")
+    assert "no-store" in r_home.headers.get("cache-control", "")
+    assert "window.__DH_BUILD_ID__" in r_home.text
+    assert ".cselect-opt.active::after" not in r_home.text
+    assert 'class="qt-dot"' not in r_home.text
 
 
 
